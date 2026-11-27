@@ -1,0 +1,31 @@
+# Personal material and browser data must never be committed.
+.env
+.env.*
+!.env.example
+*.local
+my-voice-questions*.json
+reddit-bot-questions*.json
+this-is-me.md
+browser-profile/
+profiles/
+profile/
+
+# Dependencies and test output.
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+voice-test-*/
+questions-test-*/
+live-update-test-*/
+studio-test.png
+studio-mobile-test.png
+studio-review-test.png
+posting-queue-test.png
+questions-desktop.png
+questions-mobile.png
+
+.DS_Store
+Thumbs.db

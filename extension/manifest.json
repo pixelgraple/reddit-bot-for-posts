@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Reddit Bot for Posts \u2014 Reply Studio",
+  "version": "1.2.1",
+  "description": "Local writing studio and Reddit draft manager.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtLqlQQojTRUv58gntlJ3SlmB2xiUhwiV0OkWg44oFnTRbTPIdQcgLKU1fDwKMFULeToX0CnvhiVkMtzmS397WsGe6a3jwVzSm/w/sC5bjK9x3MLwyr/1D5Tgf0eLZDgpO3rpXbqsDZcAfDt24j2Prvy8kY6vBrdrfeiujPqv9pXteQl1Gl43CtSeHxlkuBtuVyoRjGJsfw74oxkDRj/nHxzjQNE/kTvOd6jwxTTyH/4dyjzwlJ6oUBWcoCoIGJigWU/Zgkr0VZ9HvIoiuvjUyyj+GDpRGcWdb/OdvnXgszZ1cuV7jIU07OQOoSgBcTdK1dQGOSvkFYDOxmOF6s6IowIDAQAB",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://www.reddit.com/*",
+    "https://old.reddit.com/*",
+    "https://reddit.com/*",
+    "http://127.0.0.1:11434/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open Reddit Bot for Posts",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.reddit.com/*",
+        "https://old.reddit.com/*",
+        "https://reddit.com/*"
+      ],
+      "js": [
+        "reddit.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}
