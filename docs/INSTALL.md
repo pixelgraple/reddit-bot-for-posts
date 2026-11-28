@@ -91,7 +91,7 @@ The script first looks for `~/.local/ollama/bin/ollama`, then `ollama` on PATH. 
 
 ## Use with Reddit
 
-Select **Make post** next to **Share** to draft a comment in the Reddit editor. **Try again** creates another draft when the current one is still the generated text. Review the comment before you submit it.
+On modern reddit.com, each post in the feed and on its own page has **Make post** beside **Share**. Select it to draft a comment in Reddit’s editor. **Try again** creates another draft when the current one is still the generated text. Review and submit the comment yourself.
 
 Open a subreddit listing or individual post, then click the extension icon from that tab. Under **Prepare a batch**, choose the maximum number of posts and select **Find posts from that page** or **Use this post**. Drafts appear in **Review drafts**.
 

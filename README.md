@@ -1,6 +1,6 @@
 # Reddit Bot for Posts
 
-**A local reply studio that uses your own words, experiences, and views to help you draft Reddit comments.** It was previously called **My Voice**.
+On modern reddit.com, **Make post** appears beside **Share** on every post in the feed and on the open thread. Click it to draft one comment in Reddit’s own editor using local Ollama. You can review, edit, and submit the draft yourself. The extension was previously called **My Voice**.
 
 **The reference sheet is optional and strongly recommended.** Try a draft right away with local Ollama. When you’re ready, add a few short answers in **Your reference → Questions & answers** so the AI can use your tone, views, and examples when they fit. Even one opinion with the reasoning behind it gives the model something useful to work with. [Start with the blank reference sheet](reference-template.md).
 
@@ -10,7 +10,7 @@
 
 ## What it does
 
-- Draft right on Reddit by selecting **Make post** next to **Share** on the current Reddit layout. The extension reads the open post and up to 10 top comments, shows live progress, then fills the comment box with one draft. Use **Try again** for another draft. Review, edit, and submit it yourself when it’s ready.
+- While drafting on Reddit, the extension reads the post and up to 10 top comments and shows the local model’s progress. Use **Try again** for another draft.
 - **Your reference:** write or import notes about your background, opinions, experiences, and preferences. The extension can search long references for relevant passages.
 - **Questions & answers:** enter questions and answer them yourself. Edit or delete entries, or export and import a backup. Questions can be used with or without a separate notes file.
 - Paste a post or question into **Test a reply** to generate a private draft. Adjust length, creativity, punctuation, and writing guidance. Open **See the context used** to see which notes and other sources helped shape the draft.
