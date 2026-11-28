@@ -250,8 +250,14 @@ with TemporaryDirectory(prefix='my-voice-inline-', dir=root) as temp, sync_playw
           popup.dataset.myVoiceProgress='';
           document.body.append(popup);
         }""")
-        worker = next(worker for worker in context.service_workers if worker.url.endswith('/background.js'))
-        worker.evaluate('() => {setTimeout(() => chrome.runtime.reload(), 50);}')
+        manager = context.new_page()
+        manager.goto('chrome://extensions/')
+        developer_mode = manager.locator('#devMode')
+        if developer_mode.get_attribute('aria-checked') != 'true':
+            developer_mode.click()
+        manager.locator('#dev-reload-button').click()
+        expect(manager.get_by_role('alert')).to_have_text('Reloaded')
+        manager.close()
         expect(page.get_by_role('button', name='Make post', exact=True)).to_be_visible(timeout=12000)
         assert page.evaluate("""() => {
           const old=window.beforeMyVoiceReload;

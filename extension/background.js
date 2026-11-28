@@ -1,14 +1,9 @@
 import {openStore} from './storage.mjs';
-import {cancelReply, deliverDueReply, enqueueReply, recoverInterrupted, setQueuePaused} from './posting.mjs';
 import {cleanThreadComments, redditPostUrl} from './core.mjs';
 import {fetchTopComments} from './browser.mjs';
 import {readCommunityContext} from './community.mjs';
 import {COMMENT_STYLE_KEY} from './comment-style.mjs';
 import {generateReply} from './engine.mjs';
-
-const alarmName = 'my-voice-next-reply';
-let alarmUpdate = Promise.resolve();
-let delivering = false;
 
 // Reloading the extension leaves existing Reddit documents in place. Reattach
 // once per extension session without navigating tabs or restarting drafts.
@@ -22,66 +17,15 @@ async function reconnectOpenRedditTabs() {
   await chrome.storage.session.set({[key]:true});
 }
 
-reconnectOpenRedditTabs().catch(error => console.warn('Reddit Bot for Posts could not reconnect Reddit tabs:',error.message));
-
-// Serialize alarm changes so a cancellation in one window cannot erase the
-// timer that another window just started. Only the head has a deadline.
-function syncAlarm(store) {
-  const reconcile = async () => {
-    const queue = await store.get('postingQueue');
-    const alarm = await chrome.alarms.get(alarmName);
-    if (queue?.activeId) {
-      // Wake a replacement worker if Chrome stops during a submission.
-      if (!alarm || alarm.scheduledTime <= Date.now()) {
-        await chrome.alarms.create(alarmName, {delayInMinutes:5});
-      }
-    } else if (queue?.ids.length && queue.nextAt && !queue.paused) {
-      if (alarm?.scheduledTime !== queue.nextAt) await chrome.alarms.create(alarmName, {when:queue.nextAt});
-    } else if (alarm) {
-      await chrome.alarms.clear(alarmName);
-    }
-  };
-  alarmUpdate = alarmUpdate.catch(()=>{}).then(reconcile);
-  return alarmUpdate;
+function reconnect() {
+  return reconnectOpenRedditTabs().catch(error => console.warn('Reddit Bot for Posts could not reconnect Reddit tabs:',error.message));
 }
 
-async function queueChanged(store) {
-  await syncAlarm(store);
-  await chrome.runtime.sendMessage({type:'posting:changed'}).catch(()=>{});
-}
+chrome.runtime.onStartup.addListener(reconnect);
+self.addEventListener('activate', event => event.waitUntil(reconnect()));
 
-const ready = openStore().then(async store => {
-  await recoverInterrupted(store);
-  await syncAlarm(store);
-  return store;
-});
-const reportError = error => console.error('Reddit Bot for Posts posting queue:', error.message);
-ready.catch(reportError);
-chrome.runtime.onStartup.addListener(() => { ready.then(syncAlarm).catch(reportError); });
-chrome.runtime.onInstalled.addListener(() => { ready.then(syncAlarm).catch(reportError); });
-
-chrome.alarms.onAlarm.addListener(alarm => {
-  if (alarm.name !== alarmName) return;
-  if (delivering) {
-    ready.then(syncAlarm).catch(reportError);
-    return;
-  }
-  delivering = true;
-  (async () => {
-    const store = await ready;
-    try { await deliverDueReply(store, () => queueChanged(store)); }
-    finally { await queueChanged(store); }
-  })().catch(reportError).finally(() => { delivering = false; });
-});
-
-const commands = {
-  'posting:add': (store, message) => enqueueReply(store, message),
-  'posting:cancel': (store, message) => cancelReply(store, message.id),
-  'posting:clear-items': (store, message) => store.clearReviewItems(message.drafts === true, message.queue === true),
-  'posting:restore-cleared': store => store.restoreReviewItems(),
-  'posting:pause': store => setQueuePaused(store, true),
-  'posting:resume': store => setQueuePaused(store, false)
-};
+const ready = openStore();
+ready.catch(error => console.error('Reddit Bot for Posts could not open its local data:',error.message));
 
 function redditTab(sender) {
   if (sender?.id !== chrome.runtime.id || sender.frameId !== 0 || !Number.isInteger(sender.tab?.id)) return null;
@@ -142,8 +86,7 @@ async function inlineDraft(tabUrl, message, report) {
   return {reply:result.reply,commentsUsed:comments.length};
 }
 
-// Only an extension content script in the top-level Reddit tab can request a
-// draft. This channel has no command that queues or submits a comment.
+// Keep a draft request tied to the top-level Reddit tab that opens the editor.
 chrome.runtime.onConnect.addListener(port => {
   if (port.name !== 'voice:inline-draft') return;
   const tab = redditTab(port.sender);
@@ -175,15 +118,6 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     );
     return true;
   }
-  if (!Object.hasOwn(commands, message?.type) || sender.id !== chrome.runtime.id ||
-      sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('studio.html')) return;
-  (async () => {
-    const store = await ready;
-    const result = await commands[message.type](store, message);
-    await queueChanged(store);
-    return result;
-  })().then(result => respond({ok:true,result}), error => respond({ok:false,error:error.message}));
-  return true;
 });
 
 chrome.action.onClicked.addListener(async tab=>{

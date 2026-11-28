@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chunkReference,chooseReference,cosine,buildMessages,normalizeSettings,redditPostUrl,validateReply} from '../extension/core.mjs';
-import {previousComments,fetchPostData,verifiedRedditUsername,RedditAccountError,send} from '../extension/browser.mjs';
+import {verifiedRedditUsername,RedditAccountError} from '../extension/browser.mjs';
 
 test('a 20,000-line reference is chunked without losing its beginning, middle or end',()=>{
   const lines=Array.from({length:20000},(_,i)=>`Line ${i}: personal reference marker${i} describes my view.`);
@@ -40,50 +40,6 @@ test('reply validation, length controls, and Reddit URLs enforce boundaries',()=
   assert.equal(redditPostUrl('https://www.reddit.com/r/test/comments/abc123/title/?tracking=1','test').url,'https://www.reddit.com/r/test/comments/abc123/title/');
   assert.equal(redditPostUrl('https://evil.example/r/test/comments/abc123/','test'),null);
   assert.equal(redditPostUrl('https://www.reddit.com/r/other/comments/abc123/','test'),null);
-});
-
-test('post data validates identity and respects real locked and archived flags',async()=>{
-  const original=globalThis.fetch;
-  try{
-    const item={id:'abc123',subreddit:'test',title:'Question',selftext:'The full post',locked:false,archived:false,permalink:'/r/test/comments/abc123/title/',created_utc:123};
-    globalThis.fetch=async()=>({ok:true,json:async()=>[{data:{children:[{kind:'t3',data:item}]}}]});
-    const post=await fetchPostData('https://www.reddit.com/r/test/comments/abc123/title/');
-    assert.equal(post.body,'The full post');assert.equal(post.locked,false);assert.equal(post.createdUtc,123);
-    item.locked=true;assert.equal((await fetchPostData(post.url)).locked,true);
-    item.locked=false;item.archived=true;assert.equal((await fetchPostData(post.url)).locked,true);
-    item.id='different';await assert.rejects(()=>fetchPostData(post.url),/incomplete post information/);
-    globalThis.fetch=async()=>({ok:false,status:429});await assert.rejects(()=>fetchPostData(post.url),/rate-limiting/);
-  }finally{globalThis.fetch=original;}
-});
-
-test('history is checked to the oldest post and cannot silently pass when Reddit rejects it',async()=>{
-  const original=globalThis.fetch;
-  try {
-    globalThis.fetch=async()=>({ok:true,json:async()=>({data:{after:'next',children:[{data:{link_id:'t3_abc',created_utc:1000}},{data:{link_id:'t3_xyz',created_utc:300}}]}})});
-    const result=await previousComments('example_user',500);assert.deepEqual([...result],['abc','xyz']);
-    globalThis.fetch=async()=>({ok:false,status:403});
-    await assert.rejects(()=>previousComments('example_user',500),/The batch was stopped/);
-    await assert.rejects(()=>previousComments('invalid user!',500),/username/);
-  } finally {globalThis.fetch=original;}
-});
-
-test('a lost response never causes a second submission', async t => {
-  const original = globalThis.chrome;
-  t.after(() => { if (original === undefined) delete globalThis.chrome; else globalThis.chrome = original; });
-  let sends = 0, injections = 0;
-  globalThis.chrome = {
-    tabs: {sendMessage: async () => { sends++; throw new Error('The message port closed before a response was received.'); }},
-    scripting: {executeScript: async () => { injections++; }},
-  };
-  await assert.rejects(send(1, 'voice:submit'), /port closed/);
-  assert.equal(sends, 1);
-  assert.equal(injections, 0);
-  globalThis.chrome.tabs.sendMessage = async () => {
-    if (!injections) throw new Error('Could not establish connection. Receiving end does not exist.');
-    return {ok: true, value: true};
-  };
-  assert.equal(await send(1, 'voice:prepare'), true);
-  assert.equal(injections, 1);
 });
 
 test('account checks read Reddit account envelopes, detect guests and report real account changes', async t => {

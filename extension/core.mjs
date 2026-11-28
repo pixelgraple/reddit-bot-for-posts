@@ -99,8 +99,7 @@ function terms(text) {
     .filter(word => !STOP.has(word));
 }
 
-/** Keep headings and paragraphs intact when possible; overlap long passages. */
-export function chunkReference(text, maximum = 1800, overlap = 180) {
+export function referenceSections(text) {
   const source = String(text ?? '').replace(/\r\n?/g, '\n').trim();
   if (!source) return [];
   const sections = [];
@@ -113,8 +112,13 @@ export function chunkReference(text, maximum = 1800, overlap = 180) {
     else body.push(line);
   }
   flush();
+  return sections;
+}
+
+/** Keep headings and paragraphs intact when possible; overlap long passages. */
+export function chunkReference(text, maximum = 1800, overlap = 180) {
   const chunks=[];
-  for (const section of sections) {
+  for (const section of referenceSections(text)) {
     let start=0;
     while (start < section.text.length) {
       let end=Math.min(start+maximum,section.text.length);

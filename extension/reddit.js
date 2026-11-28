@@ -53,22 +53,6 @@
     }
     return deepAll('a[href*="/comments/"]',node).map(a=>normalize(a.href,sub)).find(Boolean);
   }
-  function scan() {
-    const sub=subreddit();
-    if(!sub)throw new Error('Open a Reddit community or post first, then click the extension.');
-    if(/\/comments\//i.test(location.pathname)){
-      const post=postDetails();
-      return {subreddit:sub,posts:[{id:post.id,url:post.url,title:post.title,createdUtc:post.createdUtc}],url:location.href,singlePost:true};
-    }
-    const nodes=deepAll(postSelector);
-    const result=[],seen=new Set();
-    for(const node of nodes){
-      const info=linkForPost(node,sub),title=titleOf(node);
-      if(!info || !title || seen.has(info.id))continue;
-      seen.add(info.id);result.push({...info,title,createdUtc:timeOf(node)});
-    }
-    return {subreddit:sub,posts:result,url:location.href};
-  }
   function postDetails(node) {
     const sub=subreddit(),info=normalize(location.href,sub);
     if(!info)throw new Error('The tab is not a Reddit post.');
@@ -297,14 +281,6 @@
     } while (performance.now() < deadline);
     throw new Error('Reddit did not retain the complete draft. Review the open comment editor.');
   }
-  function findSubmitButton(target) {
-    const buttons = deepAll('button,[role="button"],input[type="submit"]', target.wrapper)
-      .filter(node => !closestComposed(node, nestedComment) && enabled(node));
-    return buttons.find(node => node.matches('[slot="submit-button"]')) || buttons.find(node => {
-      const label = (node.getAttribute('aria-label') || node.innerText || node.value || '').trim();
-      return /^(comment|post comment|reply)$/i.test(label) || (target.wrapper.matches('.usertext-edit') && /^save$/i.test(label));
-    });
-  }
   const commentSelector = 'shreddit-comment,[data-testid="comment"],.thing.comment';
   function commentExcerpts(postId) {
     const tree=document.querySelector('shreddit-comment-tree,#comment-tree,[data-testid="comments-list"]')||document;
@@ -322,60 +298,6 @@
     }
     return excerpts;
   }
-  function commentKey(comment) {
-    return comment.getAttribute('thingid') || comment.getAttribute('data-fullname') || comment.id;
-  }
-  function matchesReceipt(comment, username, expected) {
-    if (closestComposed(comment.parentElement || comment.getRootNode().host, commentSelector)) return false;
-    const own = selector => deepAll(selector, comment).find(node => closestComposed(node, commentSelector) === comment);
-    const author = comment.getAttribute('author') || comment.getAttribute('data-author') || own('[data-testid="comment_author_link"],a.author')?.textContent || '';
-    if (author.trim().replace(/^\/?u\//i, '').toLowerCase() !== username.toLowerCase()) return false;
-    const body = own('[slot="comment"],[data-testid="comment-body"],.usertext-body');
-    if (!body && deep(commentSelector, comment)) return false;
-    // Reddit renders paragraphs with different visual spacing from the editor.
-    // Only compare rendered whitespace here, after the draft itself was checked.
-    return plainText((body || comment).innerText).replace(/\s+/g, ' ') === expected;
-  }
-  async function submit(text,username,expectedId) {
-    let button;
-    try {
-      if (!plainText(text)) throw new Error('The approved reply is empty.');
-      const deadline = performance.now() + 4000;
-      let problem;
-      do {
-        checkPost(expectedId);
-        const target = composer();
-        if (!target) {
-          problem = 'The comment editor closed before submission.';
-        } else if (!editorMatches(target.field, text)) {
-          problem = 'The editor does not contain the expected reply.';
-        } else {
-          button = findSubmitButton(target);
-          if (button) break;
-          problem = 'Reddit has not enabled the Comment button.';
-        }
-        await sleep(125);
-      } while (performance.now() < deadline);
-      if (!button) throw new Error(problem);
-    } catch (error) {
-      error.beforeClick = true;
-      throw error;
-    }
-    const previous = deepAll(commentSelector);
-    const previousNodes = new Set(previous);
-    const previousKeys = new Set(previous.map(commentKey).filter(Boolean));
-    const expected = plainText(text).replace(/\s+/g, ' ');
-    button.click();
-    for(let i=0;i<30;i++){
-      await sleep(500);
-      checkPost(expectedId);
-      const matched = deepAll(commentSelector).some(comment =>
-        !previousNodes.has(comment) && !previousKeys.has(commentKey(comment)) && matchesReceipt(comment, username, expected));
-      if (matched) return {confirmed:true};
-    }
-    return {confirmed:false};
-  }
-
   function showDraftProgress(post) {
     const host=document.createElement('div');
     host.dataset.myVoiceProgress='';
@@ -700,21 +622,7 @@
   }
 
   const stopInline=(location.hostname==='www.reddit.com'||location.hostname==='reddit.com')&&installInlineButtons();
-  const onMessage=(message,_sender,respond)=>{
-    (async()=>{
-      if(message?.type==='voice:scan')return scan();
-      if(message?.type==='voice:scroll'){window.scrollBy({top:Math.max(800,window.innerHeight*2),behavior:'instant'});return true;}
-      if(message?.type==='voice:post')return postDetails();
-      if(message?.type==='voice:prepare'){await readyComposer(message.postId);return true;}
-      if(message?.type==='voice:fill')return fill(String(message.text||''),message.postId);
-      if(message?.type==='voice:submit')return submit(String(message.text||''),String(message.username||''),message.postId);
-      throw new Error('Unknown request.');
-    })().then(value=>respond({ok:true,value}),error=>respond({ok:false,error:error.message||String(error),beforeClick:error.beforeClick===true}));
-    return true;
-  };
-  runtime.onMessage.addListener(onMessage);
   globalThis.__myVoiceContent={runtime,version,stop(){
     if(stopInline)stopInline();
-    if(runtimeAvailable())runtime.onMessage.removeListener(onMessage);
   }};
 })();

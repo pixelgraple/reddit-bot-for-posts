@@ -1,69 +1,42 @@
 # Reddit Bot for Posts
 
-On modern reddit.com, **Make post** appears beside **Share** on every post in the feed and on the open thread. Click it to draft one comment in Reddit’s own editor using local Ollama. You can review, edit, and submit the draft yourself. The extension was previously called **My Voice**.
+**Make post** appears beside **Share** on modern Reddit, in the feed and on the open thread. Click it to draft a comment for that post with local Ollama. The draft opens in Reddit’s editor, where you can revise it and submit it yourself. Use **Try again** for another draft while the editor still contains the generated text.
 
-**The reference sheet is optional and strongly recommended.** Try a draft right away with local Ollama. When you’re ready, add a few short answers in **Your reference → Questions & answers** so the AI can use your tone, views, and examples when they fit. Even one opinion with the reasoning behind it gives the model something useful to work with. [Start with the blank reference sheet](reference-template.md).
+## Your My Voice reference
 
-![Questions and answers screen with fictional sample content](docs/images/questions.png)
+Open the extension’s toolbar icon to explore your reference. You can start drafting with an empty reference and add your own material as you go.
 
-> **Reddit access:** This extension reads Reddit pages and can automate comments through the browser; it does not implement a registered Reddit developer app. Reddit's current rules restrict unapproved scraping and describe apps that fail to register or mask as humans as potential violations. Review [Reddit's app and automation rules](https://support.reddithelp.com/hc/en-us/articles/360043512931-Don-t-break-the-site), its [spam policy](https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam), and each community's rules. Obtain any required authorization before using Reddit-facing features. The project does not claim that automation is permitted for your account or use.
+![My Voice reference reader with an outline and fictional notes](docs/images/reference.png)
 
-## What it does
+- **Reference notes** supports text and Markdown imports, section-by-section reading, editing, and export. Headings in your notes appear in the outline.
+- **Questions & answers** is a searchable library for your opinions and examples. Write a question someone might ask you, then answer it in your own words. You can import or export the library separately.
+- **Writing style** lets you set the target length, tone, and guidance. You can also learn writing patterns from recent comments by your signed-in Reddit account.
 
-- While drafting on Reddit, the extension reads the post and up to 10 top comments and shows the local model’s progress. Use **Try again** for another draft.
-- **Your reference:** write or import notes about your background, opinions, experiences, and preferences. The extension can search long references for relevant passages.
-- **Questions & answers:** enter questions and answer them yourself. Edit or delete entries, or export and import a backup. Questions can be used with or without a separate notes file.
-- Paste a post or question into **Test a reply** to generate a private draft. Adjust length, creativity, punctuation, and writing guidance. Open **See the context used** to see which notes and other sources helped shape the draft.
-- **Prepare a batch:** find posts in one subreddit or use an individual post, then create drafts for review. The extension can check accessible comment history to avoid posts you have already answered.
-- **Review and queue:** edit drafts and explicitly approve replies for the posting queue. An optional automatic mode requires a separate confirmation. Queued replies wait 15–35 minutes before the first submission and a fresh 15–35 minutes after each confirmed submission. The queue pauses on problems and avoids automatically retrying a submission that may have reached Reddit.
-
-The queue uses Chrome alarms and can continue while the studio tab is closed. The browser, extension, and computer must remain running. Follow applicable platform and community rules even when a reply has been approved.
-
-## Make it sound like you
-
-You can draft with the reference blank. For more personal replies, start with two or three answers you can write quickly and add more as you go.
-
-1. Open **Your reference → Questions & answers**. Write questions someone might ask you, then answer them in your own words. Explain *why* you hold an opinion and any uncertainty or exceptions.
-2. Add a few real examples of how you write, and describe what you would never say or claim. Use **A little about you** for longer notes.
-3. Under **Test a reply → Writing style**, use **Always apply** for guidance on personal and opinion drafts, such as “be direct and kind” or “do not invent my experiences.” Set the target length and tone.
-4. Paste a sample question into **Test a reply**. Read the draft and open **See the context used**. Improve your questions or notes, adjust the settings, and try again.
-5. Review any reply before sharing it. The model can misunderstand you or invent details, even with good notes.
-
-The model is **not retrained** on your answers. The extension selects relevant passages and sends them to the local model with each request; a particular answer may not be selected every time. Existing drafts do not change when you edit your reference. For a complete walkthrough and examples, read **[Writing in your own voice](docs/VOICE_GUIDE.md)**.
+To draft a reply, the extension reads the post, community guidance, and up to 10 top comments. My Voice selects relevant reference passages and sends them to your local model with the writing request. See the [reference guide](docs/VOICE_GUIDE.md) or start with the [blank reference sheet](reference-template.md).
 
 ## Quick start
 
-The tested setup is a Chromium-based browser and Ollama on the same Ubuntu desktop. Ollama needs enough free disk and memory for the models; an NVIDIA GPU can improve speed, but capacity depends on the model, context size, and other workloads.
-
-1. Download the [latest release ZIP](https://github.com/pixelgraple/reddit-bot-for-posts/releases/latest) or clone this repository. Install [Ollama](https://ollama.com/download) and make sure its local service is running.
-2. Download the default writing model:
+1. Download and extract the [latest release ZIP](https://github.com/pixelgraple/reddit-bot-for-posts/releases/latest), or clone this repository.
+2. Install [Ollama](https://ollama.com/download) on the computer running the browser, then download the writing model.
 
    ```sh
    ollama pull richardyoung/qwen3-4b-instruct-2507-abliterated
    ```
 
-   To use saved reference notes or answers, also run `ollama pull nomic-embed-text`.
+   For reference notes or answers, also run `ollama pull nomic-embed-text`.
 
-3. Configure Ollama to accept this extension's origin and listen locally. See the complete **[installation guide](docs/INSTALL.md)**, including an option for an existing Ollama service and an optional per-user Linux setup script.
-4. In Chrome, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the repository's `extension` folder. Pin the extension for easy access. [Chrome's instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) include screenshots.
-5. Open the extension and use **Test a reply**. For personalized drafts, add a few answers or notes in **Your reference**. On Reddit, look for **Make post** next to **Share**.
+3. Follow the [installation guide](docs/INSTALL.md) to allow the extension’s origin in Ollama. It includes instructions for using an existing service and an optional Linux setup script.
+4. Open `chrome://extensions` in Chrome or `brave://extensions` in Brave. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted `extension` folder. Open the extension’s toolbar icon and look for **Local AI ready**.
+5. Open a Reddit post and click **Make post** beside **Share**. Review the draft in Reddit’s editor before sharing it.
 
-The default writing model is a third-party modified Qwen model whose publisher describes its safety refusals as reduced. A different installed writing model can be selected in **Test a reply → Advanced settings**. The embedding model remains `nomic-embed-text`. Model weights have their own licenses and are downloaded separately; review the [writing model](https://ollama.com/richardyoung/qwen3-4b-instruct-2507-abliterated) and [embedding model](https://ollama.com/library/nomic-embed-text) terms before use or redistribution.
+The default writing model is a third-party modified Qwen model. To use a different installed model, go to **Writing style → Local model settings**. The models have separate licenses. [Writing model](https://ollama.com/richardyoung/qwen3-4b-instruct-2507-abliterated) and [embedding model](https://ollama.com/library/nomic-embed-text).
 
-## Privacy and backups
+## Privacy and Reddit use
 
-Notes, questions, settings, and drafts are stored in the browser profile on the computer running Chrome. The extension does not encrypt that data. The default writing and embedding requests go to `127.0.0.1:11434`; use a local model and review your Ollama configuration if privacy matters. Local model inference can still produce content you should not share.
+My Voice stores notes, answers, and settings in your browser profile. By default, inference requests go to Ollama at `127.0.0.1:11434`. Back up your notes and answers separately before changing profiles or removing the extension. [Privacy and backup instructions](docs/PRIVACY.md).
 
-Export notes and questions separately from **Your reference** before changing browser profiles or removing the extension. Do not upload your personal reference, question backups, browser profile, or Reddit credentials to GitHub. [Privacy details and backup instructions](docs/PRIVACY.md).
+Reddit-facing features read Reddit content through the signed-in browser. Review Reddit’s platform rules and your community’s comment rules before using the extension. [Reddit app rules](https://support.reddithelp.com/hc/en-us/articles/360043512931-Don-t-break-the-site) and [Reddit spam policy](https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam).
 
-## Troubleshooting
+## Help and contributions
 
-See [Installation and troubleshooting](docs/INSTALL.md#troubleshooting) for an unavailable local AI, missing models, extension-origin errors, and a paused posting queue. Reddit changes its interface, so page scanning and automated submission can stop working. If the extension cannot verify that the complete draft is in Reddit's editor, it pauses the queue rather than intentionally submitting a partial reply.
-
-## Contributing and license
-
-Contributions and improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and [SECURITY.md](SECURITY.md) for reporting security issues. The extension and documentation are released under the [MIT License](LICENSE); third-party models and software have separate terms.
-
-See the [changelog](CHANGELOG.md) for release notes. If you are preparing a new repository, see [Publishing to GitHub](docs/PUBLISHING.md).
-
-This project is independent and is not affiliated with Reddit, Ollama, or the model publishers.
+See the [installation and troubleshooting guide](docs/INSTALL.md#troubleshooting) for help with local AI, models, or the **Make post** button. See the [changelog](CHANGELOG.md), [test instructions](CONTRIBUTING.md), and [security reporting guide](SECURITY.md). The code and documentation are available under the [MIT License](LICENSE).

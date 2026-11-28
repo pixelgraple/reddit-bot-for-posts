@@ -1,94 +1,51 @@
 # Writing in your own voice
 
-You can draft with an empty reference. Filling in even a little is strongly recommended if you want personal and opinion replies to sound more like you. Start with one view and why you hold it, one sample reply, and one thing you want the model to avoid claiming. You can add them in **Questions & answers** or use the [blank reference sheet](../reference-template.md).
+Open My Voice from the extension toolbar. Start with one view and why you hold it, one sample reply, or a brief note about your tone. You can also start drafting on Reddit while the reference is empty. [Blank reference sheet](../reference-template.md).
 
-## How the reference works
+## Browse and edit your notes
 
-The extension stores your notes and question-and-answer entries in your browser. When you ask for a reply, it breaks longer material into passages, uses a local embedding model to search for relevant passages, and sends selected passages along with the post and your writing settings to the local writing model.
-
-Your answers provide context at draft time. If the reference is large, the model may see only part of it on a particular request. It can still miss nuance, misinterpret a note, invent something, or produce a generic reply. Open **See the context used**, then read the result before posting.
-
-## 1. Start with what is actually true
-
-In **Your reference**, add a few facts and views that you are happy for the assistant to use. Good starting points include:
-
-- What matters to you and why.
-- Topics you care about, including where you are undecided or have changed your mind.
-- Experiences you have actually had and are comfortable sharing.
-- Things you enjoy, dislike, or approach differently from other people.
-- How you treat people when you agree, disagree, or do not know what to say.
-- Personal information, claims, or phrases you never want it to use.
-
-You do not need to fill in everything. Leave out a subject if it feels too private, and avoid including someone else's private details without their permission. The browser stores your reference locally but does not encrypt it inside the extension.
-
-## 2. Add questions and your answers
-
-Open **Your reference → Questions & answers**. Enter one question, answer it the way you actually would, and click **Add question & answer**. Repeat for as many questions as you like. You can edit or delete them later.
-
-Questions can be about broad values, specific topics, or how you communicate. These are **fictional examples**, not suggestions about your beliefs:
-
-> **Question:** How do I respond when someone is having a difficult day?
->
-> **Answer:** I usually start by listening. I do not assume I know what they need. If they want ideas, I offer one small suggestion and make it clear they can ignore it.
-
-> **Question:** What is my view on people changing their minds?
->
-> **Answer:** I think changing your mind can be a sign of paying attention. I would rather explain why I changed my view than pretend I was certain all along.
-
-The question helps search find the right topic; the answer gives the model your perspective and wording. Specific answers are generally more useful than a list of adjectives. “I prefer honest, gentle replies, and I usually ask a question before giving advice” gives more direction than “I am nice.”
-
-You can include a real reply you wrote yourself as an answer. Add enough context for the model to understand when that reply makes sense. If a view changes, edit or delete the old entry so conflicting answers are not retrieved together.
-
-Questions are saved when you click **Add question & answer** or **Save changes**. An unfinished entry is also kept locally as a draft while you type. The first reply after adding or editing entries may take longer while their search information is prepared.
-
-## 3. Add longer notes if you want
-
-The **A little about you** box is useful for background that does not fit a single question. You can type into it or import a plain text or Markdown file. Use headings to group topics:
+In **Reference notes**, choose **Edit** to write directly or **Import file** to bring in a text or Markdown file. Use Markdown headings to group your notes so you can jump between sections from the outline in **Read**.
 
 ```markdown
-# About me
-I prefer to explain what I have learned without claiming to be an expert.
-
-# My views
-I care about being fair to people even when I disagree with them.
-
 # How I write
-I use short paragraphs, everyday words, and the occasional light joke.
+Use short paragraphs, everyday words, and an occasional light joke.
 
-# Never claim
-Do not invent experiences, medical details, relationships, or facts about me.
+# How I give advice
+Offer one concrete suggestion first. If it depends on details I don't have,
+ask a short follow-up question.
+
+# Views and experiences
+Write about experiences I am comfortable discussing in a public comment.
 ```
 
-Again, replace the example with your actual views. Click **Save and index my reference** after editing notes. Large files can take time to index. Questions work on their own if you do not want a separate notes file.
+Use **Save reference** to use your edits in future drafts. Longer references can take time to index. If Ollama is unavailable, you can return to **Build search index** after starting it.
 
-The included `reference-template.md` is a blank starting point. It is not your personal reference, and it should not be filled with private material and committed to GitHub.
+## Add your own answers
 
-## 4. Set reusable writing guidance
+In **Questions & answers**, write a question someone might ask you. Answer in your own words and select **Add answer**. You can open any saved question to read, edit, or delete it. The form keeps your unfinished answer in your browser as you type.
 
-On **Test a reply**, expand **Writing style**. Use **Always apply** to guide personal and opinion drafts, including drafts with an empty reference. Technical replies use the post and your length, creativity, and spelling settings.
+> **How do you respond when someone is having a difficult day?**
+>
+> I usually start by listening. If they ask for ideas, I offer one small suggestion and keep the pressure low.
 
-For example, adapt a note such as this to your own style:
+The question helps search find the right topic. The answer gives the model your perspective and wording. Explain why you hold an opinion or give enough context for a sample reply. Update an old answer when your view changes.
 
-```text
-Use plain language and short paragraphs. Be warm but direct. If I have not
-described an experience or belief, do not invent one. Do not reveal names or
-private details. If I am unsure about a topic, say so instead of acting certain.
-```
+![Questions and answers screen with fictional sample content](images/questions.png)
 
-Set a **target length**, **creativity**, **spelling and punctuation**, and **reference space** that feel right. Lower creativity tends to be steadier; a larger reference space can use more memory and take longer. The reply length is limited to 30–300 words, and the writing model can be changed under **Advanced settings**.
+## Set your writing style
 
-## 5. Test, inspect, and refine
+Use **Writing style** to set the target length, creativity, spelling, and reference space. The larger the reference space, the more selected material the model can read per request. Add general preferences under **Writing guidance**, such as “Use plain language. If you’re missing an important detail, ask a specific question.”
 
-1. Paste a representative post or question into **Test a reply** and select **Generate a reply**. This is a private draft; the test does not submit it to Reddit.
-2. Read it aloud or compare it with something you wrote. Does it express your real view? Is the tone right? Does it include anything you did not say?
-3. Expand **See the context used**. If an important answer is missing, make that question more specific, add context, increase the reference space within your hardware limits, or put a recurring instruction in **Always apply**.
-4. Edit the answer or notes and try again. Correct inaccurate or outdated material rather than adding conflicting statements.
-5. Keep revising until the draft reflects what you actually want to say. Edit the final reply before sharing it whenever needed.
+Select **Learn from my comments** to use writing patterns from your recent Reddit comments. The page shows the traits it found. You can remove the learned style from the same page.
 
-Changing the reference influences **future** drafts. Already saved drafts and already queued replies keep their saved text; review or edit them separately.
+## Review a draft on Reddit
 
-## 6. Back up your work
+1. Open a post and choose **Make post** beside **Share**.
+2. Read the draft in Reddit’s editor. Check that it addresses the post and reflects something you would say.
+3. Choose **Try again** for another draft, or edit it yourself and use Reddit’s **Comment** button.
 
-On **Your reference**, use **Export text backup** for your notes and **Export questions** for question-and-answer entries. These are separate downloads. Keep them somewhere private. To move questions into another profile, use **Import questions**; it adds entries and skips exact duplicates. Imported notes use **Import text file** and then **Save and index my reference**.
+For a personal or opinion reply, My Voice searches for relevant passages from your notes and saved answers and provides them to the local model. For technical replies it focuses on the post and discussion. Reference edits affect the next draft you generate.
 
-Backups, saved drafts, and browser data can contain sensitive personal information. Do not commit them to a public repository or send them to someone unless you intend to share them. See [Privacy and storage](PRIVACY.md).
+## Back up your work
+
+Use **Export notes** and **Export answers** to save the two parts of your reference. Keep the files somewhere private. You can restore them from **Import file** and **Import answers** in another browser profile. [Privacy and storage](PRIVACY.md).

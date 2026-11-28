@@ -22,15 +22,12 @@ The browser fixtures use Python 3, Playwright, and a Chromium-compatible browser
 ```sh
 python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
-python tests/reddit-fixture.py
-python tests/questions-browser.py
 python tests/inline-reply-fixture.py
-python tests/community-browser-fixture.py
-python tests/extension-fixture.py
+python tests/reference-browser.py
 ```
 
-Set `BROWSER_PATH` if you need a different Chrome, Chromium, or Edge executable. The full extension fixture creates a synthetic 20,000-line reference; it may take longer than the smaller checks. The tests never need a real Reddit login.
+Set `BROWSER_PATH` to use an installed Chromium-compatible executable such as Brave. Both checks run with fake Reddit pages and model responses.
 
 ## Data compatibility
 
-The manifest's public key preserves the extension ID. The IndexedDB name, existing alarm name, and `my-voice-questions` backup format are retained from My Voice to preserve existing users' data. Changes to these names need a tested migration. Keep the posting queue's duplicate-prevention and interrupted-submission safeguards intact.
+The manifest’s public key, IndexedDB name, and `my-voice-questions` backup format preserve existing My Voice data. Test any changes to them against a profile with saved notes and answers.

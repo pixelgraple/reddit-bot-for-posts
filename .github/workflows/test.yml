@@ -15,5 +15,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check extension and queue behavior
+      - name: Check inline replies and reference data
         run: node --test tests/*.test.mjs

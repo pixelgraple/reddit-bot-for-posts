@@ -17,17 +17,8 @@ node_modules/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-voice-test-*/
-questions-test-*/
-live-update-test-*/
 my-voice-inline-*/
-my-voice-community-*/
-studio-test.png
-studio-mobile-test.png
-studio-review-test.png
-posting-queue-test.png
-questions-desktop.png
-questions-mobile.png
+my-voice-reference-*/
 
 .DS_Store
 Thumbs.db

@@ -1,14 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Reddit Bot for Posts \u2014 Reply Studio",
-  "version": "1.6.4",
-  "description": "Local writing studio and Reddit draft manager.",
+  "name": "Reddit Bot for Posts",
+  "version": "2.0.0",
+  "description": "Draft one comment with local Ollama from the Make post button on Reddit.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtLqlQQojTRUv58gntlJ3SlmB2xiUhwiV0OkWg44oFnTRbTPIdQcgLKU1fDwKMFULeToX0CnvhiVkMtzmS397WsGe6a3jwVzSm/w/sC5bjK9x3MLwyr/1D5Tgf0eLZDgpO3rpXbqsDZcAfDt24j2Prvy8kY6vBrdrfeiujPqv9pXteQl1Gl43CtSeHxlkuBtuVyoRjGJsfw74oxkDRj/nHxzjQNE/kTvOd6jwxTTyH/4dyjzwlJ6oUBWcoCoIGJigWU/Zgkr0VZ9HvIoiuvjUyyj+GDpRGcWdb/OdvnXgszZ1cuV7jIU07OQOoSgBcTdK1dQGOSvkFYDOxmOF6s6IowIDAQAB",
   "permissions": [
     "storage",
     "tabs",
-    "scripting",
-    "alarms"
+    "scripting"
   ],
   "host_permissions": [
     "https://www.reddit.com/*",
