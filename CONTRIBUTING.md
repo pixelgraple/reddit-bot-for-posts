@@ -14,7 +14,7 @@ Thanks for helping improve Reddit Bot for Posts. The project uses a browser exte
 Requires Node.js 20 or newer. The Node suite does not contact Reddit or Ollama:
 
 ```sh
-node --test tests/core.test.mjs tests/posting.test.mjs tests/questions.test.mjs
+node --test tests/*.test.mjs
 ```
 
 The browser fixtures use Python 3, Playwright, and a Chromium-compatible browser. They mock Reddit and Ollama and use a separate temporary profile:
@@ -24,6 +24,8 @@ python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
 python tests/reddit-fixture.py
 python tests/questions-browser.py
+python tests/inline-reply-fixture.py
+python tests/community-browser-fixture.py
 python tests/extension-fixture.py
 ```
 

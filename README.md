@@ -2,7 +2,7 @@
 
 **A local reply studio that uses your own words, experiences, and views to help you draft Reddit comments.** It was previously called **My Voice**.
 
-Write a reference, add questions with your own answers, and try a reply before deciding what to share. The extension uses a local Ollama model for writing and search; the source repository does not contain the models or your personal data.
+**The reference sheet is optional and strongly recommended.** Try a draft right away with local Ollama. When you’re ready, add a few short answers in **Your reference → Questions & answers** so the AI can use your tone, views, and examples when they fit. Even one opinion with the reasoning behind it gives the model something useful to work with. [Start with the blank reference sheet](reference-template.md).
 
 ![Questions and answers screen with fictional sample content](docs/images/questions.png)
 
@@ -10,9 +10,10 @@ Write a reference, add questions with your own answers, and try a reply before d
 
 ## What it does
 
+- Draft right on Reddit by selecting **Make post** next to **Share** on the current Reddit layout. The extension reads the open post and up to 10 top comments, shows live progress, then fills the comment box with one draft. Use **Try again** for another draft. Review, edit, and submit it yourself when it’s ready.
 - **Your reference:** write or import notes about your background, opinions, experiences, and preferences. The extension can search long references for relevant passages.
 - **Questions & answers:** enter questions and answer them yourself. Edit or delete entries, or export and import a backup. Questions can be used with or without a separate notes file.
-- **Test a reply:** paste a post or question and generate a private draft. Adjust length, creativity, punctuation, and instructions that should always apply. Inspect **See the notes used** to understand the selected context.
+- Paste a post or question into **Test a reply** to generate a private draft. Adjust length, creativity, punctuation, and writing guidance. Open **See the context used** to see which notes and other sources helped shape the draft.
 - **Prepare a batch:** find posts in one subreddit or use an individual post, then create drafts for review. The extension can check accessible comment history to avoid posts you have already answered.
 - **Review and queue:** edit drafts and explicitly approve replies for the posting queue. An optional automatic mode requires a separate confirmation. Queued replies wait 15–35 minutes before the first submission and a fresh 15–35 minutes after each confirmed submission. The queue pauses on problems and avoids automatically retrying a submission that may have reached Reddit.
 
@@ -20,10 +21,12 @@ The queue uses Chrome alarms and can continue while the studio tab is closed. Th
 
 ## Make it sound like you
 
+You can draft with the reference blank. For more personal replies, start with two or three answers you can write quickly and add more as you go.
+
 1. Open **Your reference → Questions & answers**. Write questions someone might ask you, then answer them in your own words. Explain *why* you hold an opinion and any uncertainty or exceptions.
 2. Add a few real examples of how you write, and describe what you would never say or claim. Use **A little about you** for longer notes.
-3. Under **Test a reply → Writing style**, use **Always apply** for rules that matter in every response, such as “be direct and kind” or “do not invent my experiences.” Set the target length and tone.
-4. Paste a sample question into **Test a reply**. Read the draft and **See the notes used**. Improve your questions or notes, adjust the settings, and try again.
+3. Under **Test a reply → Writing style**, use **Always apply** for guidance on personal and opinion drafts, such as “be direct and kind” or “do not invent my experiences.” Set the target length and tone.
+4. Paste a sample question into **Test a reply**. Read the draft and open **See the context used**. Improve your questions or notes, adjust the settings, and try again.
 5. Review any reply before sharing it. The model can misunderstand you or invent details, even with good notes.
 
 The model is **not retrained** on your answers. The extension selects relevant passages and sends them to the local model with each request; a particular answer may not be selected every time. Existing drafts do not change when you edit your reference. For a complete walkthrough and examples, read **[Writing in your own voice](docs/VOICE_GUIDE.md)**.
@@ -32,17 +35,18 @@ The model is **not retrained** on your answers. The extension selects relevant p
 
 The tested setup is a Chromium-based browser and Ollama on the same Ubuntu desktop. Ollama needs enough free disk and memory for the models; an NVIDIA GPU can improve speed, but capacity depends on the model, context size, and other workloads.
 
-1. Download or clone this repository and install [Ollama](https://ollama.com/download). Make sure its local service is running.
-2. Download the two default models:
+1. Download the [latest release ZIP](https://github.com/pixelgraple/reddit-bot-for-posts/releases/latest) or clone this repository. Install [Ollama](https://ollama.com/download) and make sure its local service is running.
+2. Download the default writing model:
 
    ```sh
    ollama pull richardyoung/qwen3-4b-instruct-2507-abliterated
-   ollama pull nomic-embed-text
    ```
+
+   To use saved reference notes or answers, also run `ollama pull nomic-embed-text`.
 
 3. Configure Ollama to accept this extension's origin and listen locally. See the complete **[installation guide](docs/INSTALL.md)**, including an option for an existing Ollama service and an optional per-user Linux setup script.
 4. In Chrome, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the repository's `extension` folder. Pin the extension for easy access. [Chrome's instructions](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) include screenshots.
-5. Open the extension, select **Your reference**, add your questions and answers or save your notes, then use **Test a reply**. To find Reddit posts, open the extension from a subreddit or post tab.
+5. Open the extension and use **Test a reply**. For personalized drafts, add a few answers or notes in **Your reference**. On Reddit, look for **Make post** next to **Share**.
 
 The default writing model is a third-party modified Qwen model whose publisher describes its safety refusals as reduced. A different installed writing model can be selected in **Test a reply → Advanced settings**. The embedding model remains `nomic-embed-text`. Model weights have their own licenses and are downloaded separately; review the [writing model](https://ollama.com/richardyoung/qwen3-4b-instruct-2507-abliterated) and [embedding model](https://ollama.com/library/nomic-embed-text) terms before use or redistribution.
 

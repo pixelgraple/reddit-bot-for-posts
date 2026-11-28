@@ -1,5 +1,6 @@
 import {openPost, previousComments, readPost, send, verifiedRedditUsername} from './browser.mjs';
 import {redditPostUrl} from './core.mjs';
+import {blocksAiComments,readCommunityRules} from './community.mjs';
 
 const minDelaySeconds = 15 * 60;
 const maxDelaySeconds = 35 * 60;
@@ -101,6 +102,9 @@ export async function deliverDueReply(store, onStart) {
   try {
     await onStart();
     const account = await verifiedRedditUsername(draft.postingAccount);
+    if (blocksAiComments(await readCommunityRules(draft.subreddit))) {
+      throw new Error('The rules for r/'+draft.subreddit+' prohibit AI-written or automated comments.');
+    }
     const previous = await previousComments(account, draft.createdUtc || 0);
     if (previous.has(draft.postId)) throw new Error('This account has already commented on the post.');
     const post = await readPost(draft.url);

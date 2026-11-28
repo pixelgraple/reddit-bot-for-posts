@@ -1,7 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chunkAnswer,chooseReference} from '../extension/core.mjs';
-import {indexQuestions} from '../extension/engine.mjs';
+import {generateReply,indexQuestions} from '../extension/engine.mjs';
+
+test('an empty reference drafts from the post without invoking embeddings',async t=>{
+  const reply='I think a good neighbor makes small, regular efforts to be approachable. A friendly hello or sharing useful local information gives newcomers an easy way to ask for help when they need it.';
+  const chat=t.mock.method(globalThis,'fetch',async(url,request)=>{
+    assert.equal(new URL(url).pathname,'/api/chat');
+    const {messages}=JSON.parse(request.body);
+    assert.match(messages[0].content,/opinions tied to the topic/);
+    assert.match(messages[0].content,/Use plain language/);
+    assert.doesNotMatch(messages[0].content,/RELEVANT NOTES FROM THE USER/);
+    assert.match(messages[1].content,/good neighbor/);
+    return Response.json({message:{content:reply}});
+  });
+  const store={get:async()=>null,questions:async()=>[]};
+  const result=await generateReply(store,{title:'What makes a good neighbor?'},{always:'Use plain language.'});
+  assert.equal(chat.mock.callCount(),1);
+  assert.equal(result.reply,reply);
+  assert.equal(result.reference.mode,'post-context');
+  assert.deepEqual(result.reference.sections,[]);
+});
 
 test('long answers remain searchable in passages that fit the smallest reference budget',()=>{
   const answer='First part of my answer. '.repeat(100)+'Unique closing detail.';

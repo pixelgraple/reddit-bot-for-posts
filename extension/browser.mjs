@@ -1,4 +1,5 @@
-import {redditPostUrl} from './core.mjs';
+import {cleanThreadComments, redditPostUrl, THREAD_COMMENT_LIMIT} from './core.mjs';
+import {COMMENT_SAMPLE_LIMIT} from './comment-style.mjs';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export async function send(tabId,type,extra={}) {
@@ -40,22 +41,60 @@ export async function previousComments(username,oldestUtc,onProgress=()=>{}) {
   if(!/^[A-Za-z0-9_-]{1,20}$/.test(clean))throw new Error('Enter a valid Reddit username to check for previous comments.');
   const ids=new Set();let after='';
   for(let page=0;page<30;page++){
-    const url=new URL(`https://www.reddit.com/user/${encodeURIComponent(clean)}/comments.json`);
-    url.searchParams.set('limit','100');url.searchParams.set('sort','new');url.searchParams.set('raw_json','1');if(after)url.searchParams.set('after',after);
-    let response;
-    try {response=await fetch(url,{credentials:'include',signal:AbortSignal.timeout(20000)});} catch {throw new Error('Could not check your Reddit comment history. The batch was stopped.');}
-    if(!response.ok)throw new Error(`Reddit did not allow the comment-history check (HTTP ${response.status}). The batch was stopped.`);
-    let listing;try{listing=await response.json();}catch{throw new Error('Reddit returned an unreadable comment history. The batch was stopped.');}
-    const children=listing?.data?.children;
-    if(!Array.isArray(children))throw new Error('Reddit returned an incomplete comment history. The batch was stopped.');
+    const {children,after:next}=await readCommentPage(clean,after,' The batch was stopped.');
     let minimum=Infinity;
     for(const child of children){const item=child?.data||{},match=String(item.link_id||'').match(/^t3_([a-z0-9]+)$/i);if(match)ids.add(match[1].toLowerCase());const created=Number(item.created_utc);if(created>0)minimum=Math.min(minimum,created);}
     onProgress(page+1,ids.size);
-    after=String(listing?.data?.after||'');
+    after=next;
     if(!after || !children.length || (oldestUtc>0&&minimum<oldestUtc))return ids;
     await sleep(750);
   }
   throw new Error('The comment history is too long to verify completely. The batch was stopped to avoid duplicates.');
+}
+
+async function readCommentPage(username, after, suffix = '') {
+  const url=new URL('/user/'+encodeURIComponent(username)+'/comments.json','https://www.reddit.com');
+  url.searchParams.set('limit','100');
+  url.searchParams.set('sort','new');
+  url.searchParams.set('raw_json','1');
+  if(after)url.searchParams.set('after',after);
+  let response;
+  try {response=await fetch(url,{credentials:'include',signal:AbortSignal.timeout(20000)});}
+  catch {throw new Error('Could not check your Reddit comment history.'+suffix);}
+  if(!response.ok)throw new Error(`Reddit did not allow the comment-history check (HTTP ${response.status}).`+suffix);
+  let listing;
+  try {listing=await response.json();}
+  catch {throw new Error('Reddit returned an unreadable comment history.'+suffix);}
+  const children=listing?.data?.children;
+  if(!Array.isArray(children))throw new Error('Reddit returned an incomplete comment history.'+suffix);
+  return {children,after:String(listing.data.after||'')};
+}
+
+export async function recentAuthoredComments(username, accept, onProgress = () => {}) {
+  const clean=normalizeRedditUsername(username);
+  if(!/^[A-Za-z0-9_-]{1,20}$/.test(clean))throw new Error('Sign in to Reddit to learn from your comments.');
+  const samples=[], seen=new Set(), cursors=new Set();
+  let after='';
+  for(let page=1;page<=4;page++){
+    const {children,after:next}=await readCommentPage(clean,after);
+    for(const child of children){
+      const item=child?.data;
+      if(child?.kind!=='t1' || String(item?.author||'').toLowerCase()!==clean.toLowerCase())continue;
+      const id=String(item.name || 't1_'+(item.id||'')).toLowerCase();
+      const postId=String(item.link_id||'').match(/^t3_([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+      if(!/^t1_[a-z0-9]+$/.test(id) || seen.has(id) || !postId || typeof item.body!=='string')continue;
+      seen.add(id);
+      const comment={postId,body:item.body.slice(0,6000)};
+      if(accept(comment))samples.push(comment);
+      if(samples.length===COMMENT_SAMPLE_LIMIT)break;
+    }
+    onProgress(page,samples.length);
+    if(samples.length===COMMENT_SAMPLE_LIMIT || !next || !children.length || cursors.has(next) || page===4)break;
+    cursors.add(next);
+    after=next;
+    await sleep(750);
+  }
+  return samples;
 }
 
 function normalizeRedditUsername(value) {
@@ -135,19 +174,48 @@ export async function waitForPost(tabId,timeout=30000) {
   throw new Error(last);
 }
 
+function postJsonUrl(post,limit=1) {
+  const endpoint=new URL(`https://www.reddit.com/r/${post.subreddit}/comments/${post.id}/.json`);
+  endpoint.searchParams.set('raw_json','1');endpoint.searchParams.set('limit',String(limit));endpoint.searchParams.set('depth','1');
+  return endpoint;
+}
+
 /** Read only the original post through Reddit's public JSON representation. */
 export async function fetchPostData(url) {
   const post=redditPostUrl(url);if(!post)throw new Error('Invalid Reddit post link.');
-  const endpoint=new URL(`https://www.reddit.com/r/${post.subreddit}/comments/${post.id}/.json`);
-  endpoint.searchParams.set('raw_json','1');endpoint.searchParams.set('limit','1');endpoint.searchParams.set('depth','1');
-  const response=await fetch(endpoint,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(25000)});
+  const response=await fetch(postJsonUrl(post),{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(25000)});
   if(response.status===429){const error=new Error('Reddit is rate-limiting requests. Wait a little before retrying.');error.rateLimited=true;throw error;}
   if(!response.ok)throw new Error(`Reddit returned HTTP ${response.status} for this post.`);
   const listing=await response.json(),child=listing?.[0]?.data?.children?.[0],data=child?.data;
   if(child?.kind!=='t3'||!data||String(data.id).toLowerCase()!==post.id||String(data.subreddit).toLowerCase()!==post.subreddit.toLowerCase()||typeof data.locked!=='boolean')throw new Error('Reddit returned incomplete post information.');
   if(data.removed_by_category || data.selftext==='[removed]' || data.selftext==='[deleted]'){const error=new Error('This post has been removed or is unavailable.');error.unavailable=true;throw error;}
   const canonical=redditPostUrl(data.permalink||post.url,post.subreddit)||post;
-  return {...canonical,title:String(data.title||'').trim().slice(0,1000),body:String(data.selftext||'').trim(),locked:data.locked||data.archived===true,createdUtc:Number(data.created_utc)||0};
+  const media=data.is_gallery ? 'gallery' : data.is_video ? 'video'
+    : ['image','link'].includes(data.post_hint) ? data.post_hint : '';
+  const flair=String(data.link_flair_text||'').trim().slice(0,200);
+  return {...canonical,title:String(data.title||'').trim().slice(0,1000),body:String(data.selftext||'').trim(),
+    media,flair,locked:data.locked||data.archived===true,createdUtc:Number(data.created_utc)||0};
+}
+
+export async function fetchTopComments(url) {
+  const post=redditPostUrl(url);
+  if(!post)return [];
+  const endpoint=postJsonUrl(post,THREAD_COMMENT_LIMIT+6);
+  endpoint.searchParams.set('sort','top');
+  try {
+    const response=await fetch(endpoint,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(6500)});
+    if(!response.ok)return [];
+    const listings=await response.json();
+    const original=listings?.[0]?.data?.children?.[0];
+    const comments=listings?.[1]?.data?.children;
+    if(original?.kind!=='t3'||original.data?.id!==post.id||
+       original.data?.subreddit?.toLowerCase()!==post.subreddit.toLowerCase()||!Array.isArray(comments))return [];
+    const parent='t3_'+post.id;
+    return cleanThreadComments(comments.filter(comment=>comment?.kind==='t1'&&
+      comment.data?.parent_id===parent&&!comment.data.stickied).map(comment=>comment.data.body));
+  } catch {
+    return [];
+  }
 }
 
 /** Prefer the post data endpoint; fall back to the visible Reddit page if needed. */

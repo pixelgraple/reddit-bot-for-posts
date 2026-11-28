@@ -21,7 +21,7 @@ with sync_playwright() as p:
   page=browser.new_page()
   page.route('https://www.reddit.com/**',lambda r:r.fulfill(status=200,body=post if '/comments/' in r.request.url else feed,content_type='text/html'))
   def install():
-   page.evaluate('window.chrome={runtime:{onMessage:{addListener:fn=>window.__voiceListener=fn}}}')
+   page.evaluate("window.chrome={runtime:{id:'mock-extension',getManifest:()=>({version:'test'}),onMessage:{addListener:fn=>window.__voiceListener=fn,removeListener:()=>{}}}}")
    page.add_script_tag(path=str(source))
   def call(kind,extra=None):
    return page.evaluate('msg=>new Promise(resolve=>window.__voiceListener(msg,{},resolve))',{'type':kind,**(extra or {})})
@@ -126,5 +126,57 @@ with sync_playwright() as p:
   posted=call('voice:submit',{'postId':'abc123','text':paragraphs,'username':'example_user'})
   assert posted['ok'] and posted['value']['confirmed'], (posted, page.locator('#delayed [contenteditable]').inner_html(), page.locator('shreddit-comment').last.inner_text())
   assert page.evaluate('window.topClicks')==1 and page.evaluate('window.wrongClicks')==0
-  print('Synthetic feed, post, delayed and nested editors, paragraph preservation and single submission passed.')
+  # The rich editor can rebuild paragraphs inside a wrapper. Its rendered text
+  # has CSS paragraph spacing even when the original used a single line break.
+  page.evaluate(r'''() => {
+    const host=document.querySelector('#delayed');
+    host.innerHTML='<shreddit-composer><div contenteditable="true" data-lexical-editor="true"><p><br></p></div></shreddit-composer><button slot="submit-button" disabled>Comment</button>';
+    const field=host.querySelector('[contenteditable]'),button=host.querySelector('button');
+    let typed='';
+    window.pasteCount=0;
+    const render=text=>{
+      const wrapper=document.createElement('div');
+      for (const line of text.split(/\n+/)) {
+        const p=document.createElement('p');
+        p.textContent=line;
+        wrapper.append(p);
+      }
+      field.replaceChildren(wrapper);
+    };
+    const previousCommand=document.execCommand.bind(document);
+    document.execCommand=(command,show,value)=>{
+      if(document.activeElement!==field)return previousCommand(command,show,value);
+      if(command==='insertParagraph')typed+='\n';
+      else if(command==='insertText')typed+=value;
+      else return false;
+      render(typed);
+      return true;
+    };
+    field.addEventListener('paste',event=>{
+      event.preventDefault();
+      const text=event.clipboardData.getData('text/plain');
+      window.pasteCount++;
+      setTimeout(()=>render(text),350);
+    });
+    button.addEventListener('click',()=>{
+      window.topClicks++;
+      const comment=document.createElement('shreddit-comment');
+      comment.setAttribute('author','example_user');
+      comment.innerText=field.innerText;
+      document.body.append(comment);
+    });
+  }''')
+  approved="One approved paragraph.\nA second approved paragraph.\n\n\nKeep this ending, too."
+  filled=call('voice:fill',{'postId':'abc123','text':approved})
+  assert filled['ok'], (filled,page.locator('#delayed [contenteditable]').inner_text())
+  assert page.evaluate('window.pasteCount')==1, 'The editor must receive the complete draft in one paste'
+  assert not call('voice:fill',{'postId':'abc123','text':'Different text'})['ok']
+  page.locator('#delayed button').evaluate('el=>el.disabled=false')
+  missing=call('voice:submit',{'postId':'abc123','text':approved+' Extra approved words.','username':'example_user'})
+  assert not missing['ok'] and missing['beforeClick'] and page.evaluate('window.topClicks')==1,'A partial draft must never be submitted'
+  page.locator('#delayed button').evaluate('el=>{el.disabled=true;setTimeout(()=>el.disabled=false,700);}')
+  posted=call('voice:submit',{'postId':'abc123','text':approved,'username':'example_user'})
+  assert posted['ok'] and posted['value']['confirmed'], posted
+  assert page.evaluate('window.topClicks')==2 and page.evaluate('window.wrongClicks')==0
+  print('Synthetic feed, nested editors, asynchronous paste, paragraph spacing, exact wording and delayed Comment button passed.')
  finally:browser.close()

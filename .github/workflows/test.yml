@@ -16,4 +16,4 @@ jobs:
         with:
           node-version: '22'
       - name: Check extension and queue behavior
-        run: node --test tests/core.test.mjs tests/posting.test.mjs tests/questions.test.mjs
+        run: node --test tests/*.test.mjs

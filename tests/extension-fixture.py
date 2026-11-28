@@ -21,15 +21,16 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
       print('Launching isolated extension browser...',flush=True)
       edge=Path(r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
       browser=os.environ.get('BROWSER_PATH') or (str(edge) if edge.exists() else None) or shutil.which('google-chrome') or shutil.which('chromium') or pw.chromium.executable_path
-      ctx=pw.chromium.launch_persistent_context(str(temp/'profile'),executable_path=browser,headless=True,
-          args=[f'--disable-extensions-except={extension}',f'--load-extension={extension}',
-                '--host-resolver-rules=MAP www.reddit.com ~NOTFOUND'])
+      def launch():
+        return pw.chromium.launch_persistent_context(str(temp/'profile'),executable_path=browser,headless=True,
+            args=[f'--disable-extensions-except={extension}',f'--load-extension={extension}',
+                  '--host-resolver-rules=MAP www.reddit.com ~NOTFOUND'])
+      ctx=launch()
       try:
-        submitted=[]; embedded=[]; already_commented=[True]; next_post=[False]
+        submitted=[]; embedded=[]; technical_prompts=[]; already_commented=[True]; next_post=[False]
         session_user = ['example_user']
         posting_tab_user = [None]
         disable_comment_button = [False]
-        ctx.on('page',lambda p:p.on('console',lambda message:submitted.append(re.search(r'/comments/([^/]+)',p.url)[1]) if message.text=='SYNTHETIC_SUBMIT' else None))
         def api(route):
           path=route.request.url.split('/api/')[-1]
           headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}
@@ -39,10 +40,14 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
             payload=route.request.post_data_json;inputs=payload['input'];inputs=inputs if isinstance(inputs,list) else [inputs]
             embedded.extend(inputs)
             body={'embeddings':[[1,0,0] if 'astronomy' in x.lower() or 'stars' in x.lower() else [0,1,0] for x in inputs]}
-          elif path=='chat':body={'message':{'content':' '.join(['This is a local sample response based on the notes you provided.']*4)}}
+          elif path=='chat':
+            messages=route.request.post_data_json['messages']
+            if 'Give practical technical advice when the post asks for help.' in messages[0]['content']:
+              technical_prompts.append(messages)
+              body={'message':{'content':'Start by checking the PHP error log for the request that fails. If you see an undefined array key, validate that the key exists before reading it and trace where the input is assembled.'}}
+            else:body={'message':{'content':' '.join(['This is a local sample response based on the notes you provided.']*4)}}
           else:route.fulfill(status=404,headers=headers);return
           route.fulfill(status=200,content_type='application/json',headers=headers,body=json.dumps(body))
-        ctx.route('http://127.0.0.1:11434/**',api)
         def reddit(route):
           url=route.request.url
           if '/api/me.json' in url:
@@ -54,6 +59,11 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
           if '/comments.json' in url:
             children=[{'data':{'link_id':'t3_abc123','created_utc':1900000000}}] if already_commented[0] else []
             route.fulfill(status=200,content_type='application/json',body=json.dumps({'data':{'children':children,'after':None}}));return
+          if '/r/techsupport/' in url:
+            if '/.json' in url:
+              post={'id':'cafe42','subreddit':'techsupport','title':'Which check should I try first?','selftext':'The request omits an optional field.','locked':False,'archived':False,'permalink':'/r/techsupport/comments/cafe42/warning/','created_utc':1900000000}
+              route.fulfill(status=200,content_type='application/json',body=json.dumps([{'data':{'children':[{'kind':'t3','data':post}]}}]));return
+            route.fulfill(status=200,content_type='text/html',body='<shreddit-post post-title="Which check should I try first?" permalink="/r/techsupport/comments/cafe42/warning/" created-timestamp="2026-11-25T00:00:00Z"></shreddit-post>');return
           if '/.json' in url:
             post_id='def456' if '/def456/' in url else 'abc123'
             post={'id':post_id,'subreddit':'testsub','title':'Stargazing question','selftext':'Do you enjoy astronomy with your family?','locked':False,'archived':False,'permalink':f'/r/testsub/comments/{post_id}/question/','created_utc':1900000000}
@@ -78,7 +88,11 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
             post_id='def456' if next_post[0] else 'abc123'
             body=f'''<html><body><shreddit-post post-title="Stargazing question" permalink="/r/testsub/comments/{post_id}/question/" created-timestamp="2026-11-25T00:00:00Z"></shreddit-post></body></html>'''
           route.fulfill(status=200,body=body,content_type='text/html')
-        ctx.route('https://www.reddit.com/**',reddit)
+        def configure(context):
+          context.on('page',lambda p:p.on('console',lambda message:submitted.append(re.search(r'/comments/([^/]+)',p.url)[1]) if message.text=='SYNTHETIC_SUBMIT' else None))
+          context.route('http://127.0.0.1:11434/**',api)
+          context.route('https://www.reddit.com/**',reddit)
+        configure(ctx)
         page=ctx.new_page();page.set_default_timeout(30000)
         print('Opening extension studio...',flush=True)
         page.goto(f'chrome-extension://{extension_id}/studio.html',wait_until='domcontentloaded',timeout=20000)
@@ -86,7 +100,9 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
         print('Checking controls in a fresh installation...',flush=True)
         page.locator('#test-title').fill('A new user question')
         page.locator('#test-generate').click()
-        expect(page.locator('#notice')).to_contain_text('Add a question and answer or create your reference',timeout=10000)
+        expect(page.locator('#notice')).to_contain_text('Reply generated locally',timeout=10000)
+        expect(page.locator('#used-notes')).to_contain_text('Drafted from the post')
+        assert not embedded, 'An empty reference should skip embedding requests'
         print('Indexing sample notes...',flush=True)
         page.locator('#fallback-file').set_input_files(str(notes))
         for step in range(120):
@@ -118,6 +134,20 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
         assert len(page.locator('#test-output').input_value().split())>=30
         assert 'error' not in (page.locator('#notice').get_attribute('class') or '')
         page.screenshot(path=str(temp/'studio-test.png'),full_page=True)
+        print('Checking that technical drafts skip the saved reference...',flush=True)
+        initial_embeddings=len(embedded)
+        page.locator('#always').fill('PRIVATE_ALWAYS_DO_NOT_INCLUDE')
+        page.locator('#test-title').fill('Fixing an undefined array key in PHP')
+        page.locator('#test-body').fill('The PHP handler throws a warning before it builds the response.')
+        page.locator('#test-generate').click()
+        expect(page.locator('#notice')).to_have_text('Technical reply generated locally.',timeout=10000)
+        assert 'checking the PHP error log' in page.locator('#test-output').input_value()
+        assert 'Technical advice uses the post' in page.locator('#used-notes').text_content()
+        assert 'astronomy' not in json.dumps(technical_prompts)
+        assert 'PRIVATE_ALWAYS_DO_NOT_INCLUDE' not in json.dumps(technical_prompts)
+        assert len(technical_prompts)==1
+        assert len(embedded)==initial_embeddings
+        page.locator('#always').fill('')
         page.set_viewport_size({'width':375,'height':850})
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth+1'), 'Mobile studio overflows horizontally'
         page.screenshot(path=str(temp/'studio-mobile-test.png'),full_page=True)
@@ -243,12 +273,15 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
         expect(page.locator('#posting-clock')).to_contain_text('remaining')
         assert_timer(schedule())
 
-        print('Reloading the extension with a saved queue and a missing alarm...',flush=True)
-        studio_url=page.url
+        print('Restarting the isolated browser with a saved queue and a missing alarm...',flush=True)
         deadline=schedule()['nextAt']
-        with page.expect_event('close',timeout=20000):
-          page.evaluate("""async()=>{await chrome.alarms.clear('my-voice-next-reply');setTimeout(()=>chrome.runtime.reload(),100)}""")
-        page=ctx.new_page();page.goto(studio_url,wait_until='domcontentloaded')
+        page.evaluate("()=>chrome.alarms.clear('my-voice-next-reply')")
+        ctx.close();ctx=launch();configure(ctx)
+        source=ctx.new_page();source.goto('https://www.reddit.com/r/testsub/new/',wait_until='domcontentloaded')
+        page=ctx.new_page();page.goto(f'chrome-extension://{extension_id}/studio.html',wait_until='domcontentloaded')
+        source_id=page.evaluate("async()=>{const tabs=await chrome.tabs.query({url:'https://www.reddit.com/r/testsub/*'});return tabs[0].id}")
+        studio_url=f'chrome-extension://{extension_id}/studio.html?source={source_id}'
+        page.goto(studio_url,wait_until='domcontentloaded')
         page.locator('[data-panel="history"]').click()
         expect(page.locator('#posting-status')).to_contain_text('2 replies in')
         page.wait_for_function("""async due=>(await chrome.alarms.get('my-voice-next-reply'))?.scheduledTime===due""",arg=deadline)
@@ -276,6 +309,23 @@ with TemporaryDirectory(prefix='voice-test-',dir=root) as temp:
         page.locator('#start-batch').click()
         expect(page.locator('#batch-status')).to_contain_text('0 drafts saved')
         assert submitted==['abc123','def456'], 'A previously handled post was submitted twice'
-        print('Extension GUI imported and indexed 20,000 lines, retrieved the relevant note, and generated a local test reply.')
+
+        print('Checking a technical batch with an unavailable reference file...',flush=True)
+        tech_source=ctx.new_page();tech_source.goto('https://www.reddit.com/r/techsupport/new/',wait_until='domcontentloaded')
+        tech_id=page.evaluate("async()=>{const tabs=await chrome.tabs.query({url:'https://www.reddit.com/r/techsupport/*'});return tabs[0].id}")
+        page.goto(f'chrome-extension://{extension_id}/studio.html?source={tech_id}',wait_until='domcontentloaded')
+        page.locator('[data-panel="batch"]').click()
+        page.evaluate("async()=>{const {openStore}=await import('./storage.mjs');const store=await openStore();await store.set('fileHandle',{})}")
+        before=len(embedded)
+        page.locator('#batch-limit').fill('1')
+        page.locator('#scan-posts').click()
+        expect(page.locator('#scan-status')).to_contain_text('Found 1 post')
+        assert not page.locator('#auto-post').is_checked()
+        page.locator('#start-batch').click()
+        expect(page.locator('#review-summary')).to_contain_text('1 draft waiting')
+        assert len(technical_prompts)==2
+        assert len(embedded)==before
+        assert submitted==['abc123','def456'], 'The technical draft was submitted without approval'
+        print('Passed the private test, technical batch, reference retrieval and posting-queue fixture.')
       finally:ctx.close()
 

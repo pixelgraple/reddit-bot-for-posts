@@ -19,12 +19,18 @@ with TemporaryDirectory(prefix='questions-test-',dir=root) as temp:
                   '--host-resolver-rules=MAP www.reddit.com ~NOTFOUND'])
         embedded=[]
         chats=[]
+        index_available=False
         def api(route):
             path=route.request.url.split('/api/')[-1]
             headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS'}
             if route.request.method=='OPTIONS':route.fulfill(status=204,headers=headers);return
-            if path=='tags':body={'models':[{'name':model+':latest'},{'name':'nomic-embed-text:latest'}]}
+            if path=='tags':
+                models=[{'name':model+':latest'}]
+                if index_available:
+                    models.append({'name':'nomic-embed-text:latest'})
+                body={'models':models}
             elif path=='embed':
+                assert index_available, 'Drafting without saved answers should work without the embedding model'
                 inputs=route.request.post_data_json['input']
                 inputs=inputs if isinstance(inputs,list) else [inputs]
                 embedded.extend(inputs)
@@ -41,6 +47,22 @@ with TemporaryDirectory(prefix='questions-test-',dir=root) as temp:
             page.on('dialog',lambda dialog:dialog.accept())
             page.goto(f'chrome-extension://{extension_id}/studio.html',wait_until='domcontentloaded')
             expect(page.locator('#service-status')).to_contain_text('ready')
+            expect(page.locator('#reference-short')).to_have_text('Optional reference')
+            page.locator('#test-title').fill('What makes a good neighbor?')
+            page.locator('#test-generate').click()
+            expect(page.locator('#result-card')).to_be_visible()
+            expect(page.locator('#used-notes')).to_contain_text('Drafted from the post')
+            assert len(chats)==1 and not embedded
+
+            page.locator('[data-panel="reference"]').click()
+            page.locator('#reference-editor').fill('Unfinished notes belong in the editor.')
+            page.locator('[data-panel="test"]').click()
+            page.locator('#test-generate').click()
+            expect(page.locator('#test-generate')).to_be_enabled()
+            assert len(chats)==2 and not embedded
+            assert 'Unfinished notes' not in chats[-1]['messages'][0]['content']
+            index_available=True
+
             page.evaluate("""async()=>{
               const {openStore}=await import('./storage.mjs');const store=await openStore();
               await store.set('postingQueue',{ids:[],activeId:null,nextAt:0,paused:'fixture pause'});

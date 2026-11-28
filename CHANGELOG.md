@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.4 — 2026-11-27
+
+- Draft with an empty reference using just the local writing model. The studio and setup guide recommend starting with a few short answers for more personal drafts.
+- Add **Make post** beside **Share** on Reddit. Review one draft in Reddit’s comment box and use **Try again** to regenerate it. Inline drafts use up to 10 top comments and show progress as the local model writes.
+- Recognize the current thread after Reddit switches posts within one tab. Keep drafts tied to their original comment editor.
+- Ground replies in the post and discussion. Detailed posts get room for a specific opinion and its reasoning. The writing prompt excludes community rules and flair, and clear moderation verdicts are retried.
+- Add optional writing-style learning from your existing Reddit comments and controls to clear and restore review drafts and waiting replies.
+
 ## 1.2.1 — 2026-11-27
 
 - Prepared the project for sharing as **Reddit Bot for Posts**, previously My Voice.

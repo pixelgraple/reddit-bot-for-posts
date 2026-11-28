@@ -1,12 +1,12 @@
 # Writing in your own voice
 
-This guide helps you give the assistant enough context to draft like **you**: a person with actual opinions, experiences, preferences, and limits. Use your own words and review what the model writes. The goal is to represent your views accurately, including uncertainty, while following the rules of the place where you share a reply.
+You can draft with an empty reference. Filling in even a little is strongly recommended if you want personal and opinion replies to sound more like you. Start with one view and why you hold it, one sample reply, and one thing you want the model to avoid claiming. You can add them in **Questions & answers** or use the [blank reference sheet](../reference-template.md).
 
 ## How the reference works
 
 The extension stores your notes and question-and-answer entries in your browser. When you ask for a reply, it breaks longer material into passages, uses a local embedding model to search for relevant passages, and sends selected passages along with the post and your writing settings to the local writing model.
 
-Your answers do not fine-tune or permanently train the model. If the reference is large, the model may see only part of it on a particular request. It can still miss nuance, misinterpret a note, invent something, or produce a generic reply. Inspect **See the notes used**, then read the result before posting.
+Your answers provide context at draft time. If the reference is large, the model may see only part of it on a particular request. It can still miss nuance, misinterpret a note, invent something, or produce a generic reply. Open **See the context used**, then read the result before posting.
 
 ## 1. Start with what is actually true
 
@@ -63,9 +63,9 @@ Again, replace the example with your actual views. Click **Save and index my ref
 
 The included `reference-template.md` is a blank starting point. It is not your personal reference, and it should not be filled with private material and committed to GitHub.
 
-## 4. Set instructions that apply to every reply
+## 4. Set reusable writing guidance
 
-On **Test a reply**, expand **Writing style**. The **Always apply** field is useful for general instructions that should accompany every request, rather than relying on a question being selected by search.
+On **Test a reply**, expand **Writing style**. Use **Always apply** to guide personal and opinion drafts, including drafts with an empty reference. Technical replies use the post and your length, creativity, and spelling settings.
 
 For example, adapt a note such as this to your own style:
 
@@ -81,7 +81,7 @@ Set a **target length**, **creativity**, **spelling and punctuation**, and **ref
 
 1. Paste a representative post or question into **Test a reply** and select **Generate a reply**. This is a private draft; the test does not submit it to Reddit.
 2. Read it aloud or compare it with something you wrote. Does it express your real view? Is the tone right? Does it include anything you did not say?
-3. Expand **See the notes used**. If an important answer is missing, make that question more specific, add context, increase the reference space within your hardware limits, or put a universal instruction in **Always apply**.
+3. Expand **See the context used**. If an important answer is missing, make that question more specific, add context, increase the reference space within your hardware limits, or put a recurring instruction in **Always apply**.
 4. Edit the answer or notes and try again. Correct inaccurate or outdated material rather than adding conflicting statements.
 5. Keep revising until the draft reflects what you actually want to say. Edit the final reply before sharing it whenever needed.
 

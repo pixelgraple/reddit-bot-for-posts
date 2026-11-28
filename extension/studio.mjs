@@ -1,8 +1,10 @@
-import {openStore} from './storage.mjs';
+import {isReviewDraft, openStore, waitingReplyIds} from './storage.mjs';
 import {importReference,indexReference,generateReply} from './engine.mjs';
-import {health,CHAT_MODEL} from './ollama.mjs';
-import {normalizeSettings,wordCount,clamp} from './core.mjs';
-import {scanFeed,previousComments,verifiedRedditUsername,RedditAccountError,send,openPost,readPost} from './browser.mjs';
+import {health,CHAT_MODEL,EMBED_MODEL} from './ollama.mjs';
+import {normalizeSettings,wordCount,clamp,isTechnicalPost} from './core.mjs';
+import {scanFeed,previousComments,recentAuthoredComments,verifiedRedditUsername,RedditAccountError,send,openPost,readPost} from './browser.mjs';
+import {COMMENT_STYLE_KEY,manualCommentFilter,learnCommentStyle,learnedStyleRules} from './comment-style.mjs';
+import {subredditName,readCommunityContext,commentRulesText} from './community.mjs';
 
 const $=id=>document.getElementById(id), store=await openStore();
 const sourceId=Number(new URL(location.href).searchParams.get('source'))||0;
@@ -21,16 +23,82 @@ function readSettings(){return normalizeSettings({targetWords:$('target-words').
 populateSettings();for(const id of ['target-words','creativity','context-chars'])$(id).addEventListener('input',updateOutputs);
 $('save-settings').addEventListener('click',async()=>{Object.assign(settings,readSettings());await store.set('writingSettings',settings);notice('Writing settings saved on this computer.');});
 
+async function renderCommentStyle() {
+  const style=await store.get(COMMENT_STYLE_KEY);
+  $('clear-comment-style').hidden=!style;
+  $('comment-style-status').textContent=style
+    ? `Learned from ${style.count} ${style.count===1?'comment':'comments'} by u/${style.account}. Typical comment length: ${style.medianWords} words.`
+    : 'No learned comment style yet.';
+  const list=$('comment-style-traits');
+  list.replaceChildren();
+  for (const rule of learnedStyleRules(style)) {
+    const item=document.createElement('li');
+    item.textContent=rule;
+    list.append(item);
+  }
+  list.hidden=!list.childElementCount;
+}
+
+async function changeCommentStyle(change) {
+  const learn=$('learn-comment-style'), clear=$('clear-comment-style');
+  learn.disabled=clear.disabled=true;
+  notice('');
+  try {
+    await navigator.locks.request('my-voice-reddit-comment-style',{ifAvailable:true},async lock=>{
+      if(!lock)throw new Error('Another Reddit Bot for Posts tab is updating the learned style.');
+      await change();
+    });
+  } catch(error) {
+    await renderCommentStyle();
+    notice(error.message,true);
+  } finally {
+    learn.disabled=clear.disabled=false;
+  }
+}
+
+$('learn-comment-style').addEventListener('click',()=>changeCommentStyle(async()=>{
+  $('comment-style-status').textContent='Checking the signed-in Reddit account…';
+  const source=sourceId ? await chrome.tabs.get(sourceId).catch(()=>null) : null;
+  const redditSource=/^https:\/\/(?:www\.|old\.)?reddit\.com\//i.test(source?.url||'') ? sourceId : 0;
+  const account=await verifiedRedditUsername('',redditSource);
+  const [drafts,cleared]=await Promise.all([store.drafts(),store.get('lastReviewClear')]);
+  const accept=manualCommentFilter([...drafts,...(Array.isArray(cleared)?cleared:[])],account);
+  const comments=await recentAuthoredComments(account,accept,(_page,count)=>{
+    $('comment-style-status').textContent=`Reading u/${account}’s recent history. ${count} eligible so far.`;
+  });
+  const current=manualCommentFilter(await store.drafts(),account);
+  const style=learnCommentStyle(comments.filter(current),account);
+  if(!style)throw new Error('Reddit returned no eligible comments from this signed-in account.');
+  await verifiedRedditUsername(account,redditSource);
+  await store.set(COMMENT_STYLE_KEY,style);
+  await renderCommentStyle();
+  notice('Reddit comment style saved on this computer.');
+}));
+$('clear-comment-style').addEventListener('click',()=>changeCommentStyle(async()=>{
+  await store.set(COMMENT_STYLE_KEY,null);
+  await renderCommentStyle();
+  notice('Learned comment style removed.');
+}));
+await renderCommentStyle();
+
 async function serviceStatus(){
-  try {const models=await health(),names=models.map(x=>x.name);const hasChat=names.some(n=>n.startsWith(readSettings().model));const hasIndex=names.some(n=>n.startsWith('nomic-embed-text'));
-    $('service-status').textContent=hasChat&&hasIndex?'● Local AI ready':`● AI online · ${hasChat?'':'writing model missing '}${hasIndex?'':'index model missing'}`;
-    $('service-status').classList.toggle('error',!hasChat||!hasIndex);
-  } catch {$('service-status').textContent='● Local AI is unavailable';$('service-status').classList.add('error');}
+  const status=$('service-status');
+  try {
+    const names=(await health()).map(model=>model.name);
+    const hasChat=names.some(name=>name.startsWith(readSettings().model));
+    const hasIndex=names.some(name=>name.startsWith(EMBED_MODEL));
+    status.textContent=hasChat?'● Local AI ready':'● Writing model missing';
+    status.title=hasIndex?'':`Install ${EMBED_MODEL} to use your optional reference.`;
+    status.classList.toggle('error',!hasChat);
+  } catch {
+    status.textContent='● Local AI is unavailable';
+    status.classList.add('error');
+  }
 }
 serviceStatus();
 function showProfile(){
   $('reference-name').textContent=profile?profile.name:'Choose your reference file';
-  $('reference-short').textContent=profile?profile.name:questionTotal?`${questionTotal} saved ${questionTotal===1?'answer':'answers'}`:'No reference file selected';
+  $('reference-short').textContent=profile?profile.name:questionTotal?`${questionTotal} saved ${questionTotal===1?'answer':'answers'}`:'Optional reference';
   $('reference-detail').textContent=profile?`${profile.chars.toLocaleString()} characters · ${profile.chunks.toLocaleString()} searchable passages. The original file remains where you saved it.`:'The original file stays where you keep it. A searchable local copy is saved in this browser.';
   $('refresh-reference').disabled=!profile;
 }
@@ -127,7 +195,7 @@ async function renderQuestions(){
   questionTotal=questions.length;showProfile();list.replaceChildren();
   $('question-count').textContent=`${questions.length} saved`;
   $('questions-export').disabled=!questions.length;
-  if(!questions.length){const empty=document.createElement('p');empty.className='question-empty';empty.textContent='No questions saved yet. Add one above to help the bot get to know you.';list.append(empty);return;}
+  if(!questions.length){const empty=document.createElement('p');empty.className='question-empty';empty.textContent='No questions saved yet. Add one above to help Reddit Bot for Posts get to know you.';list.append(empty);return;}
   for(const item of questions){
     const card=document.createElement('article');card.className='question-item';
     const title=document.createElement('h4');title.textContent=item.question;
@@ -172,7 +240,7 @@ $('question-form').addEventListener('submit',async event=>{
       }
       return true;
     });
-    await clearQuestionForm();await renderQuestions();notice('Question and answer saved. The bot will use them when relevant.');
+    await clearQuestionForm();await renderQuestions();notice('Question and answer saved. Reddit Bot for Posts will use them when relevant.');
   }catch(error){notice(error.message,true);}finally{button.disabled=false;}
 });
 $('question-cancel').addEventListener('click',async()=>{
@@ -185,7 +253,7 @@ $('questions-export').addEventListener('click',async()=>{
     if(!questions.length)throw new Error('There are no questions to export.');
     const data={format:'my-voice-questions',version:1,questions:questions.map(({question,answer})=>({question,answer}))};
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    const link=document.createElement('a');link.href=url;link.download='reddit-bot-questions.json';link.click();
+    const link=document.createElement('a');link.href=url;link.download='my-voice-questions.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Questions backup downloaded.');
   }catch(error){notice(error.message,true);}
 });
@@ -223,19 +291,80 @@ if(unfinishedQuestion && (unfinishedQuestion.question||unfinishedQuestion.answer
 }
 await renderQuestions();
 
+function addCommunitySources(parent,subreddit,community,learnedCount) {
+  if (subreddit && community) {
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    const sources=[];
+    if (community.about) sources.push('About');
+    if (Array.isArray(community.rules)) sources.push(community.rules.length+' comment '+(community.rules.length===1?'rule':'rules'));
+    summary.textContent='r/'+subreddit+(sources.length?' · '+sources.join(' and '):' · community information unavailable');
+    const about=document.createElement('p'), rules=document.createElement('p');
+    about.className=rules.className='passage';
+    about.textContent=community.about || 'Reddit did not return an About description.';
+    rules.textContent=Array.isArray(community.rules) ? commentRulesText(community.rules) || 'Reddit listed no rules for comments.' : 'Reddit did not return the comment rules.';
+    details.append(summary,about,rules);
+    parent.append(details);
+  }
+  if (learnedCount) {
+    const label=document.createElement('p');
+    label.className='small muted';
+    label.textContent='Writing habits learned from '+learnedCount+' of your Reddit '+(learnedCount===1?'comment.':'comments.');
+    parent.append(label);
+  }
+}
+
 function showReferences(reference){
   const parent=$('used-notes');parent.replaceChildren();
-  if(!reference.sections.length){parent.textContent='No relevant passages were found.';return;}
+  addCommunitySources(parent,reference.subreddit,reference.community,reference.learnedCount);
+  if(reference.mode==='technical-advice'){
+    const label=document.createElement('p');
+    label.textContent='Technical advice uses the post and your length, creativity, and spelling settings.';
+    parent.append(label);
+    return;
+  }
+  if(reference.mode==='post-context'){
+    parent.append('Drafted from the post and your writing settings. Add a few answers in Your reference to personalize replies.');
+    return;
+  }
+  if(!reference.sections.length && !reference.learnedCount){parent.append('No relevant passages were found.');return;}
   for(const section of reference.sections){const item=document.createElement('div');item.className='passage';const heading=document.createElement('strong');heading.textContent=section.heading;item.append(heading,document.createTextNode(section.text));parent.append(item);}
 }
-async function generate(post){if(editorDirty)throw new Error('Save and index your reference edits before generating a reply.');await syncFile(false);await indexCurrent();await store.set('writingSettings',readSettings());return generateReply(store,post,readSettings(),progress);}
+const communityReads = new Map();
+function communityFor(subreddit) {
+  const name=subredditName(subreddit);
+  if (!name) return null;
+  const key=name.toLowerCase();
+  const cached=communityReads.get(key);
+  if (cached?.until>Date.now()) return cached.data;
+  const data=readCommunityContext(name);
+  communityReads.set(key,{data,until:Date.now()+5*60*1000});
+  return data;
+}
+async function generate(post,account=''){
+  if(!String(post.title||post.body||'').trim())throw new Error('Enter a post or question first.');
+  const [community,storedStyle]=await Promise.all([communityFor(post.subreddit),store.get(COMMENT_STYLE_KEY)]);
+  const expected=String(account).trim().replace(/^\/?u\//i,'').toLowerCase();
+  const learnedStyle=storedStyle && (!expected || String(storedStyle.account).toLowerCase()===expected) ? storedStyle : null;
+  const groundedPost={...post,community};
+  if(!isTechnicalPost(groundedPost)){
+    if(!editorDirty)await syncFile(false);
+    await indexCurrent();
+  }
+  const writing=readSettings();
+  await store.set('writingSettings',writing);
+  return generateReply(store,groundedPost,writing,progress,learnedStyle);
+}
 async function testReply(){
   const button=$('test-generate');button.disabled=true;$('regenerate').disabled=true;notice('');
   try {
-    latestPost={title:$('test-title').value.trim(),body:$('test-body').value.trim()};
-    $('test-progress').textContent='Preparing your notes and writing a reply…';
+    const input=$('test-subreddit').value.trim();
+    const subreddit=subredditName(input);
+    if(input && !subreddit)throw new Error('Enter the subreddit name, such as r/StableDiffusion.');
+    latestPost={title:$('test-title').value.trim(),body:$('test-body').value.trim(),subreddit};
+    $('test-progress').textContent=isTechnicalPost(latestPost)?'Writing technical advice…':'Writing a reply…';
     const result=await generate(latestPost);$('test-output').value=result.reply;showReferences(result.reference);$('result-card').hidden=false;
-    $('word-count').textContent=result.count+' words';$('test-progress').textContent='';notice('Reply generated locally. Check the notes used and adjust your settings as needed.');
+    $('word-count').textContent=result.count+' words';$('test-progress').textContent='';
+    notice(result.reference.mode==='technical-advice'?'Technical reply generated locally.':'Reply generated locally.');
   } catch(error){$('test-progress').textContent='';notice(error.message,true);} finally{button.disabled=false;$('regenerate').disabled=false;}
 }
 $('test-generate').addEventListener('click',testReply);$('regenerate').addEventListener('click',testReply);
@@ -270,6 +399,7 @@ $('stop-batch').addEventListener('click',()=>{stopping=true;$('batch-status').te
 async function postingCommand(type, data = {}) {
   const response = await chrome.runtime.sendMessage({type:'posting:' + type, ...data});
   if (!response?.ok) throw new Error(response?.error || 'The posting queue did not respond. Refresh to check the schedule.');
+  return response.result;
 }
 
 async function saveEditedReply(id,reply){
@@ -294,7 +424,7 @@ async function runBatch(){
       $('batch-status').textContent = 'Automatic posting cancelled.';
       return;
     }
-    await syncFile(false);await indexCurrent();let already=new Set();
+    let already=new Set();
     if(mode==='auto'||$('check-history').checked){
       const oldest=candidates.every(p=>p.createdUtc>0)?Math.min(...candidates.map(p=>p.createdUtc)):0;
       $('batch-status').textContent='Checking your previous comments…';
@@ -309,8 +439,8 @@ async function runBatch(){
         const post=await readPost(candidate.url,message=>$('batch-status').textContent=message);
         if(post.locked){await store.saveNewDraft({id,postId:candidate.id,subreddit:activeSub,url:candidate.url,title:candidate.title,status:'locked',updated:Date.now(),reply:''});locked++;await renderHistory();continue;}
         $('batch-status').textContent=`Writing reply ${i+1} of ${candidates.length}…`;
-        const result=await generate(post);
-        const draft={id,postId:candidate.id,subreddit:activeSub,url:post.url||candidate.url,title:post.title||candidate.title,body:post.body,createdUtc:post.createdUtc||candidate.createdUtc,reply:result.reply,sections:result.reference.sections,status:'draft',updated:Date.now()};
+        const result=await generate({...post,subreddit:post.subreddit||activeSub},account);
+        const draft={id,postId:candidate.id,subreddit:activeSub,url:post.url||candidate.url,title:post.title||candidate.title,body:post.body,createdUtc:post.createdUtc||candidate.createdUtc,reply:result.reply,generatedReply:result.reply,sections:result.reference.sections,community:result.reference.community,learnedCount:result.reference.learnedCount,status:'draft',updated:Date.now()};
         if(!await store.saveNewDraft(draft)){skipped++;continue;}
         created++;await renderHistory();
         if(mode==='auto'&&!stopping){
@@ -370,6 +500,77 @@ async function openApproval(draft, reply) {
 }
 
 let postingDeadline = 0, postingClock = null, historyVersion = 0;
+let reviewCounts = {drafts:0, queue:0, active:false}, clearingReview = false;
+
+function updateClearDialog() {
+  for (const kind of ['drafts', 'queue']) {
+    const checkbox = $('clear-' + kind);
+    const count = reviewCounts[kind];
+    checkbox.disabled = clearingReview || !count;
+    if (!count) checkbox.checked = false;
+    $('clear-' + kind + '-label').textContent = `${kind === 'drafts' ? 'Drafts' : 'Queued replies'} (${count})`;
+  }
+  $('clear-review-in-progress').hidden = !reviewCounts.active;
+  $('clear-review-cancel').disabled = clearingReview;
+  $('clear-review-confirm').disabled = clearingReview || !($('clear-drafts').checked || $('clear-queue').checked);
+}
+
+$('clear-review-items').addEventListener('click', async () => {
+  if (running) { notice('Stop the current batch before clearing items.', true); return; }
+  try {
+    await renderHistory();
+    if (!reviewCounts.drafts && !reviewCounts.queue) return;
+    $('clear-drafts').checked = reviewCounts.drafts > 0;
+    $('clear-queue').checked = reviewCounts.queue > 0;
+    $('clear-review-error').hidden = true;
+    updateClearDialog();
+    $('clear-review-dialog').showModal();
+  } catch (error) { notice(error.message, true); }
+});
+$('clear-drafts').addEventListener('change', updateClearDialog);
+$('clear-queue').addEventListener('change', updateClearDialog);
+$('clear-review-cancel').addEventListener('click', () => $('clear-review-dialog').close());
+$('clear-review-dialog').addEventListener('cancel', event => {
+  if (clearingReview) event.preventDefault();
+});
+$('clear-review-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const drafts = $('clear-drafts').checked, queue = $('clear-queue').checked;
+  if (clearingReview || (!drafts && !queue)) return;
+  const errorText = $('clear-review-error');
+  clearingReview = true;
+  errorText.hidden = true;
+  updateClearDialog();
+  try {
+    const {draftCount, queueCount} = await postingCommand('clear-items', {drafts, queue});
+    const cleared = [];
+    if (draftCount) cleared.push(`${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'}`);
+    if (queueCount) cleared.push(`${queueCount} queued ${queueCount === 1 ? 'reply' : 'replies'}`);
+    $('clear-review-dialog').close();
+    await renderHistory();
+    if (!$('restore-review-items').hidden) $('restore-review-items').focus();
+    notice(cleared.length ? `Cleared ${cleared.join(' and ')}.` : 'The selected lists are already empty.');
+  } catch (error) {
+    if (!$('clear-review-dialog').open) notice(error.message, true);
+    else { errorText.textContent = error.message; errorText.hidden = false; }
+  } finally {
+    clearingReview = false;
+    updateClearDialog();
+  }
+});
+$('restore-review-items').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const {restored, skipped} = await postingCommand('restore-cleared');
+    await renderHistory();
+    if (!$('clear-review-items').disabled) $('clear-review-items').focus();
+    const summary = restored ? `Restored ${restored} ${restored === 1 ? 'item' : 'items'} to Review drafts.` : 'No items were restored.';
+    notice(skipped ? `${summary} Kept ${skipped} newer ${skipped === 1 ? 'copy' : 'copies'}.` : summary);
+  } catch (error) { notice(error.message, true); }
+  finally { button.disabled = false; }
+});
+
 function drawPostingClock() {
   const clock = $('posting-clock');
   clock.hidden = !postingDeadline;
@@ -410,33 +611,54 @@ chrome.runtime.onMessage.addListener(message => {
 
 async function renderHistory(){
   const version = ++historyVersion;
-  const [drafts, savedQueue] = await Promise.all([store.drafts(),store.get('postingQueue')]);
+  const {drafts, queue, lastClearCount} = await store.reviewState();
   if (version !== historyVersion) return;
-  const queue = savedQueue || {ids:[]};
   const positions = new Map(queue.ids.map((id, index) => [id, index + 1]));
   const afterQueue = queue.ids.length + 1;
   drafts.sort((a,b) => (positions.get(a.id) ?? afterQueue) - (positions.get(b.id) ?? afterQueue) || b.updated - a.updated);
   renderPostingQueue(queue, drafts);
   const list=$('draft-list');
-  const pending=drafts.filter(d=>['draft','approved'].includes(d.status)&&String(d.reply||'').trim()).length;
+  const pending=drafts.filter(d=>['draft','approved'].includes(d.status ?? 'draft')&&String(d.reply||'').trim()).length;
   for(const badge of document.querySelectorAll('.review-count')){badge.textContent=String(pending);badge.hidden=!pending;}
   $('review-summary').textContent=pending?`${pending} ${pending===1?'draft':'drafts'} waiting for review`:'No drafts waiting for review';
-  // Do not replace an editor while the user is typing; the next refresh will include new cards.
-  if(list.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
+  reviewCounts = {
+    drafts: drafts.filter(draft => draft.id !== queue.activeId && isReviewDraft(draft)).length,
+    queue: waitingReplyIds(queue, drafts).size,
+    active: Boolean(queue.activeId),
+  };
+  $('clear-review-items').disabled = !reviewCounts.drafts && !reviewCounts.queue;
+  $('restore-review-items').hidden = !lastClearCount;
+  if ($('clear-review-dialog').open) updateClearDialog();
+  const storedIds = new Set(drafts.map(draft => draft.id));
+  for (const [id, timer] of draftTimers) {
+    if (storedIds.has(id)) continue;
+    clearTimeout(timer);
+    draftTimers.delete(id);
+    draftEdits.delete(id);
+  }
+  // Keep a focused editor unless its draft was removed in another tab.
+  const focused = document.activeElement;
+  if (list.contains(focused) && storedIds.has(focused.dataset.draftId) && !focused.readOnly) return;
   list.replaceChildren();
-  if(!drafts.length){const empty=document.createElement('div');empty.className='card';empty.textContent='Your drafts will appear here as they are created.';list.append(empty);return;}
+  const history = $('posting-history'), historyList = $('posting-history-list');
+  let needsChecking = 0;
+  historyList.replaceChildren();
   for(const draft of drafts){
+    const inHistory = draft.id !== queue.activeId && ['posted', 'uncertain', 'submitting'].includes(draft.status);
+    const destination = inHistory ? historyList : list;
+    if (inHistory && draft.status !== 'posted') needsChecking++;
     const box=document.createElement('article');box.className='draft';
     const state=document.createElement('span');state.className='draft-status'+(['locked','failed','uncertain','submitting'].includes(draft.status)?' problem':'');
     const states={draft:'READY TO REVIEW',approved:'READY TO REVIEW',queued:'QUEUED',preparing:'OPENING POST',posted:'POSTED',locked:'LOCKED OR ARCHIVED',failed:'NEEDS ATTENTION',uncertain:'CHECK REDDIT BEFORE RETRYING',submitting:'SUBMISSION IN PROGRESS',rejected:'SKIPPED'};
-    state.textContent=draft.status==='queued' ? `#${positions.get(draft.id)} IN POSTING QUEUE · u/${draft.postingAccount}` : states[draft.status]||String(draft.status||'DRAFT').toUpperCase();
+    const position=positions.get(draft.id);
+    state.textContent=draft.status==='queued' && position ? `#${position} IN POSTING QUEUE · u/${draft.postingAccount}` : states[draft.status]||String(draft.status||'DRAFT').toUpperCase();
     const title=document.createElement('h3');title.textContent=draft.title||'Untitled post';
     const meta=document.createElement('div');meta.className='meta';meta.textContent=`r/${draft.subreddit} · ${new Date(draft.updated).toLocaleString()} · `;
     const link=document.createElement('a');link.href=draft.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View original post ↗';meta.append(link);
     box.append(state,title,meta);
     if(draft.body){const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');summary.textContent='Read the original post';body.className='passage';body.textContent=draft.body;details.append(summary,body);box.append(details);}
     if(draft.status==='locked'&&!draft.reply){const explanation=document.createElement('p');explanation.className='hint';explanation.textContent='This post was marked locked. It will be checked again if you prepare it in a new batch.';box.append(explanation);list.append(box);continue;}
-    const text=document.createElement('textarea');text.rows=5;text.value=draftEdits.has(draft.id)?draftEdits.get(draft.id):(draft.reply||'');text.setAttribute('aria-label',`Reply to ${draft.title}`);
+    const text=document.createElement('textarea');text.rows=5;text.dataset.draftId=draft.id;text.value=draftEdits.has(draft.id)?draftEdits.get(draft.id):(draft.reply||'');text.setAttribute('aria-label',`Reply to ${draft.title}`);
     const editable=['draft','approved','rejected'].includes(draft.status);text.readOnly=!editable;box.append(text);
     const buttons=document.createElement('div');buttons.className='actions';
     if(editable){
@@ -459,7 +681,16 @@ async function renderHistory(){
     }
     if(draft.postingError||draft.status==='uncertain'||(draft.status==='submitting'&&draft.id!==queue.activeId)){const warning=document.createElement('p');warning.className='warning';warning.textContent=draft.postingError||'A previous submission could not be confirmed. Check the original post and your Reddit comments before doing anything else.';box.append(warning);}
     if(draft.sections?.length){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='See the notes used';details.append(summary);for(const section of draft.sections){const part=document.createElement('div');part.className='passage';const heading=document.createElement('strong');heading.textContent=section.heading;part.append(heading,document.createTextNode(section.text));details.append(part);}box.append(details);}
-    box.append(buttons);list.append(box);
+    addCommunitySources(box,draft.subreddit,draft.community,draft.learnedCount);
+    box.append(buttons);destination.append(box);
+  }
+  history.hidden = !historyList.childElementCount;
+  $('posting-history-title').textContent = `Posting history (${historyList.childElementCount})${needsChecking ? ` · ${needsChecking} to check on Reddit` : ''}`;
+  if (!list.childElementCount) {
+    const empty = document.createElement('div');
+    empty.className = 'card';
+    empty.textContent = 'No drafts or queued replies.';
+    list.append(empty);
   }
 }
 $('approval-refresh').addEventListener('click', refreshApprovalAccount);

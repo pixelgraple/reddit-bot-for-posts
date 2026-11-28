@@ -18,15 +18,14 @@ Install Ollama using the [official instructions](https://docs.ollama.com/linux),
 curl -fsS http://127.0.0.1:11434/api/version
 ```
 
-Download the default writing and search models:
+Download the default writing model:
 
 ```sh
 ollama pull richardyoung/qwen3-4b-instruct-2507-abliterated
-ollama pull nomic-embed-text
 ollama list
 ```
 
-If `ollama` is not on your PATH, use the full path to its executable. The default writing model is a third-party modified model whose publisher describes its safety refusals as reduced. You can use a different installed chat model by entering its name in **Test a reply → Advanced settings**. The extension uses `nomic-embed-text` for searching references and questions. Review the model publishers' licenses and terms separately from this project's MIT license.
+If `ollama` is not on your PATH, use the full path to its executable. The default writing model is a third-party modified model whose publisher describes its safety refusals as reduced. You can use a different installed chat model by entering its name in **Test a reply → Advanced settings**. For optional reference notes and answers, also run `ollama pull nomic-embed-text` to enable local search. Review the model publishers' licenses and terms separately from this project's MIT license.
 
 ## 3. Allow the extension to reach Ollama
 
@@ -71,7 +70,7 @@ The extension origin is a browser cross-origin setting, not authentication. Othe
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and choose this project's `extension` folder.
 4. Pin **Reddit Bot for Posts** from the extensions menu if you want it on the toolbar.
-5. Click the icon and check for **Local AI ready**. Open **Your reference** to add questions and notes.
+5. Click the icon, check for **Local AI ready**, and try a draft. Add a few answers in **Your reference** when you want replies to sound more like you.
 
 See [Chrome's official unpacked-extension guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked). If you edit the manifest, background worker, or content script, reload the extension from `chrome://extensions`; content-script changes also require a reload of the Reddit page. Reloading an extension can interrupt an active posting operation, so wait until it is idle and inspect any paused or uncertain reply before continuing.
 
@@ -86,12 +85,13 @@ For a new user-level service when the port is free:
 ```sh
 bash setup-user.sh
 ollama pull richardyoung/qwen3-4b-instruct-2507-abliterated
-ollama pull nomic-embed-text
 ```
 
-The script first looks for `~/.local/ollama/bin/ollama`, then `ollama` on PATH. Set `OLLAMA_BIN=/absolute/path/to/ollama` before running it to select a different executable. Load `~/.local/share/my-voice/extension` in Chrome. If that user-level executable is not on PATH, use its full path for the model pulls.
+The script first looks for `~/.local/ollama/bin/ollama`, then `ollama` on PATH. Set `OLLAMA_BIN=/absolute/path/to/ollama` before running it to select a different executable. Load `~/.local/share/my-voice/extension` in Chrome. Pull `nomic-embed-text` when you want to use saved references. If the user-level executable is not on PATH, use its full path for the model pulls.
 
 ## Use with Reddit
+
+Select **Make post** next to **Share** to draft a comment in the Reddit editor. **Try again** creates another draft when the current one is still the generated text. Review the comment before you submit it.
 
 Open a subreddit listing or individual post, then click the extension icon from that tab. Under **Prepare a batch**, choose the maximum number of posts and select **Find posts from that page** or **Use this post**. Drafts appear in **Review drafts**.
 
@@ -107,7 +107,7 @@ Read [Reddit's app rules](https://support.reddithelp.com/hc/en-us/articles/36004
 
 ### A model is missing or replies take a long time
 
-- Run `ollama list` and verify that both default models are present. If you selected a different writing model, install it and enter its exact name under **Advanced settings**.
+- Run `ollama list` and verify that your writing model is present. If you use reference notes or answers, check for `nomic-embed-text` as well. Enter the exact name of your writing model under **Advanced settings**.
 - Check free disk and memory. Other applications using the same GPU can slow inference or reduce available VRAM. Smaller models, shorter references, or CPU inference may be options for your setup.
 
 ### The posting queue is paused

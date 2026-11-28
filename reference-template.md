@@ -1,3 +1,9 @@
+# Quick start
+
+This sheet is optional. A few sentences in your own words can help the AI write closer to your voice. Pick one opinion and explain why you hold it, add a short example of how you reply, and name one thing you want it to avoid claiming. Start with whichever section is easiest.
+
+Copy the sections you want to use into a private file and replace their prompts with your answers. Import that file under **Your reference**, or enter a few answers directly in **Questions & answers**.
+
 # About me
 
 Write a few things you actually want the assistant to know. Remove anything you would not be comfortable sharing in a public reply.

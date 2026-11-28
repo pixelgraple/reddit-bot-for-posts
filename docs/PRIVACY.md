@@ -6,9 +6,11 @@ The extension stores reference text, question-and-answer entries, unfinished edi
 
 The questions form keeps an unfinished entry locally while you type. Saved questions are included in the extension's searchable reference. When writing a reply, selected notes and questions can be placed into the model's prompt and influence the result. Include only material you are willing to use in a draft, and check the finished reply before sharing it.
 
+If you select **Learn from my Reddit comments**, the extension analyzes up to 50 eligible comments from the signed-in account. It saves your account name and summary information such as typical length and writing traits. Use **Remove learned style** to clear that information.
+
 ## Network requests
 
-- The extension sends post text, selected reference passages, and writing instructions to the Ollama service at `http://127.0.0.1:11434`. The default models are local; a different Ollama configuration or cloud-backed model may handle data differently. Verify your setup. The optional Linux user-service script sets `OLLAMA_NO_CLOUD=1`.
+- The extension sends post text, selected reference passages, and writing instructions to the Ollama service at `http://127.0.0.1:11434`. An inline Reddit draft can also use up to 10 comment excerpts and the community's public About description. The default models run locally. A different Ollama configuration or cloud-backed model may handle data differently. The optional Linux user-service script sets `OLLAMA_NO_CLOUD=1`.
 - Model downloads go to the model registry over the internet. Models are not included in the repository.
 - Reddit-facing features access Reddit pages and account/history endpoints through the signed-in browser. Approving a reply for the queue can eventually submit that reply to Reddit; optional automatic mode can also schedule generated replies. See the queue state in **Review drafts**.
 

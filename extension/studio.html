@@ -42,6 +42,7 @@
             <article class="card compose-card">
               <div class="section-heading"><div><p class="eyebrow">THE STARTING POINT</p><h2>What are you replying to?</h2><p>Paste a post or ask a question. Nothing here is sent to Reddit.</p></div><span class="section-number">01</span></div>
               <label>Post title <span class="muted optional">optional</span><input id="test-title" maxlength="1000" placeholder="Give it a little context"></label>
+              <label>Subreddit <span class="muted optional">optional</span><input id="test-subreddit" maxlength="24" spellcheck="false" placeholder="r/StableDiffusion"></label>
               <label>Post or question<textarea id="test-body" rows="8" placeholder="Paste the post or write your question here…"></textarea></label>
               <div class="card-footer"><button class="primary" id="test-generate">Generate a reply <span aria-hidden="true">↗</span></button><p class="muted small" id="test-progress" role="status"></p></div>
             </article>
@@ -49,7 +50,7 @@
               <div class="section-heading"><div><p class="eyebrow">READY TO REFINE</p><h2>Your reply</h2><p>Make any edits you like before copying.</p></div><span id="word-count" class="count"></span></div>
               <textarea id="test-output" rows="9" aria-label="Generated reply"></textarea>
               <div class="actions"><button class="primary" id="copy-output">Copy reply</button><button id="regenerate">Try again</button></div>
-              <details><summary>See the notes used</summary><p class="muted small">These passages were selected from your reference for this post.</p><div id="used-notes" class="passages"></div></details>
+              <details><summary>See the context used</summary><div id="used-notes" class="passages"></div></details>
             </article>
           </div>
           <aside class="stack">
@@ -59,20 +60,26 @@
               <label>Creativity <output id="creativity-output">0.65</output><input type="range" id="creativity" min="0.1" max="1.2" step="0.05" value="0.65"><span class="hint">Lower is steadier; higher gives more variety.</span></label>
               <label>Spelling and punctuation<select id="typo"><option value="none">Natural, no deliberate typos</option><option value="light">Occasional casual typo</option><option value="casual">More casual, follow my notes</option></select></label>
               <label>Reference space <output id="context-output">16,000 characters</output><input type="range" id="context-chars" min="2000" max="30000" step="1000" value="16000"><span class="hint">Larger excerpts use more GPU memory and time.</span></label>
-              <label>Always apply<textarea id="always" rows="5" maxlength="10000" placeholder="Your voice, punctuation, things never to say…"></textarea></label>
+              <label>Always apply<textarea id="always" rows="5" maxlength="10000" placeholder="Your voice, punctuation, things never to say…"></textarea><span class="hint">Guides personal and opinion replies, even with an empty reference.</span></label>
               <details><summary>Advanced settings</summary><label>Local model<input id="model" spellcheck="false"></label></details>
               <button id="save-settings">Save writing settings</button>
             </article>
-            <article class="card soft reference-teaser"><span class="mini-icon" aria-hidden="true">✳</span><div><p class="eyebrow">YOUR REFERENCE</p><strong id="reference-short">No reference file selected</strong><p class="small">Your notes help the local AI find the right words.</p><button class="text-button" data-go="reference">Open your reference <span aria-hidden="true">↗</span></button></div></article>
+            <article class="card soft reference-teaser"><span class="mini-icon" aria-hidden="true">✳</span><div><p class="eyebrow">YOUR REFERENCE</p><strong id="reference-short">Optional reference</strong><p class="small">Try a draft right away. A few answers help replies sound more like you.</p><button class="text-button" data-go="reference">Open your reference <span aria-hidden="true">↗</span></button></div></article>
           </aside>
         </div>
       </section>
       <section class="panel" id="panel-reference">
-        <div class="page-heading"><div><p class="eyebrow">THE THINGS THAT MAKE YOU, YOU</p><h1>Your reference<span class="heading-period">.</span></h1><p>Give the local AI the context it needs to write in your voice.</p></div><span class="local-pill"><span aria-hidden="true">✳</span> Stored locally</span></div>
+        <div class="page-heading"><div><p class="eyebrow">THE THINGS THAT MAKE YOU, YOU</p><h1>Your reference<span class="heading-period">.</span></h1><p>Optional and recommended. Start with a few short answers in your own words to give the local AI a sense of your tone and views.</p></div><span class="local-pill"><span aria-hidden="true">✳</span> Stored locally</span></div>
         <div class="grid reference-grid">
           <div class="reference-main">
+          <article class="card" aria-labelledby="comment-style-title">
+            <div class="section-heading"><div><h2 id="comment-style-title">Reddit comment style</h2><p>Learn writing habits from up to 50 recent comments by the account signed in here. Reddit Bot for Posts skips comments that match its local drafts and posting records.</p></div></div>
+            <div class="actions"><button type="button" class="primary" id="learn-comment-style">Learn from my Reddit comments</button><button type="button" id="clear-comment-style" hidden>Remove learned style</button></div>
+            <p id="comment-style-status" class="hint" role="status">No learned comment style yet.</p>
+            <ul id="comment-style-traits" class="small" hidden></ul>
+          </article>
           <article class="card questions-card" aria-labelledby="questions-title">
-            <div class="section-heading"><div><p class="eyebrow">YOUR WORDS, YOUR PERSPECTIVE</p><h2 id="questions-title">Questions &amp; answers</h2><p>Add your own questions and answer them in your own words. The bot can use relevant answers when writing a reply.</p></div><span class="section-number">01</span></div>
+            <div class="section-heading"><div><p class="eyebrow">YOUR WORDS, YOUR PERSPECTIVE</p><h2 id="questions-title">Questions &amp; answers</h2><p>Add your own questions and answer them in your own words. Reddit Bot for Posts can use relevant answers when writing a reply.</p></div><span class="section-number">01</span></div>
             <form id="question-form">
               <label for="question-input">Question<input id="question-input" required maxlength="300" placeholder="What do I want people to understand about me?"></label>
               <label for="answer-input">Your answer<textarea id="answer-input" required maxlength="12000" rows="5" placeholder="Answer in your own words, the way you would say it…"></textarea></label>
@@ -89,12 +96,12 @@
             <div class="drop"><div><strong id="reference-name">Start writing or choose a file</strong><p id="reference-detail">The original file stays where you keep it. A searchable local copy is saved in this browser.</p></div><div class="actions"><button id="pick-reference">Import text file</button><button id="refresh-reference" disabled>Check file for updates</button><button id="restore-reference" hidden>Restore earlier unsaved text</button></div><input id="fallback-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden></div>
             <label for="reference-editor">Your notes <output id="reference-count">0 characters</output></label>
             <textarea id="reference-editor" rows="18" spellcheck="true" placeholder="# About me&#10;&#10;# My experiences&#10;&#10;# My views&#10;&#10;# My writing style"></textarea>
-            <p class="hint" id="editor-status">Edits are saved as a local draft while you type. Save and index them before generating replies.</p>
+            <p class="hint" id="editor-status">Edits are saved as a local draft. Save and index your notes to use them in replies.</p>
             <div class="actions"><button class="primary" id="save-reference">Save and index my reference</button><button id="export-reference">Export text backup</button></div>
             <div class="index-status"><span id="index-label">No file indexed yet</span><progress id="index-progress" value="0" max="1"></progress></div>
           </article>
           </div>
-          <aside class="stack"><article class="card soft"><p class="eyebrow">A HELPFUL PLACE TO START</p><h3>What belongs here?</h3><p>Include your views, experiences, favorite expressions, example replies, and anything you never want the AI to claim.</p><p>Headings like <code># Family</code> or <code># Writing style</code> make your notes easier to search.</p></article><article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>How it works</strong><p>Your questions and notes are searched for relevant details when you draft. Use “Always apply” in Writing style for instructions every reply should follow.</p></div></article></aside>
+          <aside class="stack"><article class="card soft"><p class="eyebrow">A HELPFUL PLACE TO START</p><h3>What belongs here?</h3><p>Include your views, experiences, favorite expressions, example replies, and anything you never want the AI to claim.</p><p>Headings like <code># Family</code> or <code># Writing style</code> make your notes easier to search.</p></article><article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>How it works</strong><p>Your questions and notes help with personal replies. Learned Reddit writing habits can guide both personal and technical drafts.</p></div></article></aside>
         </div>
       </section>
       <section class="panel" id="panel-batch">
@@ -118,7 +125,7 @@
           </div>
           <aside class="stack">
             <article class="card soft"><span class="mini-icon" aria-hidden="true">✳</span><p class="eyebrow">YOU'RE IN CONTROL</p><h3>Take your time.</h3><p>Your drafts appear in Review drafts as they are created. Edit them, open the original post, and choose the replies you want to share.</p><button class="text-button" data-go="history">Open review queue <span aria-hidden="true">↗</span></button></article>
-            <article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>A little peace of mind</strong><p>The studio keeps local records and can check your accessible Reddit history. If it cannot confirm a submission, it stops so you can check before trying again.</p><p>Only the post itself is used for the reply, not existing comments.</p></div></article>
+            <article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>Reddit context</strong><p>Reddit Bot for Posts uses the original post and reads the community’s About text and comment rules when Reddit makes them available.</p></div></article>
           </aside>
         </div>
       </section>
@@ -130,8 +137,15 @@
           <p id="posting-next" hidden></p><p id="posting-clock" hidden></p><p id="posting-reason" class="warning" hidden></p>
           <p class="hint">Approved replies post in order, with a fresh 15–35 minute wait each time. Keep Chrome running. You can close the studio.</p>
         </section>
-        <div class="review-overview"><div><p class="eyebrow">YOUR QUEUE</p><strong id="review-summary">No drafts waiting for review</strong><p>Check personal details and advice before sharing.</p></div><button data-go="batch">Prepare more drafts <span aria-hidden="true">↗</span></button></div>
+        <div class="review-overview">
+          <div><p class="eyebrow">YOUR QUEUE</p><strong id="review-summary">No drafts waiting for review</strong><p>Check personal details and advice before sharing.</p></div>
+          <div class="actions"><button id="clear-review-items" disabled>Clear drafts &amp; queue</button><button id="restore-review-items" hidden>Restore last clear</button><button data-go="batch">Prepare more drafts <span aria-hidden="true">↗</span></button></div>
+        </div>
         <div id="draft-list" class="draft-list"><p class="muted">No drafts yet.</p></div>
+        <details id="posting-history" class="posting-history" hidden>
+          <summary id="posting-history-title">Posting history</summary>
+          <div id="posting-history-list" class="draft-list"></div>
+        </details>
       </section>
     </main>
   </div>
@@ -139,11 +153,22 @@
 <dialog id="approval-dialog" aria-labelledby="approval-title">
   <form method="dialog" class="dialog-card">
     <p class="eyebrow">ONE LAST LOOK</p><h2 id="approval-title">Approve this reply?</h2>
-    <p>Queue this reply to <strong id="approval-post-title"></strong>. When it reaches the front, the bot waits 15–35 minutes, opens the post, and submits it as the account below.</p>
+    <p>Queue this reply to <strong id="approval-post-title"></strong>. When it reaches the front, Reddit Bot for Posts waits 15–35 minutes, opens the post, and submits it as the account below.</p>
     <div id="approval-preview" class="approval-preview"></div>
     <label>Posting as<input id="approval-username" readonly placeholder="Checking Reddit…" aria-live="polite"></label>
     <p id="approval-error" class="warning" role="alert" hidden></p>
     <div class="actions"><button type="button" id="approval-refresh">Check account again</button><button id="approval-cancel" value="cancel">Cancel</button><button type="button" class="primary" id="approval-confirm" disabled>Approve &amp; queue</button></div>
+  </form>
+</dialog>
+<dialog id="clear-review-dialog" aria-labelledby="clear-review-title" aria-describedby="clear-review-description">
+  <form method="dialog" class="dialog-card" id="clear-review-form">
+    <h2 id="clear-review-title">Clear drafts and queued replies?</h2>
+    <p id="clear-review-description">Clearing queued replies cancels their scheduled posts. You can restore the most recent clear. Restored queued replies go back to review.</p>
+    <label class="check"><input type="checkbox" id="clear-drafts"><span id="clear-drafts-label">Drafts</span></label>
+    <label class="check"><input type="checkbox" id="clear-queue"><span id="clear-queue-label">Queued replies</span></label>
+    <p id="clear-review-in-progress" class="hint" hidden>A reply already being sent may finish.</p>
+    <p id="clear-review-error" class="warning" role="alert" hidden></p>
+    <div class="actions"><button type="button" id="clear-review-cancel" autofocus>Cancel</button><button class="danger" id="clear-review-confirm" type="submit">Clear selected</button></div>
   </form>
 </dialog>
 <script type="module" src="studio.mjs"></script>
