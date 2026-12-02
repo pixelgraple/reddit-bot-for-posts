@@ -246,6 +246,12 @@ def handle(request):
         send({"key": cloud.device_key() + " myvoice-device"})
     elif op == "poolAdmin":
         send({"workers": public_pool.api("GET", "")["workers"]})
+    elif op == "poolUsage":
+        before = request.get("before")
+        if before is not None and (type(before) is not int or not 0 < before < 2**63):
+            raise ValueError("Invalid operation log page.")
+        suffix = "&before=" + str(before) if before is not None else ""
+        send(public_pool.api("GET", "/usage?limit=24" + suffix))
     elif op in ("connect", "select", "installLocal", "pair", "unpair", "poolAdd", "poolRemove"):
         send(start(request))
     else:

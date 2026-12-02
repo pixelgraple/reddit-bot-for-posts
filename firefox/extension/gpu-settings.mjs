@@ -1,5 +1,5 @@
 import {desktop} from './gpu-client.mjs';
-import {selectedRoute,selectPublic,selectLocalOllama,awaitDesktopSelection,publicStatus,queueDuration} from './public-queue.mjs';
+import {selectedRoute,selectPublic,selectLocalOllama,awaitDesktopSelection,publicStatus,queueDuration,usageAccount,shareUsageAccount} from './public-queue.mjs';
 import {CHAT_MODEL,EMBED_MODEL,localModels} from './ollama.mjs';
 
 export function installGpuControls() {
@@ -191,11 +191,52 @@ export function installGpuControls() {
     } catch (error) { feedback(error.message,true); }
   });
   manager.addEventListener('toggle', adminList);
+  const share = el('pool-share-account'), accountHint = el('pool-share-hint');
+  async function showUsageAccount() {
+    const account = await usageAccount();
+    share.checked = Boolean(account);
+    accountHint.textContent = account ? 'Shared requests may include u/'+account+' while that account is signed in. Only the queue owner sees the name.' :
+      'Optional. Shared GPU requests omit your Reddit username by default. Usage is free.';
+  }
+  share.addEventListener('change',async () => {
+    share.disabled = true;
+    try { await shareUsageAccount(share.checked); }
+    catch (error) { feedback(error.message,true); }
+    finally { await showUsageAccount(); share.disabled = false; }
+  });
+  let before = null, logRevision = 0;
+  const log = el('gpu-usage-log'), older = el('gpu-usage-older'), logRows = el('gpu-usage-rows');
+  async function showUsage(append=false) {
+    if (!log.open || !state?.poolOwner) return;
+    const serial=++logRevision;
+    const status=el('gpu-usage-status');
+    older.disabled=true; status.textContent='Loading usage…';
+    try {
+      const page=await desktop('poolUsage',append && before ? {before} : {});
+      if (serial!==logRevision || !log.open) return;
+      if (!append) logRows.replaceChildren();
+      for (const op of page.operations) {
+        const row=document.createElement('div'), title=document.createElement('strong'), details=document.createElement('p');
+        title.textContent=(op.kind==='chat'?'Draft generation':'Reference indexing')+' · '+op.state;
+        const who=op.redditUsername?'u/'+op.redditUsername:'No username';
+        details.textContent=[new Date(op.queued*1000).toLocaleString(),who,(op.inputTokens??'—')+' in / '+(op.outputTokens??'—')+' out'].join(' · ');
+        row.append(title,details); logRows.append(row);
+      }
+      before=page.nextBefore;
+      older.hidden=!before;
+      status.textContent=logRows.childElementCount?logRows.childElementCount+' operations shown.':'No shared GPU operations recorded yet.';
+    } catch(error) { if(serial===logRevision) status.textContent=error.message; }
+    finally { if(serial===logRevision) older.disabled=false; }
+  }
+  log.addEventListener('toggle',()=>{if(log.open) showUsage(); else { logRevision++; logRows.replaceChildren(); }});
+  el('gpu-usage-refresh').addEventListener('click',()=>showUsage());
+  older.addEventListener('click',()=>showUsage(true));
   el('gpu-pool-add').addEventListener('submit', e => {
     e.preventDefault();
     run('poolAdd',{command:el('gpu-pool-command').value.trim(),name:el('gpu-pool-name').value.trim()});
   });
   function openSettings(manage) {
+    showUsageAccount().catch(error=>feedback(error.message,true));
     dialog.showModal();
     form('');
     manager.open = manage;

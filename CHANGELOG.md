@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+- Live public GPU dashboard with queue changes, worker status, interactive token and operation charts, and recent activity.
+- Persistent shared GPU usage records with exact counts when supplied by the model, separate input and output totals, and anonymous browser attribution. Shared GPU access is free.
+- Optional signed-in Reddit username attribution and a private paginated log on the queue owner’s desktop.
+
 ## 2.2.0
 
 - Browse 30 fictional profiles on GitHub from Reply Studio. A new installation starts with an empty library. Downloaded profiles stay available offline.

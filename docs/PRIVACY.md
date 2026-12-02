@@ -12,6 +12,10 @@ If you select **Learn from my comments**, the extension analyzes up to 50 eligib
 
 ## Network requests
 
+For shared GPU requests, the operator keeps an operation record with model, timing, outcome, a pseudonymous browser ID and model-reported input and output token counts. The public dashboard shows totals and anonymous recent operations. The operator’s usage log excludes prompts, replies, reference content, vectors and IP addresses. Local GPU and personal rental requests bypass this log. The service is currently free.
+
+In GPU settings you can opt in to sharing your current Reddit username with the operator. The extension checks that the opted-in account is signed in before including it in a new shared request. Switching this off omits the name from future requests. The public dashboard never displays usernames.
+
 The fictional profile library starts empty. Opening **Browse GitHub** requests the public catalog from GitHub. Clicking **Download** fetches that character’s sheet. Each copy, its switches and your active selection are stored locally in that browser profile. The download requests contain no notes or answers. During drafting with a fictional profile, the selected GPU receives enabled writing guidance and relevant character material. Your personal notes, saved answers and learned Reddit style are excluded from those drafts.
 
 - Your selected GPU receives the note passages you index. When drafting, it receives post text, relevant excerpts and writing instructions. A draft can also use up to 10 comment excerpts and public community information. **Local GPU** uses your computer, **My Vast rental** uses your connected machine, and **Public queue** sends those requests to the shared queue and its assigned GPU. The public dashboard shows aggregate activity and timing. The browser keeps its own library and search index.

@@ -1,11 +1,11 @@
 # My Voice Reply Studio
 
-My Voice drafts Reddit replies in Chrome, Brave and Firefox and shows the words as they arrive. Open the toolbar button for Reply Studio, or use **Make post** on a Reddit thread. GPU settings are at the top right. [Browser downloads and Ubuntu package](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.2.0) · [Live public queue](https://beastai.net/myvoice/)
+My Voice drafts Reddit replies in Chrome, Brave and Firefox and shows the words as they arrive. Open the toolbar button for Reply Studio, or use **Make post** on a Reddit thread. GPU settings are at the top right. [Browser downloads and Ubuntu package](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.3.0) · [Live public queue](https://beastai.net/myvoice/)
 
 ## Install the extension
 
-- **Chrome and Brave**. Extract `myvoice-chrome-brave-2.2.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`. Both use the existing My Voice Chromium ID. To upgrade an unpacked copy, replace its files in the same folder and click **Reload** on its extension card.
-- **Firefox**. In Firefox 142 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `myvoice-firefox-2.2.0.zip`. Repeat after a full Firefox restart. Ubuntu helper installations can select **Desktop → Reddit Bot Files → manifest.json**.
+- **Chrome and Brave**. Extract `myvoice-chrome-brave-2.3.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`. Both use the existing My Voice Chromium ID. To upgrade an unpacked copy, replace its files in the same folder and click **Reload** on its extension card.
+- **Firefox**. In Firefox 142 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `myvoice-firefox-2.3.0.zip`. Repeat after a full Firefox restart. Ubuntu helper installations can select **Desktop → Reddit Bot Files → manifest.json**.
 
 ## Edit your reference
 
@@ -22,13 +22,13 @@ You can also draft with a fictional sheet. Open **Profile library → Browse Git
 1. Open **My Voice → GPU settings → Cloud GPU → Public queue → Use public queue**. Anyone with the extension can join while a GPU is online. All three browsers can use the queue directly.
 2. Open **Test a reply** to try a draft. While waiting, you can see your position and estimated time to start. The words appear in the editor as the GPU generates them.
 
-The public dashboard shows active browser profiles during the past 75 seconds, waiting requests, busy slots and available GPUs. It reports the last completed draft’s time in the queue, model load time, time to first words and total time on the GPU. The wait estimate uses recent timings and the number of online slots. During initial use the dashboard shows **Estimating** until it has enough measurements. [Open the dashboard](https://beastai.net/myvoice/)
+The public dashboard streams queue activity and GPU availability. Explore 24 hours, 7 days or 30 days of input tokens, output tokens and operations. The chart and recent log update while you watch. Completed draft timings include queue time, model load, first words and generation. Shared GPU usage is free. [Open the dashboard](https://beastai.net/myvoice/)
 
-When you select the public queue, the service processes the post, writing instructions and context used for the draft. Indexing reference notes and saved answers sends those passages to the service for embedding. Your browser keeps its reference library and search index. Draft text streams back through your private ticket. The public dashboard shows aggregate timing and GPU information. The broker holds active requests and recent results in memory and expires completed tickets.
+When you select the public queue, the service processes the post, writing instructions and context used for the draft. Indexing sends the selected reference passages to the service. Your browser keeps its library and search index. Private ticket content expires. Each operation has a durable usage record with its token counts and outcome. GPU settings let you opt in to sharing your Reddit username with the operator. On an owner desktop, **Manage GPUs → Private operation log** shows recent records.
 
 ## Use an Ubuntu GPU or personal rental
 
-Download the Ubuntu `.deb` and install it with `sudo apt install ./myvoice-firefox_2.2.0_all.deb`. Open **Set up My Voice** in Applications and select your browser. Chrome and Brave use **Desktop → My Voice for Chrome and Brave**. The helper supports the standard Linux desktop browser packages. Open GPU settings and choose a mode.
+Download the Ubuntu `.deb` and install it with `sudo apt install ./myvoice-firefox_2.3.0_all.deb`. Open **Set up My Voice** in Applications and select your browser. Chrome and Brave use **Desktop → My Voice for Chrome and Brave**. The helper supports the standard Linux desktop browser packages. Open GPU settings and choose a mode.
 
 - **Local GPU** opens the installer for Ollama and both models. Setup and its progress run under your Ubuntu account. Model downloads require several GB of disk space.
 - **Cloud GPU → My Vast rental** accepts the SSH command from the rental’s **Connect** screen. The desktop must already have SSH access. My Voice checks the machine, installs the missing files, downloads the two models and keeps them warm while the rental runs. You can pair another Ubuntu desktop under **Pair a private desktop**.

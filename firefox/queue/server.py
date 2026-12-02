@@ -8,9 +8,12 @@ import os
 from pathlib import Path
 import re
 import secrets
+import sqlite3
+import time
 
 from aiohttp import web
 from pool import Fault, NOW, Pool
+from usage import WINDOWS
 
 ROOT = Path(__file__).resolve().parent
 
@@ -30,6 +33,8 @@ def application(directory):
             response = web.json_response({"error": str(exc)}, status=exc.status)
         except (json.JSONDecodeError, UnicodeError):
             response = web.json_response({"error": "Invalid JSON."}, status=400)
+        except sqlite3.OperationalError:
+            response = web.json_response({"error":"The usage log is temporarily unavailable. Please retry."}, status=503)
         response.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                                  "Referrer-Policy": "no-referrer"})
         if req.path == "/v1/status" or req.path == "/v1/jobs" or req.path.startswith("/v1/jobs/"):
@@ -49,7 +54,7 @@ def application(directory):
             if required:
                 raise Fault(401, "An anonymous My Voice session is required.")
             return None
-        return hmac.new(salt, raw.encode(), hashlib.sha256).hexdigest()
+        return hmac.new(pool.usage.key, raw.encode(), hashlib.sha256).hexdigest()
 
     def network(req):
         # The trusted local Nginx route overwrites this header using its real-IP configuration.
@@ -66,6 +71,64 @@ def application(directory):
         if ident and (ident in pool.present or len(pool.present) < 4096):
             pool.present[ident] = NOW()
         return web.json_response(pool.stats())
+
+    def period(req):
+        value = req.query.get("range", "24h")
+        if value not in WINDOWS:
+            raise Fault(400, "Choose 24h, 7d or 30d.")
+        return value
+
+    frames = {}
+    subscribers = 0
+
+    def dashboard_frame(window):
+        now = time.time()
+        key = (int(now), pool.usage.revision)
+        if window not in frames or frames[window][0] != key:
+            state = {"queue":pool.stats(), "usage":pool.usage.report(window, now)}
+            frames[window] = (key, json.dumps(state, separators=(",",":"), allow_nan=False))
+        return frames[window][1]
+
+    async def snapshot(req):
+        return web.Response(text=dashboard_frame(period(req)), content_type="application/json")
+
+    async def stream(req):
+        nonlocal subscribers
+        window = period(req)
+        if subscribers >= 128:
+            raise Fault(503, "The live stream is busy. Refresh the dashboard snapshot.")
+        subscribers += 1
+        response = web.StreamResponse(headers={"Content-Type":"text/event-stream", "Cache-Control":"no-store",
+                                      "X-Accel-Buffering":"no", "X-Content-Type-Options":"nosniff"})
+        try:
+            await response.prepare(req)
+            previous, last_sent = None, 0
+            while req.transport is not None and not req.transport.is_closing():
+                frame = dashboard_frame(window)
+                if frame != previous:
+                    await asyncio.wait_for(response.write(("event: snapshot\ndata: "+frame+"\n\n").encode()), 5)
+                    previous, last_sent = frame, NOW()
+                elif NOW()-last_sent >= 12:
+                    await asyncio.wait_for(response.write(b"event: pulse\ndata: 1\n\n"), 5)
+                    last_sent = NOW()
+                await asyncio.sleep(1)
+        except (ConnectionError, asyncio.TimeoutError):
+            pass
+        finally:
+            subscribers -= 1
+        return response
+
+    async def owner_usage(req):
+        owner(req)
+        try:
+            before = int(req.query.get("before", str(2**63-1)))
+            limit = int(req.query.get("limit","30"))
+        except ValueError:
+            raise Fault(400, "Invalid operation log page.") from None
+        if not 1 <= before <= 2**63-1 or not 1 <= limit <= 100:
+            raise Fault(400, "Invalid operation log page.")
+        rows = pool.usage.owner_rows(before, limit+1)
+        return web.json_response({"operations":rows[:limit], "nextBefore":rows[limit-1]["id"] if len(rows)>limit else None})
 
     async def submit(req):
         job = pool.submit(await req.json(), client(req), network(req))
@@ -128,12 +191,15 @@ def application(directory):
     app.router.add_get("/", dashboard)
     app.router.add_get(r"/{asset:dashboard\.js|dashboard\.css}", dashboard)
     app.router.add_get("/v1/status", status)
+    app.router.add_get("/v1/dashboard", snapshot)
+    app.router.add_get("/v1/dashboard/stream", stream)
     app.router.add_post("/v1/jobs", submit)
     app.router.add_get("/v1/jobs/{id}", events)
     app.router.add_delete("/v1/jobs/{id}", cancel)
     for path in ("/v1/status", "/v1/jobs", "/v1/jobs/{id}"):
         app.router.add_route("OPTIONS", path, preflight)
     app.router.add_get("/v1/owner", admin)
+    app.router.add_get("/v1/owner/usage", owner_usage)
     app.router.add_post("/v1/owner/workers", register)
     app.router.add_delete("/v1/owner/workers/{id}", remove)
 
@@ -146,6 +212,7 @@ def application(directory):
         for task in children:
             task.cancel()
         await asyncio.gather(*children, return_exceptions=True)
+        pool.usage.close()
 
     app.cleanup_ctx.append(lifecycle)
     return app
@@ -154,4 +221,5 @@ def application(directory):
 if __name__ == "__main__":
     os.umask(0o077)
     web.run_app(application(os.environ.get("MYVOICE_QUEUE_STATE", "/var/lib/myvoice-queue")),
-                host="127.0.0.1", port=int(os.environ.get("MYVOICE_QUEUE_PORT", "18176")), access_log=None)
+                host="127.0.0.1", port=int(os.environ.get("MYVOICE_QUEUE_PORT", "18176")), access_log=None,
+                shutdown_timeout=3)

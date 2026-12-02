@@ -13,6 +13,7 @@ class QueueTests(unittest.IsolatedAsyncioTestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.pool = Pool(directory.name)
+        self.addCleanup(self.pool.usage.close)
         self.worker = Worker("slot", {"name": "Test GPU"}, online=True, seen=NOW(), checked=NOW())
         self.pool.workers[self.worker.id] = self.worker
 
@@ -48,7 +49,10 @@ class QueueTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(a.payload)
             self.assertEqual(self.pool.stats()["lastDraft"]["modelLoadSeconds"], .015)
             self.assertNotIn("Private", json.dumps(self.pool.stats()))
-            self.assertFalse(list(self.pool.dir.iterdir()))
+            log = self.pool.usage.owner_rows(2**63-1, 10)
+            self.assertEqual({r["kind"] for r in log}, {"chat"})
+            self.assertNotIn("Private answer", json.dumps(log))
+            self.assertNotIn("Private draft", json.dumps(log))
             await release.put(True)
             await asyncio.gather(*list(self.pool.tasks))
             self.assertEqual(b.state, "done")

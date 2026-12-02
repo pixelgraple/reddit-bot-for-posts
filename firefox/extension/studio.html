@@ -201,6 +201,11 @@
       </form>
       <h3>Connected GPUs</h3>
       <div id="gpu-pool-workers" aria-live="polite"></div>
+      <details id="gpu-usage-log"><summary>Private operation log</summary>
+        <p class="hint">Shared GPU usage, including Reddit usernames when people choose to share them.</p>
+        <div class="actions"><button type="button" id="gpu-usage-refresh">Refresh log</button><button type="button" id="gpu-usage-older" hidden>Older operations</button></div>
+        <p id="gpu-usage-status" class="hint" role="status"></p><div id="gpu-usage-rows" class="gpu-usage-rows"></div>
+      </details>
     </details>
     <div class="gpu-choice gpu-local-row" id="gpu-local-card">
         <strong>Local GPU</strong><span id="gpu-local-state">Checking this computer…</span>
@@ -224,9 +229,11 @@
         <div><dt>Busy slots</dt><dd id="pool-slots">—</dd></div><div><dt>Est. wait</dt><dd id="pool-eta">—</dd></div>
       </dl>
       <p id="pool-timings" class="hint">Checking recent draft times…</p>
+      <label class="check"><input type="checkbox" id="pool-share-account"><span>Include my Reddit username in the owner’s private usage log</span></label>
+      <p class="hint" id="pool-share-hint">Optional. Shared GPU requests omit your Reddit username by default. Usage is free.</p>
       <p class="hint">Public drafting sends the post and relevant context to the shared service. Indexing sends the reference passages you import.</p>
     </div>
-    <p id="gpu-helper-note" class="hint" hidden>You can use the public queue or an existing local Ollama installation. The <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.2.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a> can install the models or connect a personal rental.</p>
+    <p id="gpu-helper-note" class="hint" hidden>You can use the public queue or an existing local Ollama installation. The <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.3.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a> can install the models or connect a personal rental.</p>
     <form id="gpu-local-setup" class="gpu-box" hidden>
       <h3>Install on this computer</h3>
       <p>My Voice downloads Ollama, the writing model and the reference model into your Ubuntu account. Allow several GB of disk space. This uses the same physical GPU as your local image generators.</p>

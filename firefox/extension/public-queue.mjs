@@ -1,7 +1,9 @@
 import {desktop} from './gpu-client.mjs';
+import {verifiedRedditUsername} from './browser.mjs';
 
 export const QUEUE_URL = 'https://beastai.net/myvoice/';
 const ROUTE = 'myVoiceGpuRoute', PENDING = 'myVoicePendingGpu', SESSION = 'myVoiceQueueSession';
+const USAGE_ACCOUNT = 'myVoiceQueueUsageAccount';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function selectedRoute(observed) {
@@ -59,13 +61,31 @@ async function api(path, token, method = 'GET', body) {
 export async function publicStatus(present = false) {
   return api('status', present ? await session() : null);
 }
+export async function usageAccount() {
+  return (await browser.storage.local.get(USAGE_ACCOUNT))[USAGE_ACCOUNT] || '';
+}
+export async function shareUsageAccount(enabled) {
+  if (!enabled) { await browser.storage.local.remove(USAGE_ACCOUNT); return ''; }
+  const name = await verifiedRedditUsername();
+  await browser.storage.local.set({[USAGE_ACCOUNT]:name});
+  return name;
+}
+async function accountForOperation() {
+  const wanted=await usageAccount();
+  if (!wanted) return;
+  try {
+    const current=await verifiedRedditUsername(wanted);
+    if (await usageAccount()===wanted) return current;
+  } catch { /* Signed out, changed accounts or unable to check. Submit anonymously. */ }
+}
 export function queueDuration(value) {
   if (value == null) return 'Estimating';
   if (value > 0 && value < 1) return Math.round(value * 1000) + ' ms';
   return value >= 60 ? Math.floor(value / 60) + 'm ' + Math.round(value % 60) + 's' : Math.round(value * 10) / 10 + ' s';
 }
 export async function publicInference(request, onText, onQueue) {
-  const token = await session(), body = {requestId:crypto.randomUUID(), request};
+  const [token,redditUsername] = await Promise.all([session(),accountForOperation()]);
+  const body = {requestId:crypto.randomUUID(), request, ...(redditUsername ? {redditUsername} : {})};
   let job;
   try { job = await api('jobs', token, 'POST', body); }
   catch (error) {

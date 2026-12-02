@@ -297,4 +297,7 @@ dialog::backdrop { background: #263b30a3; }
 .gpu-dialog .pool-overview p { margin:4px 0; color:#536958; }
 @media(max-width:400px){.gpu-local-row{display:flex}.pool-numbers{grid-template-columns:repeat(2,1fr)}}
 .gpu-dialog [hidden] { display: none !important; }
+.gpu-usage-rows { max-height:17rem; overflow:auto; }
+.gpu-usage-rows > div { border-top:1px solid #d9e3da; padding:.5rem 0; }
+.gpu-usage-rows p { margin:.15rem 0; }
 @media (max-width: 400px) { .gpu-choices { grid-template-columns: 1fr; } }

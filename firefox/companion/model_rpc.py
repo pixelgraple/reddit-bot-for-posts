@@ -14,9 +14,13 @@ def emit(packet):
     print(json.dumps(packet, separators=(",", ":"), allow_nan=False), flush=True)
 
 
-def completion(packet):
+def completion(packet, action):
     duration = packet.get("load_duration")
-    return {"done": True, "loadSeconds": duration / 1e9 if isinstance(duration, (int, float)) else None}
+    def count(key):
+        value = packet.get(key)
+        return value if type(value) is int and 0 <= value < 2**31 else None
+    return {"done": True, "loadSeconds": duration / 1e9 if isinstance(duration, (int, float)) else None,
+            "inputTokens": count("prompt_eval_count"), "outputTokens": 0 if action == "embed" else count("eval_count")}
 
 
 def models(port, timeout=3):
@@ -97,7 +101,7 @@ def infer(port, request, send=emit, *, cloud=False):
                 raise ValueError("The AI returned an incomplete reference index.")
             for vector in vectors:
                 send({"vector": vector})
-            send(completion(result))
+            send(completion(result, action))
             return
         for line in response:
             packet = json.loads(line)
@@ -107,7 +111,7 @@ def infer(port, request, send=emit, *, cloud=False):
             if piece:
                 send({"text": piece})
             if packet.get("done") is True:
-                send(completion(packet))
+                send(completion(packet, action))
                 return
         raise ValueError("The AI stopped before completing the draft.")
     finally:

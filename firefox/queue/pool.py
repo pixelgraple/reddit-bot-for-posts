@@ -1,4 +1,4 @@
-"""One FIFO dispatch slot per verified GPU. Only registrations persist across restarts."""
+"""One FIFO dispatch slot per verified GPU. Private inference content stays in memory."""
 import asyncio
 from collections import deque
 from contextlib import suppress
@@ -12,9 +12,11 @@ from pathlib import Path
 import re
 import secrets
 import socket
+import sqlite3
 import statistics
 import tempfile
 import time
+from usage import UsageLog, token_count
 
 WRITER = "richardyoung/qwen3-4b-instruct-2507-abliterated"
 EMBED = "nomic-embed-text"
@@ -90,6 +92,8 @@ class Job:
     packets: list = field(default_factory=list)
     change: asyncio.Event = field(default_factory=asyncio.Event)
     cancel: bool = False
+    usage_id: int = 0
+    usage: dict | None = None
 
     def notify(self):
         self.change.set()
@@ -122,10 +126,13 @@ class Pool:
         self.jobs = {}
         self.present = {}
         self.submissions = {}
-        self.samples = {kind: deque(maxlen=80) for kind in ("chat", "embed")}
-        self.last = None
+        self.usage = UsageLog(self.dir)
+        self.samples = {kind: deque(self.usage.previous_timings(kind), maxlen=80) for kind in ("chat", "embed")}
+        self.last = self.samples["chat"][-1] if self.samples["chat"] else None
         self.tasks = set()
         self.admin_lock = asyncio.Lock()
+        self.pending_usage = {}
+        self.usage_retry_at = 0
 
     def save(self):
         atomic(self.file, json.dumps({k: w.config for k, w in self.workers.items() if not w.draining}))
@@ -300,7 +307,12 @@ class Pool:
         for old in self.jobs.values():
             if old.client == client and old.nonce == nonce:
                 return old
+        if self.usage.seen(client, nonce):
+            raise Fault(409, "This operation was already recorded and its private result has expired. Start a new request.")
         payload = clean_request(body.get("request"))
+        reddit = body.get("redditUsername")
+        if reddit is not None and (not isinstance(reddit, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", reddit)):
+            raise Fault(400, "Invalid optional Reddit username.")
         if not any(w.usable() for w in self.workers.values()):
             raise Fault(503, "The public GPUs are offline. Try again when a slot is online.")
         pending = self.waiting() + self.active()
@@ -313,8 +325,9 @@ class Pool:
             times.popleft()
         if sum(j.network == network for j in pending) >= 4 or len(times) >= 24:
             raise Fault(429, "This connection has reached its public queue limit. Try again shortly.")
-        times.append(NOW())
         job = Job(secrets.token_urlsafe(20), client, network, nonce, payload, payload["action"])
+        job.usage_id = self.usage.accepted(job, WRITER if job.action == "chat" else EMBED, reddit)
+        times.append(NOW())
         self.jobs[job.id] = job
         return job
 
@@ -324,16 +337,47 @@ class Pool:
         return {"id": job.id, "state": job.state, "position": position,
                 "waitSeconds": round((job.started or job.ended or NOW()) - job.queued, 2),
                 "etaSeconds": self.eta(before[:position-1]) if position else 0, "error": job.error,
-                "cursor": len(job.packets), "packets": job.packets[cursor:]}
+                "cursor": len(job.packets), "packets": job.packets[cursor:],
+                **({"usage":job.usage} if job.usage is not None else {})}
 
-    def stop(self, job, message):
+    def finish_usage(self, job, outcome, tokens_in, tokens_out, elapsed):
+        job.usage = {"inputTokens":tokens_in,"outputTokens":tokens_out}
+        wait = round((job.started or job.ended or NOW())-job.queued,2)
+        record = (job.usage_id, outcome, tokens_in, tokens_out, elapsed,
+                  None if job.first is None else round(job.first,2), job.load, wait)
+        try:
+            self.usage.finish(*record)
+        except sqlite3.OperationalError:
+            self.pending_usage[job.usage_id] = record
+
+    def resume_usage(self, now):
+        if now < self.usage_retry_at:
+            return False
+        try:
+            for row, record in list(self.pending_usage.items()):
+                self.usage.finish(*record)
+                del self.pending_usage[row]
+        except sqlite3.OperationalError:
+            self.usage_retry_at = now + 2
+            return False
+        return True
+
+    def stop(self, job, message, outcome="cancelled"):
         job.cancel, job.error = True, message
         if job.state == "queued":
             job.state, job.ended, job.payload = "failed", NOW(), {}
+            self.finish_usage(job, outcome, 0, 0, None)
         job.notify()
 
     async def execute(self, worker, job):
+        input_tokens, output_tokens = None, 0 if job.action == "embed" else None
+        outcome = "interrupted"
         def receive(p):
+            nonlocal input_tokens, output_tokens
+            if p.get("done"):
+                input_tokens = token_count(p.get("inputTokens"))
+                if job.action == "chat":
+                    output_tokens = token_count(p.get("outputTokens"))
             if job.cancel:
                 raise RuntimeError("Request cancelled.")
             if isinstance(p.get("text"), str):
@@ -342,11 +386,15 @@ class Pool:
                 job.packets.append({"text": p["text"]})
             elif isinstance(p.get("vector"), list):
                 job.packets.append({"vector": p["vector"]})
-            if p.get("done") and isinstance(p.get("loadSeconds"), (float, int)):
-                job.load = round(p["loadSeconds"], 4)
+            load = p.get("loadSeconds")
+            if p.get("done") and type(load) in (float, int) and 0 <= load <= 86400 and math.isfinite(load):
+                job.load = round(load, 4)
             job.notify()
         try:
             await asyncio.wait_for(self.rpc(worker, job.payload, receive), 245)
+            if job.cancel:
+                raise RuntimeError("Request cancelled.")
+            outcome = "done"
             job.state = "done"
             metrics = {"waitSeconds": round(job.started - job.queued, 2), "runSeconds": round(NOW() - job.started, 2),
                        "firstTextSeconds": None if job.first is None else round(job.first, 2), "modelLoadSeconds": job.load}
@@ -355,11 +403,15 @@ class Pool:
                 self.last = metrics
             worker.seen = NOW()
         except (asyncio.TimeoutError, OSError, ValueError, RuntimeError):
+            outcome = "cancelled" if job.cancel else "failed"
             job.state = "failed"
             job.error = job.error or "The GPU interrupted this request. Start a new draft to try again."
             worker.checked = 0
         finally:
             job.ended, job.payload, worker.active = NOW(), {}, ""
+            if outcome == "interrupted":
+                job.state, job.error = "failed", "The queue restarted during this operation."
+            self.finish_usage(job, outcome, input_tokens, output_tokens, round(job.ended-job.started,2))
             job.notify()
 
     async def run(self):
@@ -368,17 +420,23 @@ class Pool:
             self.reap_workers()
             for job in list(self.jobs.values()):
                 if job.state == "queued" and (now-job.seen > 45 or now-job.queued > MAX_WAIT):
-                    self.stop(job, "This queue ticket expired.")
+                    self.stop(job, "This queue ticket expired.", "expired")
                 elif job.ended and now-job.ended > 35:
                     self.jobs.pop(job.id, None)
             self.present = {k: v for k, v in self.present.items() if now-v < 75}
             self.submissions = {k: v for k, v in self.submissions.items() if v and now-v[-1] < 60}
             waiting = deque(self.waiting())
+            accounting_ready = self.resume_usage(now)
             for worker in list(self.workers.values()):
                 if worker.draining or worker.active or worker.probing:
                     continue
-                if waiting and worker.usable():
+                if waiting and worker.usable() and accounting_ready:
                     job = waiting.popleft()
+                    try:
+                        self.usage.start(job.usage_id, worker.id, round(NOW()-job.queued,2))
+                    except sqlite3.OperationalError:
+                        self.usage_retry_at = now + 2
+                        break
                     worker.active, job.state, job.started = job.id, "running", NOW()
                     job.notify()
                     self.task(self.execute(worker, job))

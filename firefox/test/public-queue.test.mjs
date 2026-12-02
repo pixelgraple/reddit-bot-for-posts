@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {publicInference,publicSelected,selectPublic,selectLocalOllama,awaitDesktopSelection} from '../extension/public-queue.mjs';
+import {publicInference,publicSelected,selectPublic,selectLocalOllama,awaitDesktopSelection,shareUsageAccount} from '../extension/public-queue.mjs';
 import {embed} from '../extension/ollama.mjs';
 
 function browserState(t) {
@@ -61,6 +61,27 @@ test('a known offline response is surfaced without retrying', async t=>{
   keep(globalThis,'fetch',async ()=>{count++; return Response.json({error:'GPUs are offline'},{status:503});});
   await assert.rejects(publicInference({action:'embed',input:['one']}),/GPUs are offline/);
   assert.equal(count,1);
+});
+
+test('a Reddit handle accompanies only explicitly opted-in operations for the matching current account',async t=>{
+  const {keep}=browserState(t), sent=[];
+  let signedIn='ExampleUser', checks=0;
+  browser.tabs={query:async()=>[{id:12,active:true}]};
+  browser.scripting={executeScript:async()=>{checks++;return [{result:{name:signedIn}}];}};
+  keep(globalThis,'fetch',async(url,opts)=>{
+    assert.equal(new URL(url).pathname,'/myvoice/v1/jobs');
+    sent.push(JSON.parse(opts.body));
+    return Response.json({id:'test',state:'done',cursor:0,packets:[]});
+  });
+  const draft=()=>publicInference({action:'chat'});
+  await draft();
+  assert.equal(checks,0);
+  await shareUsageAccount(true);
+  await draft();
+  signedIn='AnotherUser'; await draft();
+  await shareUsageAccount(false);
+  signedIn='ExampleUser'; await draft();
+  assert.deepEqual(sent.map(x=>x.redditUsername),[undefined,'ExampleUser',undefined,undefined]);
 });
 
 test('an existing Ollama installation works without the optional native helper', async t=>{
