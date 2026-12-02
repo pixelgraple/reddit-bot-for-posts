@@ -265,8 +265,8 @@ class Pool:
         return [j for j in self.jobs.values() if j.state == "running"]
 
     def average(self, action):
-        values = self.samples[action]
-        return round(statistics.median(x["runSeconds"] for x in values), 2) if values else None
+        values = [sample["runSeconds"] for sample in self.samples[action] if sample["runSeconds"] is not None]
+        return round(statistics.median(values), 2) if values else None
 
     def eta(self, before):
         slots = []

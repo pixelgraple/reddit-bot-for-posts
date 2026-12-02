@@ -93,6 +93,41 @@ class UsageTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(Fault): self.submit(user="invalid private text")
         self.assertIsNone(completion({"prompt_eval_count":True},"chat")["inputTokens"])
 
+    async def test_person_report_separates_consent_and_counts_completed_drafts(self):
+        usage = self.pool.usage
+        now = int(time.time())
+        def add(client, reddit, kind, state, incoming, outgoing, age=0):
+            usage.db.execute("""INSERT INTO operations(client,nonce,reddit,kind,model,state,queued,finished,
+                             input_tokens,output_tokens) VALUES(?,?,?,?,'fixture',?,?,?,?,?)""",
+                             (client,str(uuid.uuid4()),reddit,kind,state,now-age,now-age,incoming,outgoing))
+        add("a"*64,None,"chat","done",8,2,40*86400)
+        add("a"*64,"RiverNotes","chat","done",11,3)
+        add("b"*64,"rivernotes","embed","done",4,0)
+        add("a"*64,"RiverNotes","chat","failed",7,None)
+        add("a"*64,"NewAccount","chat","cancelled",0,0)
+        add("b"*64,None,"chat","running",None,None)
+        data = usage.people("all","",1,25,now)
+        self.assertEqual(data["summary"], {"identities":4,"tokens":35,"drafts":2,"incomplete":1,"pending":1})
+        first = data["people"][0]
+        self.assertEqual((first["redditUsername"],first["browserLabel"],first["tokens"],first["drafts"]),
+                         ("RiverNotes",None,25,1))
+        self.assertEqual(usage.people("30d","",1,25,now)["summary"]["tokens"],25)
+        anonymous = usage.people("all","browser aaaa",1,25,now)["people"]
+        self.assertEqual(len(anonymous),1)
+        self.assertEqual((anonymous[0]["redditUsername"],anonymous[0]["browserLabel"],anonymous[0]["drafts"]),
+                         (None,"a"*12,1))
+        self.assertEqual(usage.people("24h","U/RIVer",1,25,now)["summary"]["drafts"],1)
+        self.assertEqual(usage.people("24h","%",1,25,now)["summary"]["identities"],0)
+        for page in (1,2):
+            section = usage.people("all","",page,2,now)
+            self.assertEqual((section["page"],section["pages"],len(section["people"])),(page,2,2))
+        self.assertEqual(usage.people("all","",9999,2,now)["page"],2)
+        self.assertTrue(all(row["browserId"] is None for row in usage.owner_rows(2**63-1,20) if row["redditUsername"]))
+        self.pool.samples["chat"].extend(usage.previous_timings("chat"))
+        self.assertIsNone(self.pool.stats()["typicalDraftSeconds"])
+        self.pool.samples["chat"].append({"runSeconds":1.25})
+        self.assertEqual(self.pool.stats()["typicalDraftSeconds"],1.25)
+
     async def test_retries_a_temporarily_unwritable_completion(self):
         job=self.submit()
         with patch.object(self.pool.usage,"finish",side_effect=sqlite3.OperationalError("locked")):

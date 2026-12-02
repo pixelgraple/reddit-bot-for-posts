@@ -2,9 +2,11 @@ import secrets
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from aiohttp.test_utils import TestClient, TestServer
 from server import application
+from web_admin import COOKIE, COOKIE_PATH, ORIGIN
 
 
 class BrowserAccessTests(unittest.IsolatedAsyncioTestCase):
@@ -38,17 +40,13 @@ class BrowserAccessTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Access-Control-Allow-Origin", public.headers)
 
     async def test_dashboard_stream_snapshot_and_private_usage(self):
-        for period,bins in (("24h",24),("7d",28),("30d",30)):
-            res = await self.client.get("/v1/dashboard?range="+period)
-            summary = await res.json()
-            self.assertEqual(len(summary["usage"]["series"]),bins)
-            self.assertEqual(summary["usage"]["totals"]["operations"],0)
-        bad = await self.client.get("/v1/dashboard?range=bogus")
-        self.assertEqual(bad.status,400)
+        summary = await (await self.client.get("/v1/dashboard?range=24h")).json()
+        self.assertEqual(set(summary), {"queue"})
+        self.assertEqual(summary["queue"]["onlineUsers"], 0)
         stream = await self.client.get("/v1/dashboard/stream?range=7d")
         self.assertEqual(stream.content_type,"text/event-stream")
         self.assertEqual(await stream.content.readline(),b"event: snapshot\n")
-        self.assertIn(b'"period":"7d"',await stream.content.readline())
+        self.assertIn(b'data: {"queue":', await stream.content.readline())
         stream.close()
         denied = await self.client.get("/v1/owner/usage",headers={"Authorization":"Bearer mv1."+"0"*64})
         self.assertEqual(denied.status,403)
@@ -56,3 +54,47 @@ class BrowserAccessTests(unittest.IsolatedAsyncioTestCase):
         res = await self.client.get("/v1/owner/usage",headers=auth)
         self.assertEqual(await res.json(),{"operations":[],"nextBefore":None})
         self.assertEqual((await self.client.get("/v1/owner/usage?before=-1",headers=auth)).status,400)
+
+    async def code(self):
+        response = await self.client.post("/v1/owner/web-login", headers={"Authorization": "Bearer " + self.owner})
+        self.assertEqual(response.status, 200)
+        return (await response.json())["code"]
+
+    async def sign_in(self, code, origin=ORIGIN):
+        return await self.client.post("/admin/login", json={"code": code}, headers={"Origin": origin})
+
+    async def test_read_only_web_session_and_logout(self):
+        for path in ("/admin/api/people","/admin/api/history"):
+            self.assertEqual((await self.client.get(path)).status, 401)
+        self.assertEqual((await self.client.post("/v1/owner/web-login")).status, 403)
+        code = await self.code()
+        self.assertEqual((await self.sign_in(code, "https://example.org")).status, 403)
+        result = await self.sign_in(code)
+        self.assertEqual(result.status, 200)
+        cookie = result.cookies[COOKIE]
+        self.assertTrue(cookie["secure"] and cookie["httponly"])
+        self.assertEqual((cookie["samesite"], cookie["path"]), ("Strict", COOKIE_PATH))
+        self.assertEqual(result.headers["Cache-Control"], "no-store")
+        self.assertEqual((await self.sign_in(code)).status, 403)
+        auth = {"Cookie": COOKIE+"="+cookie.value, "Origin": ORIGIN}
+        people = await (await self.client.get("/admin/api/people", headers=auth)).json()
+        self.assertEqual(people["people"], [])
+        for period, bins in (("24h",24),("7d",28),("30d",30)):
+            history = await (await self.client.get("/admin/api/history?range="+period, headers=auth)).json()
+            self.assertEqual(len(history["series"]), bins)
+        self.assertEqual((await self.client.get("/admin/api/people?page=0", headers=auth)).status, 400)
+        self.assertEqual((await self.client.post("/admin/api/people", headers=auth, json={"q":[]})).status, 400)
+        self.assertEqual((await self.client.get("/v1/owner", headers=auth)).status, 403)
+        self.assertEqual((await self.client.post("/v1/owner/web-login", headers=auth)).status, 403)
+        self.assertEqual((await self.client.post("/admin/logout", headers=auth, json={})).status, 200)
+        self.assertEqual((await self.client.get("/admin/api/people", headers=auth)).status, 401)
+
+    async def test_expiry_of_code_and_browser_session(self):
+        with patch("web_admin.CODE_SECONDS", -1):
+            expired = await self.code()
+        self.assertEqual((await self.sign_in(expired)).status, 403)
+        code = await self.code()
+        with patch("web_admin.SESSION_SECONDS", -1):
+            result = await self.sign_in(code)
+        auth = {"Cookie": COOKIE+"="+result.cookies[COOKIE].value}
+        self.assertEqual((await self.client.get("/admin/api/people", headers=auth)).status, 401)

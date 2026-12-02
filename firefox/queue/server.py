@@ -9,11 +9,10 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
-import time
 
 from aiohttp import web
 from pool import Fault, NOW, Pool
-from usage import WINDOWS
+from web_admin import WebAdmin
 
 ROOT = Path(__file__).resolve().parent
 
@@ -72,29 +71,22 @@ def application(directory):
             pool.present[ident] = NOW()
         return web.json_response(pool.stats())
 
-    def period(req):
-        value = req.query.get("range", "24h")
-        if value not in WINDOWS:
-            raise Fault(400, "Choose 24h, 7d or 30d.")
-        return value
-
-    frames = {}
     subscribers = 0
+    frame_key, frame = None, None
 
-    def dashboard_frame(window):
-        now = time.time()
-        key = (int(now), pool.usage.revision)
-        if window not in frames or frames[window][0] != key:
-            state = {"queue":pool.stats(), "usage":pool.usage.report(window, now)}
-            frames[window] = (key, json.dumps(state, separators=(",",":"), allow_nan=False))
-        return frames[window][1]
+    def dashboard_frame():
+        nonlocal frame_key, frame
+        key = (int(NOW()), pool.usage.revision)
+        if key != frame_key:
+            frame = json.dumps({"queue": pool.stats()}, separators=(",", ":"), allow_nan=False)
+            frame_key = key
+        return frame
 
     async def snapshot(req):
-        return web.Response(text=dashboard_frame(period(req)), content_type="application/json")
+        return web.Response(text=dashboard_frame(), content_type="application/json")
 
     async def stream(req):
         nonlocal subscribers
-        window = period(req)
         if subscribers >= 128:
             raise Fault(503, "The live stream is busy. Refresh the dashboard snapshot.")
         subscribers += 1
@@ -104,7 +96,7 @@ def application(directory):
             await response.prepare(req)
             previous, last_sent = None, 0
             while req.transport is not None and not req.transport.is_closing():
-                frame = dashboard_frame(window)
+                frame = dashboard_frame()
                 if frame != previous:
                     await asyncio.wait_for(response.write(("event: snapshot\ndata: "+frame+"\n\n").encode()), 5)
                     previous, last_sent = frame, NOW()
@@ -181,15 +173,23 @@ def application(directory):
         return web.json_response({"ok": True})
 
     async def dashboard(req):
-        name = req.match_info.get("asset", "index.html")
+        name = req.match_info.get("asset") or ("admin.html" if req.match_info.route.name == "usage-admin" else "index.html")
         return web.FileResponse(ROOT / name, headers={"Content-Security-Policy":
-            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"})
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+            "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
+
+    async def admin_redirect(req):
+        return web.Response(status=308, headers={"Location": "/myvoice/admin/"})
 
     async def preflight(req):
         return web.Response(status=204)
 
     app.router.add_get("/", dashboard)
     app.router.add_get(r"/{asset:dashboard\.js|dashboard\.css}", dashboard)
+    app.router.add_get("/admin", admin_redirect)
+    app.router.add_get("/admin/", dashboard, name="usage-admin")
+    app.router.add_get(r"/admin/{asset:admin\.js|history\.js}", dashboard)
+    WebAdmin(pool, owner).mount(app)
     app.router.add_get("/v1/status", status)
     app.router.add_get("/v1/dashboard", snapshot)
     app.router.add_get("/v1/dashboard/stream", stream)

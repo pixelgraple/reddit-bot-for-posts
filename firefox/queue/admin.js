@@ -1,0 +1,141 @@
+import {clearHistory, showHistory} from './history.js';
+
+const el = id => document.getElementById(id);
+const number = new Intl.NumberFormat();
+const dateTime = new Intl.DateTimeFormat(undefined, {dateStyle:'medium',timeStyle:'short'});
+let page = 1, signedIn = false, generation = 0, controller, timer;
+function takeCode() {
+  const code = location.hash.slice(1);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  return code;
+}
+const initialCode = takeCode();
+
+function status(message) { el('status').textContent = message; }
+function stop() {
+  generation++;
+  clearTimeout(timer);
+  controller?.abort();
+}
+async function api(path, options = {}) {
+  const res = await fetch(path, {credentials:'same-origin', cache:'no-store', ...options});
+  const body = await res.json();
+  if (!res.ok) throw Object.assign(new Error(body.error || 'The server could not complete the request.'), {status:res.status});
+  return body;
+}
+const post = (path, body) => api(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+function lock(message = '') {
+  stop();
+  signedIn = false;
+  el('report').hidden = true;
+  el('logout').hidden = true;
+  el('signin').hidden = false;
+  el('people').replaceChildren();
+  for (const key of ['identities','tokens','drafts','page','meter-note','since','empty-people']) el(key).textContent = '';
+  el('code').value = ''; el('search').value = ''; el('range').value = 'all';
+  el('activity').open = false;
+  clearHistory(); page = 1;
+  status(message);
+}
+function cell(text, tag = 'td') {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  return item;
+}
+function paint(data) {
+  const summary = data.summary;
+  el('identities').textContent = number.format(summary.identities);
+  el('tokens').textContent = number.format(summary.tokens);
+  el('drafts').textContent = number.format(summary.drafts);
+  const rows = document.createDocumentFragment();
+  for (const person of data.people) {
+    const tr = document.createElement('tr');
+    const label = person.redditUsername ? 'u/' + person.redditUsername : 'Browser ' + person.browserLabel;
+    const name = cell(label, 'th'); name.scope = 'row'; name.className = person.redditUsername ? 'named' : 'anon';
+    const total = cell(number.format(person.tokens) + (person.incomplete ? ' *' : ''));
+    if (person.incomplete) total.title = number.format(person.incomplete) + ' finished operations have incomplete token counts.';
+    tr.append(name, cell(number.format(person.drafts)), cell(number.format(person.inputTokens)),
+      cell(number.format(person.outputTokens)), total, cell(dateTime.format(person.lastActive * 1000)));
+    rows.append(tr);
+  }
+  el('people').replaceChildren(rows);
+  el('empty-people').hidden = Boolean(data.people.length);
+  el('empty-people').textContent = el('search').value ? 'No matching usernames or browser IDs in this period.' : 'No shared GPU activity in this period.';
+  const notes = [];
+  if (summary.incomplete) notes.push('* The worker returned incomplete token counts for ' + number.format(summary.incomplete) + (summary.incomplete === 1 ? ' finished request.' : ' finished requests.') + ' Totals include the counts received.');
+  if (summary.pending) notes.push(number.format(summary.pending) + (summary.pending === 1 ? ' request is' : ' requests are') + ' still in progress. Final counts appear after completion.');
+  el('meter-note').hidden = !notes.length;
+  el('meter-note').textContent = notes.join(' ');
+  page = data.page; el('page').textContent = 'Page ' + number.format(page) + ' of ' + number.format(data.pages);
+  el('prev').disabled = page <= 1; el('next').disabled = page >= data.pages;
+  el('since').textContent = 'Usage recording began ' + dateTime.format(data.trackingSince * 1000) + '. Times are local.';
+}
+async function refresh() {
+  stop();
+  const request = generation;
+  const active = new AbortController();
+  controller = active;
+  const deadline = setTimeout(() => active.abort(), 10000);
+  const range = el('range').value, query = new URLSearchParams({range, page:String(page)});
+  const search = el('search').value.trim();
+  try {
+    el('report').setAttribute('aria-busy','true');
+    const options = search ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({q:search})} : {};
+    const data = await api('api/people?' + query, {...options, signal:active.signal});
+    if (request !== generation) return;
+    paint(data);
+    signedIn = true; el('signin').hidden = true; el('report').hidden = false; el('logout').hidden = false;
+    if (el('activity').open) {
+      const usage = await api('api/history?range=' + (range === 'all' ? '30d' : range), {signal:active.signal});
+      if (request !== generation) return;
+      showHistory(usage);
+    }
+    status('Updated ' + new Date().toLocaleTimeString() + ' · Refreshes every 20 seconds');
+  } catch (err) {
+    if (request !== generation) return;
+    if (err.status === 401) { lock(signedIn ? 'Your session ended. Open My Voice Admin to sign in again.' : ''); return; }
+    if (!signedIn) el('signin').hidden = false;
+    status(signedIn ? 'Refresh interrupted. Showing the last received report.' : 'Could not reach the usage service. Try again shortly.');
+  } finally {
+    clearTimeout(deadline);
+    if (request === generation) {
+      el('report').setAttribute('aria-busy','false');
+      if (!document.hidden) timer = setTimeout(refresh, 20000);
+    }
+  }
+}
+async function login(code) {
+  stop();
+  const serial = generation;
+  const button = el('signin-form').querySelector('button');
+  button.disabled = true; status('Signing in…');
+  try {
+    await post('login', {code});
+    if (serial !== generation) return;
+    el('code').value = '';
+    await refresh();
+  } catch (err) {
+    if (serial === generation) { lock(err.status === 403 ? err.message : 'Sign-in could not be completed. Try again.'); el('code').focus(); }
+  } finally { button.disabled = false; }
+}
+el('signin-form').addEventListener('submit', event => {event.preventDefault(); login(el('code').value);});
+el('logout').addEventListener('click', async () => {
+  stop(); el('logout').disabled = true;
+  try { await post('logout', {}); lock('Signed out.'); }
+  catch (err) { if (err.status === 401) lock('Signed out.'); else status('Could not sign out. Check the connection and retry.'); }
+  finally { el('logout').disabled = false; }
+});
+el('range').addEventListener('change', () => {page = 1; clearHistory(); refresh();});
+el('search').addEventListener('input', () => {page = 1; stop(); timer = setTimeout(refresh, 240);});
+el('prev').addEventListener('click', () => {page--; refresh();});
+el('next').addEventListener('click', () => {page++; refresh();});
+el('refresh').addEventListener('click', refresh);
+el('activity').addEventListener('toggle', () => {if (el('activity').open && signedIn) refresh();});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (signedIn) stop(); }
+  else if (signedIn) refresh();
+});
+window.addEventListener('pagehide', () => {lock(); el('signin').hidden = true;});
+window.addEventListener('pageshow', event => {if (event.persisted) refresh();});
+window.addEventListener('hashchange', () => {const code = takeCode(); if (code) login(code);});
+if (initialCode) login(initialCode); else refresh();

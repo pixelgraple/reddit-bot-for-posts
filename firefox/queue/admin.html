@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203e34"><meta name="robots" content="noindex,nofollow">
+  <title>My Voice · Usage admin</title><link rel="stylesheet" href="../dashboard.css"></head>
+<body>
+  <a class="skip" href="#main">Skip to admin</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="../" aria-label="My Voice home">my voice<span>.</span></a>
+    <nav class="mast-actions" aria-label="Admin navigation"><a class="nav-text" href="../">Live queue</a><button type="button" id="logout" class="outline-btn" hidden>Sign out</button></nav>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="hero"><div><h1>Usage admin<span>.</span></h1><p>Shared GPU tokens and completed drafts, grouped by who used them.</p></div><span class="free">Free to use</span></div>
+    <p id="status" class="fine" role="status">Checking your session…</p>
+    <section id="signin" class="signin panel" aria-labelledby="signin-title" hidden>
+      <h2 id="signin-title">Owner sign-in</h2><p>On the paired Ubuntu desktop, open <strong>My Voice Admin</strong> in Applications to sign in automatically.</p>
+      <form id="signin-form"><label for="code">Signing in on another device?</label>
+        <p>On Ubuntu, open <strong>My Voice Admin Code</strong> and enter the two-minute code here.</p>
+        <div class="signin-fields"><input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="36" placeholder="One-time code" required><button class="solid-btn" type="submit">Sign in</button></div>
+      </form>
+    </section>
+    <div id="report" hidden>
+      <section class="panel people-panel" aria-labelledby="people-title">
+        <div class="section-head"><h2 id="people-title">Usage by person</h2>
+          <label class="control">Period <select id="range"><option value="all">All recorded time</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></label>
+        </div>
+        <div class="admin-metrics" aria-label="Totals for the current filter">
+          <div><span>Accounts &amp; anonymous browsers</span><strong id="identities">—</strong></div>
+          <div><span>Reported tokens</span><strong id="tokens">—</strong></div>
+          <div><span>Completed drafts</span><strong id="drafts">—</strong></div>
+        </div>
+        <div class="table-tools"><label class="control search">Find a username or browser <input id="search" type="search" maxlength="80" placeholder="Username or browser ID"></label><button class="outline-btn" id="refresh" type="button">Refresh</button></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Usage by person, scroll horizontally on small screens">
+          <table class="people-table"><thead><tr><th scope="col">Account or browser</th><th scope="col">Drafts</th><th scope="col">Input tokens</th><th scope="col">Output tokens</th><th scope="col">Total tokens</th><th scope="col">Last activity</th></tr></thead><tbody id="people"></tbody></table>
+        </div>
+        <p id="empty-people" class="empty-log" hidden></p>
+        <div class="pager"><span id="page" class="fine"></span><div><button id="prev" type="button" class="outline-btn">Previous</button><button id="next" type="button" class="outline-btn">Next</button></div></div>
+        <p id="meter-note" class="fine" hidden></p>
+      </section>
+      <p class="fine report-note">Names cover requests where the person shared their Reddit username. Other requests stay under a browser ID, even after someone opts in. A person can use more than one browser. Drafts count successful generations. Token totals include drafting and reference indexing.</p>
+      <details id="activity" class="panel history"><summary><span>Usage over time &amp; recent operations</span><span class="fine" id="trend-period"></span></summary>
+        <p class="fine">Activity across the shared pool. The all-time report shows the last 30 days on this chart.</p>
+        <div class="plot-head"><label for="measure">Chart</label><select id="measure"><option value="tokens">Tokens</option><option value="operations">Operations</option></select><span id="unit"></span></div>
+        <div class="legend"><span><i class="swatch input"></i>Input / operations</span><span><i class="swatch output"></i>Output tokens</span></div>
+        <figure class="chart"><div class="plot"><div class="scale" aria-hidden="true"><span id="top-value"></span><span id="mid-value"></span><span>0</span></div><div id="bars" class="bars" role="group" aria-label="Usage by time interval"></div></div><div class="dates" aria-hidden="true"><span id="date-start"></span><span id="date-end"></span></div><figcaption id="chart-reading"></figcaption></figure>
+        <div class="section-head log-heading"><div><h2>Recent operations</h2><p id="history-summary"></p></div>
+          <label><span class="sr-only">Filter operations</span><select id="op-filter"><option value="all">All operations</option><option value="chat">Draft generation</option><option value="embed">Reference indexing</option></select></label></div>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Recent operations"><table><thead><tr><th>Time</th><th>Operation</th><th>Status</th><th>Input tokens</th><th>Output tokens</th><th>GPU time</th></tr></thead><tbody id="recent"></tbody></table></div>
+        <p id="empty-log" class="empty-log">Loading activity…</p>
+      </details>
+    </div>
+    <footer><a href="../">← Public queue</a><span id="since"></span></footer>
+  </main>
+  <script type="module" src="admin.js"></script>
+</body></html>

@@ -1,4 +1,5 @@
 """Durable, content-free accounting for operations accepted by the public GPU queue."""
+from contextlib import closing, contextmanager
 import os
 import sqlite3
 import time
@@ -14,6 +15,7 @@ def token_count(value):
 class UsageLog:
     def __init__(self, directory):
         path = directory / "usage.sqlite3"
+        self.read_uri = path.resolve().as_uri() + "?mode=ro"
         os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
         self.db = sqlite3.connect(path, timeout=0.25, isolation_level=None)
         self.db.row_factory = sqlite3.Row
@@ -46,6 +48,15 @@ class UsageLog:
     def close(self):
         self.db.close()
 
+    @contextmanager
+    def read_snapshot(self):
+        # A separate connection lets the web report scan history off the queue's
+        # event loop. Both the count and the page use the same SQLite snapshot.
+        with closing(sqlite3.connect(self.read_uri, uri=True, timeout=2)) as db:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            yield db
+
     def seen(self, client, nonce):
         return self.db.execute("SELECT 1 FROM operations WHERE client=? AND nonce=?", (client, nonce)).fetchone() is not None
 
@@ -75,10 +86,51 @@ class UsageLog:
 
     def owner_rows(self, before, limit):
         rows = self.db.execute("""SELECT id,kind,model,state,queued,started,finished,reddit AS redditUsername,
-                              client AS browserId,slot,input_tokens AS inputTokens,output_tokens AS outputTokens,
+                              CASE WHEN reddit IS NULL THEN client END AS browserId,slot,
+                              input_tokens AS inputTokens,output_tokens AS outputTokens,
                               wait_seconds AS waitSeconds,run_seconds AS runSeconds FROM operations
                               WHERE id < ? ORDER BY id DESC LIMIT ?""", (before, limit))
         return [dict(row) for row in rows]
+
+    def people(self, period, query, page, limit, now):
+        # Consent belongs to the individual operation. A later opt-in must never
+        # attach earlier anonymous operations from a shared browser to a name.
+        cutoff = self.since if period == "all" else int(now) - WINDOWS[period][0] * WINDOWS[period][1]
+        where = "" if period == "all" else "WHERE queued >= :cutoff"
+        grouped = f"""
+            WITH identities AS (
+                SELECT CASE WHEN reddit IS NULL THEN 'b:' || client ELSE 'r:' || lower(reddit) END AS identity,
+                       MIN(reddit) AS redditUsername,
+                       CASE WHEN reddit IS NULL THEN substr(client,1,12) END AS browserLabel,
+                       COUNT(*) AS operations,
+                       SUM(kind='chat' AND state='done') AS drafts,
+                       COALESCE(SUM(input_tokens),0) AS inputTokens,
+                       COALESCE(SUM(output_tokens),0) AS outputTokens,
+                       SUM(state NOT IN ('queued','running') AND
+                           (input_tokens IS NULL OR output_tokens IS NULL)) AS incomplete,
+                       SUM(state IN ('queued','running')) AS pending,
+                       MAX(COALESCE(finished,started,queued)) AS lastActive
+                FROM operations {where} GROUP BY identity
+            ), matched AS (
+                SELECT *, inputTokens + outputTokens AS tokens FROM identities
+                WHERE instr(lower(CASE WHEN redditUsername IS NULL THEN 'browser ' || browserLabel
+                                       ELSE 'u/' || redditUsername END), :query) > 0
+            ) """
+        params = {"cutoff": cutoff, "query": query.strip().lower(), "limit": limit}
+        with self.read_snapshot() as db:
+            summary = dict(db.execute(grouped + """
+                SELECT COUNT(*) AS identities, COALESCE(SUM(drafts),0) AS drafts,
+                       COALESCE(SUM(tokens),0) AS tokens, COALESCE(SUM(incomplete),0) AS incomplete,
+                       COALESCE(SUM(pending),0) AS pending FROM matched""", params).fetchone())
+            pages = max(1, (summary["identities"] + limit - 1) // limit)
+            page = min(page, pages)
+            params["offset"] = (page - 1) * limit
+            rows = db.execute(grouped + """
+                SELECT redditUsername,browserLabel,drafts,inputTokens,outputTokens,tokens,incomplete,pending,
+                       operations,lastActive FROM matched
+                ORDER BY tokens DESC,drafts DESC,identity LIMIT :limit OFFSET :offset""", params).fetchall()
+        return {"range": period, "page": page, "pages": pages, "trackingSince": self.since,
+                "summary": summary, "people": [dict(row) for row in rows]}
 
     def report(self, period, now):
         bins, width = WINDOWS[period]
@@ -90,19 +142,20 @@ class UsageLog:
         series = [{"at": start + i*width, "operations": 0, "inputTokens": 0, "outputTokens": 0} for i in range(bins)]
         totals = dict.fromkeys(("operations", "drafts", "embeddings", "completed", "unsuccessful",
                                 "unmetered", "inputTokens", "outputTokens"), 0)
-        rows = self.db.execute("""SELECT (queued-?)/? AS bucket, COUNT(*) AS operations,
+        with self.read_snapshot() as db:
+            rows = db.execute("""SELECT (queued-?)/? AS bucket, COUNT(*) AS operations,
                               SUM(kind='chat') AS drafts, SUM(kind='embed') AS embeddings,
                               SUM(state='done') AS completed, SUM(state IN ('failed','cancelled','expired','interrupted')) AS unsuccessful,
                               SUM(state NOT IN ('queued','running') AND (input_tokens IS NULL OR output_tokens IS NULL)) AS unmetered,
                               COALESCE(SUM(input_tokens),0) AS inputTokens, COALESCE(SUM(output_tokens),0) AS outputTokens
-                              FROM operations WHERE queued>=? AND queued<? GROUP BY bucket""", (start,width,start,end))
+                              FROM operations WHERE queued>=? AND queued<? GROUP BY bucket""", (start,width,start,end)).fetchall()
+            recent = db.execute("""SELECT kind,state,queued AS at,input_tokens AS inputTokens,output_tokens AS outputTokens,
+                                run_seconds AS runSeconds FROM operations WHERE queued>=? AND queued<?
+                                ORDER BY queued DESC,id DESC LIMIT 30""", (start,end)).fetchall()
         for row in rows:
             for name in totals:
                 totals[name] += row[name]
             series[row["bucket"]].update({name: row[name] for name in ("operations","inputTokens","outputTokens")})
-        recent = self.db.execute("""SELECT kind,state,queued AS at,input_tokens AS inputTokens,output_tokens AS outputTokens,
-                                run_seconds AS runSeconds FROM operations WHERE queued>=? AND queued<?
-                                ORDER BY queued DESC,id DESC LIMIT 30""", (start,end))
         data = {"period":period, "from":start, "until":end, "trackingSince":self.since, "bucketSeconds":width,
                 "totals":totals, "series":series, "recent":[dict(row) for row in recent]}
         self.cached[period] = (key,data)

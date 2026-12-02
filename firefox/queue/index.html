@@ -3,67 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f8f4">
-  <title>My Voice · Public GPU queue</title>
+  <meta name="theme-color" content="#203e34">
+  <title>My Voice · Live GPU queue</title>
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
-  <header class="mast">
-    <div class="wrap mast-inner">
-      <a class="brand" href="./" aria-label="My Voice home">my voice<span>.</span></a>
-      <div class="mast-actions"><span id="connection" class="connection" role="status">Connecting</span><a class="studio-link" href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/latest">Get Reply Studio</a></div>
+  <a class="skip" href="#main">Skip to queue</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <a class="brand" href="./" aria-label="My Voice home">my voice<span>.</span></a>
+    <nav class="mast-actions" aria-label="Main navigation"><a class="nav-text" href="#privacy">Privacy</a><a class="studio-link" href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/latest">Get Reply Studio <span aria-hidden="true">↗</span></a></nav>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="hero"><div><h1>Shared GPU queue<span>.</span></h1>
+      <p>See how many requests are waiting, which GPUs are ready, and how long a draft takes.</p></div>
+      <span class="free">Free to use</span>
     </div>
-  </header>
-  <main class="wrap">
-    <div class="hero">
-      <div><h1>Public GPU queue<span>.</span></h1><p>Live capacity and usage for the shared GPUs in Reply Studio.</p></div>
-      <span class="free">Free access</span>
-    </div>
-    <p id="stale" class="notice" hidden>Connection interrupted. Showing the last received figures.</p>
-    <section class="queue-strip" aria-label="Live queue">
-      <article><h2>Browsers online</h2><strong id="users">—</strong><p>Active in the last 75 seconds</p></article>
-      <article><h2>In the queue</h2><strong id="waiting">—</strong><p>Requests waiting to start</p></article>
-      <article><h2>GPU slots in use</h2><strong id="slots">—</strong><p>Running jobs / online slots</p></article>
-      <article><h2>Estimated wait</h2><strong id="eta">—</strong><p>For a new request</p></article>
+    <section class="queue-board" aria-label="Live queue">
+      <div class="board-head"><span>Queue status</span><span id="connection" class="connection" role="status">Connecting</span></div>
+      <div class="queue-strip">
+        <article><h2>Users online</h2><strong id="users">—</strong><p>Active Reply Studio browsers¹</p></article>
+        <article><h2>Requests waiting</h2><strong id="waiting">—</strong><p id="waiting-note">Across all shared GPUs</p></article>
+        <article><h2>GPU slots in use</h2><strong id="slots">—</strong><p>Busy slots / online slots</p></article>
+        <article><h2>Estimated wait</h2><strong id="eta">—</strong><p>For a new request to start</p></article>
+      </div>
     </section>
-    <div class="workspace">
-      <section class="panel activity" aria-labelledby="usage-title">
-        <div class="section-head"><h2 id="usage-title">Usage over time</h2>
-          <div class="segmented" aria-label="Usage period" role="group">
-            <button type="button" data-period="24h" aria-pressed="true">24h</button><button type="button" data-period="7d" aria-pressed="false">7d</button><button type="button" data-period="30d" aria-pressed="false">30d</button>
-          </div>
-        </div>
-        <div class="usage-totals">
-          <div><span><i class="swatch input"></i>Input tokens</span><strong id="input">—</strong></div>
-          <div><span><i class="swatch output"></i>Output tokens</span><strong id="output">—</strong></div>
-          <div><span>Operations</span><strong id="operations">—</strong></div>
-        </div>
-        <div class="plot-head"><label for="measure">Chart</label><select id="measure"><option value="tokens">Tokens</option><option value="operations">Operations</option></select><span id="unit"></span></div>
-        <figure class="chart">
-          <div class="plot">
-            <div class="scale" aria-hidden="true"><span id="top-value">—</span><span id="mid-value"></span><span>0</span></div>
-            <div id="bars" class="bars" role="group" aria-label="Usage by time interval"></div>
-          </div>
-          <div class="dates" aria-hidden="true"><span id="date-start"></span><span id="date-end"></span></div>
-          <figcaption id="chart-reading">Waiting for usage data…</figcaption>
-        </figure>
-        <p id="coverage" class="coverage"></p>
+    <p id="stale" class="notice" role="status" hidden></p>
+    <div class="queue-detail">
+      <section class="panel" aria-labelledby="workers-title"><div class="section-head"><h2 id="workers-title">GPU pool</h2></div>
+        <div id="workers" class="workers"><p>Checking GPUs…</p></div></section>
+      <section class="panel" aria-labelledby="last-title"><div class="section-head"><h2 id="last-title">Last completed draft</h2></div>
+        <dl class="timings"><div><dt>Queue wait</dt><dd id="wait-time">—</dd></div><div><dt>Model load</dt><dd id="load">—</dd></div>
+          <div><dt>First words</dt><dd id="first">—</dd></div><div><dt>Generation</dt><dd id="duration">—</dd></div></dl>
+        <p id="last-note" class="fine"></p>
       </section>
-      <aside class="side">
-        <section class="panel" aria-labelledby="workers-title"><div class="section-head"><h2 id="workers-title">Connected GPUs</h2></div><div id="workers" class="workers"><p>Checking GPUs…</p></div></section>
-        <section class="panel" aria-labelledby="last-title"><div class="section-head"><h2 id="last-title">Last completed draft</h2></div>
-          <dl class="timings"><div><dt>In queue</dt><dd id="wait-time">—</dd></div><div><dt>Model load</dt><dd id="load">—</dd></div><div><dt>First words</dt><dd id="first">—</dd></div><div><dt>Generation</dt><dd id="duration">—</dd></div></dl>
-        </section>
-      </aside>
     </div>
-    <section class="panel history" aria-labelledby="history-title">
-      <div class="section-head"><div><h2 id="history-title">Recent operations</h2><p id="history-summary">Shared GPU requests for the selected period.</p></div>
-        <label class="filter"><span class="sr-only">Filter recent operations</span><select id="op-filter"><option value="all">All operations</option><option value="chat">Draft generation</option><option value="embed">Reference indexing</option></select></label></div>
-      <div class="table-wrap"><table><thead><tr><th>Time</th><th>Operation</th><th>Status</th><th>Input tokens</th><th>Output tokens</th><th>GPU time</th></tr></thead><tbody id="recent"></tbody></table></div>
-      <p id="empty-log" class="empty-log">Waiting for the operation log…</p>
+    <p class="fine footnote">¹ A browser counts as online for 75 seconds after it checks in, or while it has a request in the queue. Opening this page doesn’t add to that count.</p>
+    <div class="guide">
+      <section class="guide-main" aria-labelledby="model-title">
+        <h2 id="model-title">Meet the writing model</h2>
+        <p>The shared GPUs run a four-billion-parameter version of Qwen3 Instruct. Its publisher used a tool called <strong>Heretic</strong> to reduce how often it refuses a prompt. Reply Studio uses it to turn a thread and your selected writing notes into a draft.</p>
+        <p>It can invent facts, memories or qualifications and can generate offensive language. Check claims against the thread and remove anything you wouldn’t say yourself.</p>
+        <a class="source" href="https://ollama.com/richardyoung/qwen3-4b-instruct-2507-abliterated">Read the publisher’s model card <span aria-hidden="true">↗</span></a>
+      </section>
+      <section class="guide-side" aria-labelledby="reddit-title"><h2 id="reddit-title">Before you post on Reddit</h2>
+        <ul class="guide-list">
+          <li><strong>Check the community rules.</strong> Some communities prohibit AI writing. Where it’s allowed, Reddit asks you to disclose AI-generated or AI-edited content.</li>
+          <li><strong>Review each draft.</strong> Repeated or unsolicited replies can count as spam. Presenting invented experiences or credentials as your own can mislead readers.</li>
+          <li><strong>Understand the stakes.</strong> Moderators can remove content or ban you from a community. Reddit can restrict or ban an account for rule violations.</li>
+        </ul>
+        <p class="sources"><a href="https://support.reddithelp.com/hc/en-us/articles/41180423371156-Manipulated-Content-and-Misleading-Behavior">AI disclosure</a><a href="https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam">Spam policy</a><a href="https://redditinc.com/policies/reddit-rules">Reddit Rules</a></p>
+      </section>
+    </div>
+    <section id="privacy" class="privacy panel" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Your words stay out of the usage log</h2>
+      <div class="privacy-grid">
+        <div><h3>Your words</h3><p>The shared queue processes thread text, selected references and replies in memory. Tickets expire shortly after completion. The usage log contains no prompts, draft text or reference passages.</p></div>
+        <div><h3>Your usage</h3><p>The operator can see a browser identifier, operation types, models, outcomes, timings and reported token counts. Your Reddit username is included only for requests you opt into in Reply Studio’s GPU settings.</p></div>
+        <div><h3>Your browser</h3><p>Your draft history and reference library stay in your browser. With local generation, the shared queue receives no model request. Shared GPU access is currently free, with no token charges.</p></div>
+      </div>
     </section>
-    <footer><span>My Voice · Shared GPU service</span><span id="tracking"></span></footer>
+    <footer><span>My Voice · Reply Studio</span><a href="admin/">Admin sign-in <span aria-hidden="true">↗</span></a></footer>
   </main>
   <script type="module" src="dashboard.js"></script>
-</body>
-</html>
+</body></html>

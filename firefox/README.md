@@ -22,7 +22,9 @@ You can also draft with a fictional sheet. Open **Profile library → Browse Git
 1. Open **My Voice → GPU settings → Cloud GPU → Public queue → Use public queue**. Anyone with the extension can join while a GPU is online. All three browsers can use the queue directly.
 2. Open **Test a reply** to try a draft. While waiting, you can see your position and estimated time to start. The words appear in the editor as the GPU generates them.
 
-The public dashboard streams queue activity and GPU availability. Explore 24 hours, 7 days or 30 days of input tokens, output tokens and operations. The chart and recent log update while you watch. Completed draft timings include queue time, model load, first words and generation. Shared GPU usage is free. [Open the dashboard](https://beastai.net/myvoice/)
+The public dashboard shows active Reply Studio browsers, waiting requests, GPU availability and estimated wait. The last completed draft shows queue time, model load, first words and generation. Shared GPU usage is free. [Open the dashboard](https://beastai.net/myvoice/)
+
+On the paired Ubuntu desktop, open **My Voice Admin** to see reported tokens and completed drafts by opted-in Reddit name or anonymous browser. The report includes a searchable table, time filters and usage history. **My Voice Admin Code** lets the owner sign in on another device. [Private web admin](https://beastai.net/myvoice/admin/) · [Owner shortcut setup](queue/README.md#enable-the-owner-desktop)
 
 When you select the public queue, the service processes the post, writing instructions and context used for the draft. Indexing sends the selected reference passages to the service. Your browser keeps its library and search index. Private ticket content expires. Each operation has a durable usage record with its token counts and outcome. GPU settings let you opt in to sharing your Reddit username with the operator. On an owner desktop, **Manage GPUs → Private operation log** shows recent records.
 

@@ -12,7 +12,7 @@ If you select **Learn from my comments**, the extension analyzes up to 50 eligib
 
 ## Network requests
 
-For shared GPU requests, the operator keeps an operation record with model, timing, outcome, a pseudonymous browser ID and model-reported input and output token counts. The public dashboard shows totals and anonymous recent operations. The operator’s usage log excludes prompts, replies, reference content, vectors and IP addresses. Local GPU and personal rental requests bypass this log. The service is currently free.
+For shared GPU requests, the operator keeps an operation record with model, timing, outcome, a pseudonymous browser ID and model-reported input and output token counts. The public dashboard shows queue health, active browser counts, GPU availability and draft timings. The private owner report groups token usage and completed drafts by opted-in Reddit name or anonymous browser. Anonymous requests stay grouped by browser when a person later opts in. The operator’s usage log excludes prompts, replies, reference content, vectors and IP addresses. Local GPU and personal rental requests bypass this log. The service is currently free.
 
 In GPU settings you can opt in to sharing your current Reddit username with the operator. The extension checks that the opted-in account is signed in before including it in a new shared request. Switching this off omits the name from future requests. The public dashboard never displays usernames.
 
