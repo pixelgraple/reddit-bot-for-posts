@@ -1,6 +1,7 @@
 export const LIBRARY_KEY = 'fictionalProfileLibrary';
-export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.5.0/profiles/';
-export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.5.0/profiles';
+export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.6.0/profiles/';
+export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.6.0/profiles';
+export const SHEET_SCHEMA = 2;
 export const GROUPS = ['Care & community','Hands-on work','Games & culture','Everyday life'];
 export const FACETS = {
   personality:'Personality', typing:'Typing style', typos:'Typo habits', life:'Life & emotions',
@@ -16,12 +17,15 @@ function checkHeader(p) {
 }
 export function validateSheet(p) {
   checkHeader(p);
-  if (p.schema !== 1 || p.fictional !== true) throw Error('Unsupported reference sheet.');
+  if (![1,SHEET_SCHEMA].includes(p.schema) || p.fictional !== true) throw Error('Unsupported reference sheet.');
   const seen = new Set();
   for (const [group,count] of Object.entries(sizes)) {
     if (!Array.isArray(p[group]) || p[group].length !== count) throw Error('Incomplete profile section: ' + FACETS[group]);
     for (const row of p[group]) {
-      if (!row || !string(row.text,600) || seen.has(row.text)) throw Error('Missing or duplicate profile entry.');
+      const expanded = p.schema === SHEET_SCHEMA && (isMemory(group) || group === 'personality' || group === 'life');
+      if (!row || !string(row.text,expanded ? 7200 : 600) || seen.has(row.text)) throw Error('Missing or duplicate profile entry.');
+      if (expanded && !string(row.summary,600)) throw Error('Missing entry summary.');
+      if (expanded && group === 'personality' && !string(row.voice,450)) throw Error('Missing personality guidance.');
       if (row.example !== undefined && (group !== 'typing' || !string(row.example,240))) throw Error('Invalid writing example.');
       seen.add(row.text);
       if (isMemory(group)) {
@@ -43,52 +47,59 @@ async function fetchBytes(file, limit) {
 }
 export async function fetchCatalog() {
   const data = JSON.parse(new TextDecoder().decode(await fetchBytes('catalog.json', 100000)));
-  if (data.schema !== 1 || !Array.isArray(data.profiles) || !data.profiles.length || data.profiles.length > 200) throw Error('Invalid GitHub catalog.');
+  if (data.schema !== SHEET_SCHEMA || !Array.isArray(data.profiles) || !data.profiles.length || data.profiles.length > 200) throw Error('Invalid GitHub catalog.');
   const ids = new Set();
   for (const item of data.profiles) {
     checkHeader(item);
     if (ids.has(item.id) || !/^[a-f0-9]{64}$/.test(item.sha256)) throw Error('Invalid GitHub catalog entry.');
-    if (!Array.isArray(item.typingExamples) || item.typingExamples.length !== sizes.typing ||
-        !item.typingExamples.every(row => row && string(row.label,90) && string(row.example,240))) throw Error('Invalid catalog writing examples.');
     ids.add(item.id);
   }
   return data.profiles;
 }
 export async function downloadSheet(item) {
   checkHeader(item);
-  const data = await fetchBytes(item.id + '.json', 64000);
+  const data = await fetchBytes(item.id + '.json', 256 * 1024);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)), n=>n.toString(16).padStart(2,'0')).join('');
   if (hash !== item.sha256) throw Error('The downloaded sheet does not match the catalog. Please retry.');
   const sheet = validateSheet(JSON.parse(new TextDecoder().decode(data)));
+  if (sheet.schema !== SHEET_SCHEMA) throw Error('The downloaded sheet is from an older collection.');
   if (['id','name','age','role','group','summary'].some(key=>sheet[key]!==item[key])) throw Error('The downloaded profile differs from its listing.');
   return sheet;
 }
 export const IMPORTED_FILE = '@file';
 export const emptyLibrary = () => ({active:null,items:{},file:null});
 export const activeEntry = library => library?.items?.[library.active] || null;
-export async function refreshInstalledExamples(store) {
+export async function refreshInstalledSheets(store, onChange = () => {}) {
   const saved = await store.get(LIBRARY_KEY);
-  if (!Object.values(saved?.items ?? {}).some(entry => entry.sheet.typing.some(row => !row.example))) return;
+  const stale = new Set(Object.values(saved?.items ?? {}).filter(entry => entry.sheet.schema < SHEET_SCHEMA).map(entry => entry.sheet.id));
+  if (!stale.size) return false;
   const catalog = await fetchCatalog();
-  return store.updateLibrary(library => {
-    let changed = false;
-    for (const item of catalog) {
-      const installed = library.items[item.id];
-      if (!installed) continue;
-      for (const row of installed.sheet.typing) {
-        const match = item.typingExamples.find(sample => sample.label === row.label);
-        if (!row.example && match) { row.example = match.example; changed = true; }
-      }
+  let changed = false, failure;
+  for (const item of catalog.filter(item => stale.has(item.id))) {
+    try {
+      const sheet = await downloadSheet(item);
+      const updated = await store.updateLibrary(library => {
+        const entry = library.items[item.id];
+        if (!entry || entry.sheet.schema >= sheet.schema) return false;
+        // The published choices keep their order and meaning between these versions.
+        // Replace only the content, inside the transaction with the latest switches.
+        entry.sheet = sheet;
+        return true;
+      });
+      if (updated) { changed = true; onChange(); }
+    } catch (error) {
+      failure ??= error;
     }
-    return changed;
-  });
+  }
+  if (failure) throw failure;
+  return changed;
 }
 export function activeReference(library) {
   return library?.active === IMPORTED_FILE && library.file ? {file:library.file} : activeEntry(library);
 }
 export function referenceIdentity(source) {
   if (source?.file) return 'file:' + source.file.hash;
-  return source?.sheet ? JSON.stringify([source.sheet.id,[...source.off].sort()]) : 'personal';
+  return source?.sheet ? JSON.stringify([source.sheet.id,source.sheet.schema,[...source.off].sort()]) : 'personal';
 }
 export function installSheet(library,sheet) {
   validateSheet(sheet);
@@ -114,19 +125,29 @@ export function enabledRows(entry,group) {
   return entry.sheet[group].filter((_,i)=>!entry.off.includes(group+':'+i));
 }
 export function personaMaterial(entry) {
-  const voice=['personality','typing','typos'].flatMap(key=>enabledRows(entry,key).map(row=>row.text));
+  const voice=['personality','typing','typos'].flatMap(key=>enabledRows(entry,key).map(row=>row.voice ?? row.text));
+  const portraits=enabledRows(entry,'personality').filter(row=>row.voice).map(({label,text})=>({label,text}));
   const examples=enabledRows(entry,'typing').map(row=>row.example).filter(Boolean);
   const sections=['life','childhood','adult'].flatMap(key=>enabledRows(entry,key).map(row=>({
-    heading:isMemory(key) ? (key==='childhood'?'Childhood':'Adulthood')+' · age '+row.age : row.label, text:row.text
+    heading:isMemory(key) ? (key==='childhood'?'Childhood':'Adulthood')+' · age '+row.age : row.label,
+    summary:row.summary ?? row.text, text:row.text, period:key, age:row.age
   }))).map((row,id)=>({...row,id}));
-  return {voice,examples,sections,hasTypos:enabledRows(entry,'typos').length>0};
+  return {voice,portraits,examples,sections,hasTypos:enabledRows(entry,'typos').length>0};
 }
 export function exportSheet(entry) {
   const p=entry.sheet;
   const lines=['# '+p.name,'',p.role+' · age '+p.age+' · fictional character',''];
   for (const [key,title] of Object.entries(FACETS)) {
     const rows=enabledRows(entry,key);
-    if (rows.length) lines.push('## '+title,'',...rows.map(row=>'- '+(isMemory(key)?'Age '+row.age:row.label)+' — '+row.text+(row.example?'\n  > '+row.example.replaceAll('\n','\n  > '):'')),'');
+    if (!rows.length) continue;
+    lines.push('## '+title,'');
+    for (const row of rows) {
+      lines.push('### '+(isMemory(key)?'Age '+row.age:row.label),'');
+      if (row.summary) lines.push(row.summary,'');
+      lines.push(row.text,'');
+      if (row.voice) lines.push(row.voice,'');
+      if (row.example) lines.push('> '+row.example.replaceAll('\n','\n> '),'');
+    }
   }
   return lines.join('\n');
 }

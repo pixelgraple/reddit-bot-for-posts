@@ -6,7 +6,7 @@ import {fetchTopComments} from './browser.mjs';
 import {readCommunityContext} from './community.mjs';
 import {COMMENT_STYLE_KEY} from './comment-style.mjs';
 import {generateReply} from './engine.mjs';
-import {activeReference,referenceIdentity,refreshInstalledExamples,LIBRARY_KEY} from './personas.mjs';
+import {activeReference,referenceIdentity,refreshInstalledSheets,LIBRARY_KEY} from './personas.mjs';
 
 const alarmName = 'my-voice-next-reply';
 let alarmUpdate = Promise.resolve();
@@ -59,12 +59,17 @@ const ready = openStore().then(async store => {
 });
 const reportError = error => console.error('My Voice posting queue:', error.message);
 ready.catch(reportError);
-ready.then(refreshInstalledExamples).then(changed => {
-  if (!changed) return;
+function notifyProfiles() {
   const channel = new BroadcastChannel('myvoice-profile-library');
   channel.postMessage('changed');
   channel.close();
-}).catch(error => console.debug('My Voice profile examples:',error.message));
+}
+let refreshing;
+function updateProfiles() {
+  refreshing ??= ready.then(store => refreshInstalledSheets(store,notifyProfiles)).finally(() => { refreshing = null; });
+  return refreshing;
+}
+updateProfiles().catch(error => console.debug('My Voice profile download:',error.message));
 browser.runtime.onStartup.addListener(() => { ready.then(syncAlarm).catch(reportError); });
 browser.runtime.onInstalled.addListener(() => { ready.then(syncAlarm).catch(reportError); });
 
@@ -177,6 +182,11 @@ browser.runtime.onConnect.addListener(port => {
 });
 
 browser.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === 'profiles:refresh' && sender.id === browser.runtime.id &&
+      sender.url?.split(/[?#]/)[0] === browser.runtime.getURL('studio.html')) {
+    updateProfiles().then(result => respond({ok:true,result}), error => respond({ok:false,error:error.message}));
+    return true;
+  }
   if (message?.type === 'voice:inline-open' || message?.type === 'voice:inline-claim') {
     const tab = redditTab(sender);
     if (!tab) return;

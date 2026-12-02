@@ -1,5 +1,5 @@
 import {
-  FACETS, GROUPS, IMPORTED_FILE, LIBRARY_KEY, PROFILE_PAGE, activeReference, downloadSheet, emptyLibrary,
+  FACETS, GROUPS, IMPORTED_FILE, LIBRARY_KEY, PROFILE_PAGE, SHEET_SCHEMA, activeReference, downloadSheet, emptyLibrary,
   enabledRows, exportSheet, fetchCatalog, installSheet, setActive, setChoices,
 } from './personas.mjs';
 
@@ -43,7 +43,7 @@ export async function installProfileLibrary(store, onChange) {
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('myvoice-profile-library') : null;
   let library = emptyLibrary(), view = 'local', catalog = null, selected = null;
   let readVersion = 0, fetching = false, catalogError = '';
-  const downloading = new Set(), openGroups = new Set();
+  const downloading = new Set(), openGroups = new Set(), openStories = new Set();
   for (const name of GROUPS) group.add(new Option(name, name));
 
   function say(message, error = false) {
@@ -53,6 +53,8 @@ export async function installProfileLibrary(store, onChange) {
   function openDetail(id) {
     selected = id;
     openGroups.clear();
+    openStories.clear();
+    for (const key of ['personality','childhood','adult']) openStories.add(key+'-0');
     openGroups.add('personality');
     openGroups.add('typing');
     say('');
@@ -220,12 +222,25 @@ export async function installProfileLibrary(store, onChange) {
     rows.forEach((row,i) => {
       const label = node('label','pl-choice'), copy = node('span');
       const name = row.label ?? 'Age ' + row.age;
-      copy.append(node('strong','',name), node('span','',row.text));
+      copy.append(node('strong','',name), node('span','',row.summary ?? row.text));
       if (row.example) copy.append(node('q','',row.example));
-      const check = toggle(row.label ?? name + '. ' + row.text, !entry.off.includes(key + ':' + i),
+      const check = toggle(row.label ?? name + '. ' + (row.summary ?? row.text), !entry.off.includes(key + ':' + i),
         on => commit(state => setChoices(state,id,key,[i],on), title + ' updated.'), key + '-' + i);
       label.append(copy, check);
       body.append(label);
+      if (row.summary) {
+        const reader = node('details','pl-reading'), storyKey = key+'-'+i;
+        reader.dataset.story = storyKey;
+        reader.open = openStories.has(storyKey);
+        const description = key === 'personality' ? 'Personality portrait' : key === 'life' ? 'Life and emotions' : 'Full memory';
+        const caption = node('summary');
+        caption.dataset.key = 'read-'+storyKey;
+        caption.append(node('span','',description), node('small','',row.text.split(/\s+/u).length+' words'));
+        const pages = node('div','pl-story-text');
+        for (const paragraph of row.text.split(/\n\s*\n/)) pages.append(node('p','',paragraph));
+        reader.append(caption,pages);
+        body.append(reader);
+      }
     });
     box.append(body);
     return box;
@@ -252,14 +267,29 @@ export async function installProfileLibrary(store, onChange) {
     detail.replaceChildren(button('← Back to library',closeDetail,'pl-back','back'), intro,
       node('p','pl-detail-hint','Choose what this fictional profile can use. Changes are saved in this browser.'),
       ...Object.entries(FACETS).map(([key,title]) => groupEditor(entry,key,title)));
+    if (p.schema < SHEET_SCHEMA) {
+      const upgrade = button('Download full memories and personality', async () => {
+        upgrade.disabled = true;
+        try {
+          const reply = await browser.runtime.sendMessage({type:'profiles:refresh'});
+          if (!reply?.ok) throw Error(reply?.error || 'Could not update this profile.');
+          await refresh();
+        } catch (error) { say(error.message,true); }
+        finally { upgrade.disabled = false; }
+      }, 'pl-action', 'update-memories');
+      actions.append(upgrade);
+    }
   }
   let displayed = null;
   function render() {
     const panel = byId('panel-personas');
     const focus = panel.contains(document.activeElement) ? document.activeElement.dataset.key : '';
     if (selected && displayed === selected) {
-      for (const box of detail.querySelectorAll('details')) {
+      for (const box of detail.querySelectorAll('details[data-facet]')) {
         if (box.open) openGroups.add(box.dataset.facet); else openGroups.delete(box.dataset.facet);
+      }
+      for (const reader of detail.querySelectorAll('details[data-story]')) {
+        if (reader.open) openStories.add(reader.dataset.story); else openStories.delete(reader.dataset.story);
       }
     }
     home.hidden = Boolean(selected);

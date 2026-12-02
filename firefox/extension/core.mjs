@@ -198,27 +198,106 @@ export function chooseReference(chunks, query, queryVector, budget=16000) {
     sections:chosen.map(c=>({id:c.id,heading:c.heading,text:c.text,score:c.score})),mode:'selected'};
 }
 
-const ordinaryMemoryWords = new Set(('what which when where would could should anyone someone people them they who why how good thing things think about your yours that ever after before little another still really much also some were share remember memory memories childhood adult adulthood time').split(' '));
+const ordinaryMemoryWords = new Set(('what which when where would could should anyone someone people them they who why how good thing things think about your yours that ever after before little another still really much also some were share remember memory memories childhood adult adulthood time stayed tell full whole complete detailed story recollection').split(' '));
 function memoryTerms(text) {
   return new Set(terms(text).filter(word=>word.length>2 && !ordinaryMemoryWords.has(word))
     .map(word=>word.length>4 ? word.replace(/s$/, '') : word));
 }
 
+const portraitSentences=new Intl.Segmenter('en',{granularity:'sentence'});
+export function characterPortraitPassages(portraits,topic,preview) {
+  const query=memoryTerms(topic);
+  const result=[];
+  for(const portrait of portraits) {
+    let best='',bestScore=-1;
+    for(const paragraph of portrait.text.split(/\n\s*\n/)) {
+      const sentences=[...portraitSentences.segment(paragraph)].map(s=>s.segment.trim());
+      for(let i=0;i<sentences.length;i++) {
+        const pair=sentences.slice(i,i+2).join(' ');
+        const text=pair.length<=420 ? pair : sentences[i];
+        if(text.length>420) continue;
+        const matches=[...memoryTerms(text)].filter(word=>query.has(word)).length;
+        if(matches>bestScore) { best=text;bestScore=matches; }
+      }
+    }
+    if(best && (bestScore>0 || preview)) result.push({label:portrait.label,text:best});
+  }
+  return result;
+}
+
+const memoryAgePattern=/\b(?:at age |aged? |when (?:you|i) (?:were|was) )(\d{1,2}|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i;
+function requestedMemoryAge(topic) {
+  const ageWords=['four','five','six','seven','eight','nine','ten','eleven','twelve'];
+  const match=topic.match(memoryAgePattern);
+  if (!match) return null;
+  return /^\d/.test(match[1]) ? Number(match[1]) : ageWords.indexOf(match[1].toLowerCase())+4;
+}
+
 export function chooseCharacterMemories(sections, topic, budget) {
+  const available=Math.floor(clamp(budget,2000,30000,16000));
   const query=memoryTerms(topic);
   const childhood=/\b(?:childhood|growing up|as a (?:kid|child)|when you were (?:little|young))\b/i.test(topic);
   const adult=/\b(?:adulthood|as an adult|adult life)\b/i.test(topic);
-  const asksForMemory=/\b(?:memories|memory|remember|have you ever|happened to you)\b/i.test(topic) || childhood || adult;
+  const requestedAge=requestedMemoryAge(topic);
+  const asksForMemory=/\b(?:memories|memory|remember|have you ever|happened to you)\b/i.test(topic) || childhood || adult || requestedAge!==null;
   const ranked=sections.map(section=>{
-    const words=memoryTerms(section.heading+' '+section.text);
-    let matches=0;
-    for(const word of query) if(words.has(word)) matches++;
-    const phase=(childhood && section.heading.startsWith('Childhood ·')) || (adult && section.heading.startsWith('Adulthood ·'));
-    const eligible=matches>=2 || (asksForMemory && (matches>0 || phase));
-    return {section,score:eligible ? matches*2+Number(phase) : 0};
+    const subject=memoryTerms(section.heading+' '+(section.summary ?? section.text));
+    const body=memoryTerms(section.text);
+    let anchors=0, details=0;
+    for(const word of query) {
+      if(subject.has(word)) anchors++;
+      else if(body.has(word)) details++;
+    }
+    const phase=(childhood && section.period==='childhood') || (adult && section.period==='adult');
+    if((requestedAge!==null && section.age!==requestedAge) || ((childhood || adult) && !phase)) return {section,score:0};
+    const eligible=anchors>=2 || (anchors>=1 && details>=1) || details>=3 ||
+      (asksForMemory && (anchors>0 || details>=2 || phase || requestedAge!==null));
+    return {section,score:eligible ? 1+anchors*4+Math.min(3,details) : 0};
   }).filter(hit=>hit.score>0).sort((a,b)=>b.score-a.score || a.section.id-b.section.id);
-  const chosen=ranked.slice(0,asksForMemory ? 2 : 1).map(hit=>hit.section);
-  return {...chooseReference(chosen,topic,[],budget),mode:'fictional-profile'};
+  const chosen=[];
+  let remaining=available;
+  for(const {section} of ranked.slice(0,asksForMemory ? 2 : 1)) {
+    const space=remaining-section.heading.length-5;
+    if(space<120) break;
+    let text=section.text;
+    if(text.length>space) {
+      const paragraphs=text.split(/\n\s*\n/);
+      const score=paragraph=>[...memoryTerms(paragraph)].filter(word=>query.has(word)).length;
+      const best=paragraphs.reduce((left,right)=>score(right)>score(left)?right:left);
+      text=best.length<=space ? best : best.slice(0,space).replace(/\s+\S*$/u,'').trimEnd();
+      if(best.length>space) {
+        const end=[...text.matchAll(/[.!?][”’"']?(?=\s|$)/gu)].at(-1);
+        if(end) text=text.slice(0,end.index+end[0].length);
+      }
+    }
+    chosen.push({id:section.id,heading:section.heading,text});
+    remaining-=text.length+section.heading.length+5;
+  }
+  return {text:chosen.map(c=>'['+c.heading+']\n'+c.text).join('\n\n'),sections:chosen,mode:'fictional-profile'};
+}
+
+// A direct request in the private Studio can open the stored story at its original length.
+export function requestedFullMemory(sections, topic) {
+  const request = /^(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:show|read|tell|give|share)(?: me| with me)?\s+(?:(?:a|an|the|one|your)\s+)?(?:full|whole|complete|detailed)\s+(?:(?:childhood|adult)\s+)?(?:memory|recollection|story)\b/i;
+  const intent = topic.trim().match(request);
+  if (!intent || /\b(?:summari[sz]e|summary|briefly|shorten|in (?:one|two|three|\d+) (?:words?|sentences?))\b/i.test(topic)) return null;
+  const period = /\b(?:childhood|growing up)\b/i.test(topic) ? 'childhood' : /\b(?:adult|adulthood)\b/i.test(topic) ? 'adult' : '';
+  const tail = topic.trim().slice(intent[0].length);
+  const topicWords = memoryTerms(tail.replace(memoryAgePattern,' ').replace(/\b(?:please|old|of yours|as an adult|growing up)\b/gi,' '));
+  const hasAge = requestedMemoryAge(tail)!==null;
+  const scenes = sections.filter(s => {
+    if (!(s.period === 'childhood' || s.period === 'adult') || (period && s.period !== period)) return false;
+    if (!topicWords.size) return true;
+    const keywords = memoryTerms(s.summary);
+    if ([...topicWords].some(w => keywords.has(w))) return true;
+    const details = memoryTerms(s.text);
+    return [...topicWords].filter(w => details.has(w)).length >= 2;
+  });
+  if (!topicWords.size && !hasAge && scenes.length) return scenes[0];
+  const ranked = chooseCharacterMemories(scenes, topic, 30000);
+  const match = scenes.find(s => s.id === ranked.sections[0]?.id);
+  if (match) return match;
+  throw new Error('No enabled memory matches that request. Open Profile library → Customize to see this character’s memories.');
 }
 
 export function normalizeSettings(raw={}) {
@@ -304,6 +383,7 @@ export function buildMessages(post,reference,settings,learnedStyle=null,persona=
       ? `Fictional profile: ${persona.name}, ${persona.role}. This is a private character preview. You may write in character using the selected invented memories.`
       : [persona.voice?.length && `For this public comment, borrow the eye of a ${persona.role}. Let that shape which detail you pick up on.`, 'First person can express a preference or suggestion. Do not claim the role, a past event, a possession or a routine as yours. Any supplied story you use must be clearly presented as a fictional example.'].filter(Boolean).join(' '),
     ...persona.voice,
+    ...(persona.portraits?.length ? ['Passages from the selected fictional personality portraits. Use their outlook when choosing how to respond. Keep the examples in their original context.',...persona.portraits.map(p=>p.label+' — '+p.text)] : []),
   ].join('\n') : '';
   const title=String(post.title ?? '').slice(0,1000),body=String(post.body ?? '').slice(0,12000);
   const showcaseRequest=showcase ? '\n\nReact to something the author actually reported about the workflow. Keep the focus on their choices.' : '';

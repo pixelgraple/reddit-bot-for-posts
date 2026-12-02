@@ -1,6 +1,6 @@
 # Fictional reference sheets
 
-Meet the 30 adults in the My Voice collection. Each person has 12 memories from ages 4–12 and 12 from adulthood. The three life and emotion entries cover everyday joys, pressures and experiences that shaped their outlook. All names, roles and stories in these sheets are fictional.
+Meet the 30 adults in the My Voice collection. Each person has 12 memories from ages 4–12 and 12 from adulthood. Every memory is a first-person scene of at least 21 sentences. Two personality portraits describe how the person behaves, what gets under their skin and what a friend would hear in a conversation. Three shorter entries explore the joys and pressures in their life. All names, roles and stories in these sheets are fictional.
 
 In Reply Studio, open **Profile library → Browse GitHub**. Choose **Download**, then turn on **Use profile**. Only one profile can be active. Use **Customize** to choose the traits, typing style, typo habits, emotions and individual memories that fit your character. **Use all** and **Use none** change a whole section. **Export sheet** saves the choices you enabled as Markdown.
 

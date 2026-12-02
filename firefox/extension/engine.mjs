@@ -1,4 +1,4 @@
-import {chunkReference,chunkAnswer,chooseReference,chooseCharacterMemories,normalizeSettings,buildMessages,cleanThreadComments,replyLimits,replyLengthGuide,validateReply,isTechnicalPost,isImageShowcase,hasPersonalHistory,misreadsPostTopic,unsupportedShowcaseReply} from './core.mjs';
+import {chunkReference,chunkAnswer,chooseReference,chooseCharacterMemories,characterPortraitPassages,requestedFullMemory,wordCount,normalizeSettings,buildMessages,cleanThreadComments,replyLimits,replyLengthGuide,validateReply,isTechnicalPost,isImageShowcase,hasPersonalHistory,misreadsPostTopic,unsupportedShowcaseReply} from './core.mjs';
 import {threadWritingStyle} from './comment-style.mjs';
 import {embed,chat} from './ollama.mjs';
 import {blocksAiComments,subredditName} from './community.mjs';
@@ -137,6 +137,12 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
   let reference={text:'',sections:[],mode:technical?'technical-advice':learnedStyle?.count?'comment-style':'post-context'};
   if(entry && !technical) {
     const query=[post.title,post.body].filter(Boolean).join('\n');
+    const scene = preview && entry.sheet.schema >= 2 && requestedFullMemory(material.sections,query);
+    if (scene) return {
+      reply:scene.text, count:wordCount(scene.text),valid:true,error:'',
+      reference:{mode:'full-memory',persona:entry.sheet.name,sections:[scene]},
+      profile:{name:entry.sheet.name,hash:null},settings,
+    };
     reference=chooseCharacterMemories(material.sections,query,settings.contextChars);
   } else if(!technical) {
     profile=file || await store.get('profile');
@@ -150,7 +156,8 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
       reference=chooseReference(chunks,query,queryVector,settings.contextChars);
     }
   }
-  const persona=entry ? {name:entry.sheet.name,role:entry.sheet.role,voice:material.voice,examples:material.examples,preview} : null;
+  const portraits=entry && !technical ? characterPortraitPassages(material.portraits,[post.title,post.body].filter(Boolean).join('\n'),preview) : [];
+  const persona=entry ? {name:entry.sheet.name,role:entry.sheet.role,voice:material.voice,examples:material.examples,portraits,preview} : null;
   const messages=buildMessages(post,reference.text,settings,learnedStyle,persona,thread);
   if(previousReply) {
     if(!reviewsPostCompliance(previousReply)) messages.push({role:'assistant',content:previousReply});
@@ -225,7 +232,7 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
     throw new Error(result.error+correction);
   }
   reference={...reference,subreddit,community:post.community,learnedCount:learnedStyle?.count||0,threadStyleCount:thread?.count||0};
-  if(entry)reference.persona=entry.sheet.name;
+  if(entry) { reference.persona=entry.sheet.name;reference.portraits=portraits.map(p=>p.label); }
   if(file && !technical)reference.file=file.name;
   const profileName=entry ? entry.sheet.name : technical?'Technical advice':profile?.name||(reference.mode==='post-context'?'Post context':'Questions and answers');
   return {...result,reference,profile:{name:profileName,hash:profile?.hash||null},settings};

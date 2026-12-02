@@ -406,6 +406,13 @@ function addCommunitySources(parent,subreddit,community,learnedCount) {
 function showReferences(reference){
   const parent=$('used-notes');parent.replaceChildren();
   if(reference.persona){const label=document.createElement('p');label.textContent='Fictional profile · '+reference.persona;parent.append(label);}
+  if(reference.mode==='full-memory'){
+    const detail=document.createElement('p');
+    detail.textContent=reference.sections[0].heading+' · '+reference.sections[0].summary;
+    parent.append(detail);
+    return;
+  }
+  if(reference.portraits?.length){const label=document.createElement('p');label.textContent='Personality passages · '+reference.portraits.join(' and ');parent.append(label);}
   if(reference.file){const label=document.createElement('p');label.textContent='Imported file · '+reference.file;parent.append(label);}
   addCommunitySources(parent,reference.subreddit,reference.community,reference.learnedCount);
   if(reference.threadStyleCount){const line=document.createElement('p');line.textContent='Writing rhythm from '+reference.threadStyleCount+' thread comment'+(reference.threadStyleCount===1?'':'s')+'.';parent.append(line);}
@@ -456,6 +463,7 @@ async function testReply(){
   const button=$('test-generate'),card=$('result-card'),output=$('test-output'),count=$('word-count');
   if(button.disabled)return;
   const previous={hidden:card.hidden,text:output.value,count:count.textContent};
+  let fullMemory=card.dataset.mode==='full-memory';
   button.disabled=true;$('regenerate').disabled=true;notice('');
   try {
     const input=$('test-subreddit').value.trim();
@@ -469,21 +477,24 @@ async function testReply(){
     card.scrollIntoView({block:'start'});
     const result=await generate(latestPost,'',report,true);
     output.value=result.reply;count.textContent=result.count+' words';
+    fullMemory=result.reference.mode==='full-memory';
+    card.dataset.mode=result.reference.mode;
     showReferences(result.reference);
     output.scrollTop=0;
   } catch(error){
     card.hidden=previous.hidden;output.value=previous.text;count.textContent=previous.count;
     notice(error.message,true);
   } finally{
-    $('test-progress').textContent='';$('reply-phase').textContent='READY TO REFINE';
-    $('reply-stage').textContent='Make any edits you like before copying.';
+    $('test-progress').textContent='';$('reply-phase').textContent=fullMemory?'FULL MEMORY':'READY TO REFINE';
+    $('reply-stage').textContent=fullMemory?'Read directly from your selected fictional profile.':'Make any edits you like before copying.';
+    $('regenerate').hidden=fullMemory;$('copy-output').textContent=fullMemory?'Copy memory':'Copy reply';
     card.setAttribute('aria-busy','false');output.readOnly=false;$('reply-context').hidden=false;
     button.disabled=false;$('regenerate').disabled=false;$('copy-output').disabled=false;
   }
 }
 $('test-generate').addEventListener('click',testReply);$('regenerate').addEventListener('click',testReply);
 $('test-output').addEventListener('input',()=>$('word-count').textContent=wordCount($('test-output').value)+' words');
-$('copy-output').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('test-output').value);notice('Reply copied.');}catch{notice('Could not access the clipboard. Select and copy the text instead.',true);}});
+$('copy-output').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('test-output').value);notice('Copied to clipboard.');}catch{notice('Could not access the clipboard. Select and copy the text instead.',true);}});
 
 const draftEdits=new Map(),draftTimers=new Map();
 let approval=null;

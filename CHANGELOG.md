@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0
+
+- All 30 profiles now include 24 full first-person memories, two personality portraits, and three expanded entries about their emotional lives. Each memory follows its original event across at least 21 sentences.
+- Open **Profile library → Customize** to read a full memory or portrait, or export the enabled passages. Downloaded profiles receive the longer edition from GitHub and keep their individual switches. The first story in each age group opens when you enter that group.
+- In **Test a reply**, asking for a full memory opens the matching saved scene at its original length, including offline.
+- The writer uses the selected personality's conversational habits and looks up relevant scenes by their subject, age and details. Small context budgets use a passage from the selected scene.
+
 ## 2.5.0
 
 - Reply Studio and Make post use the selected character’s writing examples. Each of the 30 downloadable characters has two examples tied to its typing switches. Existing downloads pick them up on the next GitHub connection.
