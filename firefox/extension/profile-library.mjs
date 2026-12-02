@@ -1,0 +1,276 @@
+import {
+  FACETS, GROUPS, LIBRARY_KEY, PROFILE_PAGE, activeEntry, downloadSheet, emptyLibrary,
+  enabledRows, exportSheet, fetchCatalog, installSheet, setActive, setChoices,
+} from './personas.mjs';
+
+const byId = id => document.getElementById(id);
+function node(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function button(text, action, className = '', key = '') {
+  const el = node('button', className, text);
+  el.type = 'button';
+  if (key) el.dataset.key = key;
+  el.addEventListener('click', action);
+  return el;
+}
+function toggle(title, checked, action, key) {
+  const el = node('input', 'pl-switch');
+  el.type = 'checkbox';
+  el.setAttribute('role', 'switch');
+  el.setAttribute('aria-label', title);
+  el.dataset.key = key;
+  el.checked = checked;
+  el.addEventListener('change', () => action(el.checked));
+  return el;
+}
+function bookplate(profile) {
+  const mark = node('span', 'pl-bookplate', profile.name.split(/\s+/).map(word => word[0]).slice(0,2).join(''));
+  mark.dataset.tone = GROUPS.indexOf(profile.group);
+  mark.setAttribute('aria-hidden', 'true');
+  return mark;
+}
+function info(profile) {
+  return profile.role + ' · age ' + profile.age;
+}
+
+export async function installProfileLibrary(store, onChange) {
+  const home = byId('library-home'), detail = byId('library-detail'), list = byId('library-list');
+  const feedback = byId('library-feedback'), search = byId('library-search'), group = byId('library-group');
+  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('myvoice-profile-library') : null;
+  let library = emptyLibrary(), view = 'local', catalog = null, selected = null;
+  let readVersion = 0, fetching = false, catalogError = '';
+  const downloading = new Set(), openGroups = new Set();
+  for (const name of GROUPS) group.add(new Option(name, name));
+
+  function say(message, error = false) {
+    feedback.textContent = message;
+    feedback.classList.toggle('error', error);
+  }
+  function openDetail(id) {
+    selected = id;
+    openGroups.clear();
+    openGroups.add('personality');
+    openGroups.add('typing');
+    say('');
+    render();
+    detail.querySelector('h2')?.focus();
+  }
+  function closeDetail() {
+    const id = selected;
+    selected = null;
+    say('');
+    render();
+    list.querySelector('[data-key="edit-' + id + '"]')?.focus();
+  }
+  async function refresh() {
+    const version = ++readVersion;
+    const saved = await store.get(LIBRARY_KEY);
+    if (version !== readVersion) return;
+    library = saved ?? emptyLibrary();
+    if (selected && !library.items[selected]) selected = null;
+    onChange(activeEntry(library));
+    render();
+  }
+  async function commit(change, message) {
+    try {
+      await store.updateLibrary(change);
+      channel?.postMessage('updated');
+      await refresh();
+      say(message);
+    } catch (error) {
+      await refresh();
+      say(error.message, true);
+    }
+  }
+  function useSwitch(profile) {
+    const label = node('label', 'pl-use');
+    label.append(toggle('Use ' + profile.name, library.active === profile.id,
+      on => commit(state => setActive(state, profile.id, on),
+        on ? profile.name + ' is active for new drafts.' : 'Personal mode is active.'),
+      'use-' + profile.id), node('span', '', 'Use profile'));
+    return label;
+  }
+  async function getSheet(item) {
+    if (downloading.has(item.id)) return;
+    downloading.add(item.id);
+    render();
+    try {
+      const sheet = await downloadSheet(item);
+      await commit(state => installSheet(state, sheet), sheet.name + ' was added to Downloaded.');
+    } catch (error) {
+      say('Could not download ' + item.name + '. ' + error.message, true);
+    } finally {
+      downloading.delete(item.id);
+      render();
+    }
+  }
+  async function selectView(next) {
+    const changed = view !== next;
+    view = next;
+    selected = null;
+    if (changed) { search.value = ''; group.value = ''; }
+    say('');
+    if (view !== 'github' || catalog || fetching) { render(); return; }
+    fetching = true;
+    catalogError = '';
+    render();
+    try {
+      catalog = await fetchCatalog();
+    } catch (error) {
+      catalogError = 'Could not reach the GitHub catalog. ' + error.message;
+    } finally {
+      fetching = false;
+      render();
+    }
+  }
+  function card(profile) {
+    const local = Object.hasOwn(library.items, profile.id);
+    const el = node('article', 'pl-card');
+    el.dataset.profile = profile.id;
+    el.classList.toggle('is-active', library.active === profile.id);
+    const heading = node('div', 'pl-card-heading'), id = node('div');
+    id.append(node('h3', '', profile.name), node('p', 'pl-role', info(profile)));
+    heading.append(bookplate(profile), id);
+    const actions = node('div', 'pl-card-actions');
+    if (local) {
+      actions.append(useSwitch(profile), button('Customize', () => openDetail(profile.id), 'pl-link', 'edit-' + profile.id));
+    } else {
+      const pending = downloading.has(profile.id);
+      const download = button(pending ? 'Downloading…' : 'Download', () => getSheet(profile), 'pl-action', 'get-' + profile.id);
+      download.disabled = pending;
+      actions.append(node('span', 'pl-category', profile.group), download);
+    }
+    el.append(heading, node('p', 'pl-summary', profile.summary), actions);
+    return el;
+  }
+  function empty(title, explanation, action) {
+    const el = node('div', 'pl-empty');
+    const art = node('span', 'pl-empty-art');
+    art.setAttribute('aria-hidden','true');
+    art.append(node('i'),node('i'),node('i'));
+    el.append(art, node('h2', '', title), node('p', '', explanation));
+    if (action) el.append(action);
+    return el;
+  }
+  function renderHome() {
+    const current = byId('library-current'), active = activeEntry(library);
+    const desc = node('div');
+    desc.append(node('span','pl-caption','ACTIVE REFERENCE'), node('strong', '', active?.sheet.name ?? 'Personal mode'));
+    current.replaceChildren(desc, active
+      ? button('Customize active profile', () => openDetail(active.sheet.id), 'pl-link', 'current-edit')
+      : node('span', 'pl-current-note', 'Your own notes and answers, when available.'));
+    byId('library-local').setAttribute('aria-pressed', String(view === 'local'));
+    byId('library-github').setAttribute('aria-pressed', String(view === 'github'));
+    const source = view === 'github' ? catalog ?? [] : Object.values(library.items).map(item => item.sheet);
+    byId('library-filters').hidden = !source.length;
+    list.replaceChildren();
+    if (!source.length) {
+      if (view === 'local') list.append(empty('Your library is empty',
+        'Browse the collection and download the people whose voices you want to try.',
+        button('Browse GitHub profiles', () => selectView('github'), 'pl-primary')));
+      else if (fetching) list.append(node('p','pl-pending','Loading the catalog from GitHub…'));
+      else list.append(empty('Catalog unavailable', catalogError, button('Try again', () => selectView('github'), 'pl-primary')));
+      return;
+    }
+    const query = search.value.trim().toLowerCase();
+    const filtered = source.filter(p => (!group.value || p.group === group.value) &&
+      (!query || [p.name, p.role, p.group, p.summary].join(' ').toLowerCase().includes(query)))
+      .sort((a,b) => a.name.localeCompare(b.name));
+    const bar = node('div', 'pl-results');
+    bar.append(node('span','',filtered.length + (filtered.length === 1 ? ' profile' : ' profiles')));
+    if (view === 'github') {
+      const link = node('a', 'pl-link', 'View on GitHub ↗');
+      link.href = PROFILE_PAGE;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      bar.append(link);
+    }
+    list.append(bar);
+    const grid = node('div', 'pl-grid');
+    if (filtered.length) grid.append(...filtered.map(card));
+    else grid.append(node('p','pl-pending','No profiles match your search.'));
+    list.append(grid);
+  }
+  function groupEditor(entry, key, title) {
+    const rows = entry.sheet[key], enabled = enabledRows(entry,key).length;
+    const id = entry.sheet.id, box = node('details','pl-group');
+    box.dataset.facet = key;
+    box.open = openGroups.has(key);
+    const summary = node('summary');
+    summary.dataset.key = 'group-' + key;
+    summary.append(node('strong','',title), node('span','pl-count',enabled + ' of ' + rows.length), node('span','pl-caret','⌄'));
+    summary.lastChild.setAttribute('aria-hidden','true');
+    box.append(summary);
+    const body = node('div', 'pl-group-body'), tools = node('div','pl-group-tools');
+    const allIndices = rows.map((_,i) => i);
+    for (const [on, name] of [[true,'Use all'],[false,'Use none']]) {
+      const control = button(name, () => commit(state => setChoices(state,id,key,allIndices,on), title + ' updated.'),
+        'pl-link', key + (on ? '-all' : '-none'));
+      control.disabled = on ? enabled === rows.length : enabled === 0;
+      tools.append(control);
+    }
+    body.append(tools);
+    rows.forEach((row,i) => {
+      const label = node('label','pl-choice'), copy = node('span');
+      const name = row.label ?? 'Age ' + row.age;
+      copy.append(node('strong','',name), node('span','',row.text));
+      const check = toggle(row.label ?? name + '. ' + row.text, !entry.off.includes(key + ':' + i),
+        on => commit(state => setChoices(state,id,key,[i],on), title + ' updated.'), key + '-' + i);
+      label.append(copy, check);
+      body.append(label);
+    });
+    box.append(body);
+    return box;
+  }
+  function saveExport(entry) {
+    const url = URL.createObjectURL(new Blob([exportSheet(entry)], {type:'text/markdown;charset=utf-8'}));
+    const link = node('a');
+    link.href = url;
+    link.download = entry.sheet.id + '-reference.md';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function renderDetail(entry) {
+    const p = entry.sheet, hero = node('div', 'pl-detail-hero'), name = node('div','pl-detail-name');
+    const heading = node('h2','',p.name);
+    heading.tabIndex = -1;
+    name.append(node('span','pl-caption',p.group), heading, node('p','pl-role',info(p)));
+    hero.append(bookplate(p), name);
+    const intro = node('div', 'pl-intro'), actions = node('div','pl-detail-actions');
+    actions.append(useSwitch(p), button('Export sheet', () => saveExport(entry), 'pl-action', 'export'));
+    intro.append(hero, node('p','pl-detail-summary',p.summary), actions);
+    detail.replaceChildren(button('← Back to library',closeDetail,'pl-back','back'), intro,
+      node('p','pl-detail-hint','Choose what this fictional profile can use. Changes are saved in this browser.'),
+      ...Object.entries(FACETS).map(([key,title]) => groupEditor(entry,key,title)));
+  }
+  let displayed = null;
+  function render() {
+    const panel = byId('panel-personas');
+    const focus = panel.contains(document.activeElement) ? document.activeElement.dataset.key : '';
+    if (selected && displayed === selected) {
+      for (const box of detail.querySelectorAll('details')) {
+        if (box.open) openGroups.add(box.dataset.facet); else openGroups.delete(box.dataset.facet);
+      }
+    }
+    home.hidden = Boolean(selected);
+    detail.hidden = !selected;
+    if (selected) renderDetail(library.items[selected]); else renderHome();
+    displayed = selected;
+    if (focus) (selected ? detail : home).querySelector('[data-key="' + focus + '"]')?.focus({preventScroll:true});
+  }
+  byId('library-local').addEventListener('click', () => selectView('local'));
+  byId('library-github').addEventListener('click', () => selectView('github'));
+  search.addEventListener('input', render);
+  group.addEventListener('change', render);
+  channel?.addEventListener('message', () => refresh().catch(e => say(e.message,true)));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh().catch(e => say(e.message,true));
+  });
+  await refresh();
+}

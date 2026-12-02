@@ -6,6 +6,7 @@ import {fetchTopComments} from './browser.mjs';
 import {readCommunityContext} from './community.mjs';
 import {COMMENT_STYLE_KEY} from './comment-style.mjs';
 import {generateReply} from './engine.mjs';
+import {activeEntry,LIBRARY_KEY} from './personas.mjs';
 
 const alarmName = 'my-voice-next-reply';
 let alarmUpdate = Promise.resolve();
@@ -131,16 +132,19 @@ async function inlineDraft(tabUrl, message, report) {
     return comments;
   });
   const store = await ready;
-  const [settings, learnedStyle, community, comments] = await Promise.all([
-    store.get('writingSettings'), store.get(COMMENT_STYLE_KEY), readCommunityContext(post.subreddit),
-    discussion,
+  const [settings, library, community, comments] = await Promise.all([
+    store.get('writingSettings'), store.get(LIBRARY_KEY), readCommunityContext(post.subreddit), discussion,
   ]);
+  const entry=activeEntry(library);
+  const learnedStyle=entry ? null : await store.get(COMMENT_STYLE_KEY);
+  const identity=entry ? JSON.stringify([entry.sheet.id,[...entry.off].sort()]) : 'personal';
+  const previous=message.identity===identity ? String(message.previous??'').slice(0,6000) : '';
   const result = await generateReply(store, {
     ...post, community, comments, title: String(message.title ?? '').slice(0, 1000),
     body: String(message.body ?? '').slice(0, 12000), media: String(message.media ?? '').slice(0, 20),
     flair: String(message.flair ?? '').slice(0, 200),
-  }, settings ?? {}, undefined, learnedStyle, String(message.previous ?? '').slice(0, 6000), report);
-  return {reply:result.reply,commentsUsed:comments.length};
+  }, settings ?? {}, undefined, learnedStyle, previous, report,entry);
+  return {reply:result.reply,commentsUsed:comments.length,identity};
 }
 
 // Only an extension content script in the top-level Reddit tab can request a

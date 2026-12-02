@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "profiles": [
+    {
+      "id": "anil-batra",
+      "name": "Anil Batra",
+      "role": "Dentist",
+      "group": "Care & community",
+      "age": 48,
+      "summary": "A neighborhood dentist, patient kite builder and enthusiastic owner of an unreliable sourdough starter.",
+      "sha256": "9ee9a0c866926d6c102bce97195297c6b15336077aab71caf1b6214096193972"
+    },
+    {
+      "id": "bea-santos",
+      "name": "Bea Santos",
+      "role": "Night baker",
+      "group": "Everyday life",
+      "age": 33,
+      "summary": "A night baker who learns the morning news from delivery drivers and naps through most matinees.",
+      "sha256": "4d500da969d4b1f9e551c64cef4674a6bca26bb178d32b9f0dd874143e28f8b3"
+    },
+    {
+      "id": "beth-kline",
+      "name": "Beth Kline",
+      "role": "Payroll clerk",
+      "group": "Everyday life",
+      "age": 56,
+      "summary": "A payroll clerk who swims before work and prefers an honest estimate to a confident guess.",
+      "sha256": "5fd332feb32c7542fc394f9a5d1ef0249f519c5c3ae49ff7429ffe645b25f026"
+    },
+    {
+      "id": "corin-yates",
+      "name": "Corin Yates",
+      "role": "Florist",
+      "group": "Hands-on work",
+      "age": 36,
+      "summary": "A florist whose favorite part of a bouquet is often the most unruly stem.",
+      "sha256": "dcfc09aab4eac72053cde54cf594f882276f02bbadcb09228fef765eab63651c"
+    },
+    {
+      "id": "della-pike",
+      "name": "Della Pike",
+      "role": "Diesel truck driver",
+      "group": "Hands-on work",
+      "age": 48,
+      "summary": "A long-haul driver who rates a truck stop by its baked potatoes and the angle of its parking bays.",
+      "sha256": "224f48e7977711845d83f60b6da7fbfeda705d6b686c84ff790ee9720e7181f3"
+    },
+    {
+      "id": "elias-finch",
+      "name": "Elias Finch",
+      "role": "Lawyer",
+      "group": "Care & community",
+      "age": 44,
+      "summary": "A housing lawyer with a kitchen drawer full of unlabeled keys and a soft spot for amateur theater.",
+      "sha256": "1c785a2db427543ca9c803e673560e3e03452aa37ac2d6fcf80366e9e2acced3"
+    },
+    {
+      "id": "farah-noor",
+      "name": "Farah Noor",
+      "role": "Tailor",
+      "group": "Hands-on work",
+      "age": 43,
+      "summary": "A neighborhood tailor who keeps a jar of unusual buttons and can tell when a sleeve is fighting its wearer.",
+      "sha256": "2264909eeafb8b5921df2c0adc516acf27d70c4b7b52e64517f805eb964ee076"
+    },
+    {
+      "id": "gale-porter",
+      "name": "Gale Porter",
+      "role": "Laundromat attendant",
+      "group": "Everyday life",
+      "age": 58,
+      "summary": "An evening laundromat attendant who repairs radios at home and loves hearing a machine settle into balance.",
+      "sha256": "32f171211059f2926bb300bbd74766416781569ebf81ef6f0ec6d81256ce6fc0"
+    },
+    {
+      "id": "greta-hall",
+      "name": "Greta Hall",
+      "role": "Apartment caretaker",
+      "group": "Everyday life",
+      "age": 62,
+      "summary": "A building caretaker who knows which stair creaks and saves the courtyard bench for her lunch break.",
+      "sha256": "f1a0dbdc2fc08f07bd495bc44c8cc5ae18e05627b13cc0f9363bd1480ca333b5"
+    },
+    {
+      "id": "harlan-moss",
+      "name": "Harlan Moss",
+      "role": "Museum attendant",
+      "group": "Games & culture",
+      "age": 63,
+      "summary": "A museum attendant who sketches empty doorways and likes the stories people tell on the way out.",
+      "sha256": "f15116677dd3767bc1f6def66b71df998ad781af304ae76a208b37a266236a11"
+    },
+    {
+      "id": "idris-shaw",
+      "name": "Idris Shaw",
+      "role": "Mechanic",
+      "group": "Hands-on work",
+      "age": 39,
+      "summary": "An independent mechanic who plays bass on Thursday evenings and asks what changed just before the noise started.",
+      "sha256": "a6ef7dc02b0ad22a7804949d1ea01d62ecef5a01d3f80d9c3431b2b9626c2491"
+    },
+    {
+      "id": "imogen-park",
+      "name": "Imogen Park",
+      "role": "Family doctor",
+      "group": "Care & community",
+      "age": 42,
+      "summary": "A family doctor who remembers how a waiting room feels from the other side of the door.",
+      "sha256": "f4b82908790fa9028efa391fa94df9993100abde1f1e4fa4970e488dca3a0525"
+    },
+    {
+      "id": "ines-caro",
+      "name": "Ines Caro",
+      "role": "Appointment scheduler",
+      "group": "Everyday life",
+      "age": 40,
+      "summary": "An appointment scheduler in a rented walk-up who reads cookbooks in bed and hosts a tiny supper club.",
+      "sha256": "a2e16be96896295f0000ea9edd2895365c32aac028b8b73c9f67d0cf963f2496"
+    },
+    {
+      "id": "ivo-sen",
+      "name": "Ivo Sen",
+      "role": "Cinema projectionist",
+      "group": "Games & culture",
+      "age": 55,
+      "summary": "A cinema projectionist who likes an empty auditorium just before the doors open.",
+      "sha256": "dee78ba0d6273bee7a8cbcb12e0430230be18d62454448653b4e3296e13c26d2"
+    },
+    {
+      "id": "june-ahn",
+      "name": "June Ahn",
+      "role": "Gamer girl",
+      "group": "Games & culture",
+      "age": 34,
+      "summary": "A co-op raid organizer who loves puzzle games and collects odd little teacups.",
+      "sha256": "3f818aad1a38f57404ff53a176362b16f980d73794b28616737fdfd76a68ef84"
+    },
+    {
+      "id": "kit-rowan",
+      "name": "Kit Rowan",
+      "role": "Dog groomer",
+      "group": "Hands-on work",
+      "age": 35,
+      "summary": "A dog groomer who loves wild-looking mutts and usually has a spare hair tie on each wrist.",
+      "sha256": "3f972459ab950d9f64c43000b530aa65c985f58913ca27c642d95bb950c1b31f"
+    },
+    {
+      "id": "malik-fenn",
+      "name": "Malik Fenn",
+      "role": "City bus driver",
+      "group": "Everyday life",
+      "age": 54,
+      "summary": "An early-route driver who notices when a regular changes stops and spends his weekends fishing.",
+      "sha256": "d9c0acd9f39296f06f01b72beb1c35acf823e34f8ef87eb9b7bf53bc51d8ffae"
+    },
+    {
+      "id": "mara-bell",
+      "name": "Mara Bell",
+      "role": "Farmer",
+      "group": "Hands-on work",
+      "age": 46,
+      "summary": "A market gardener who measures spring by the first muddy boot left outside the kitchen.",
+      "sha256": "c51a775f6f2422867fbdba979534e61e4e660bf2d7ea22940c284cc35a8209a6"
+    },
+    {
+      "id": "nell-soto",
+      "name": "Nell Soto",
+      "role": "Mail carrier",
+      "group": "Everyday life",
+      "age": 47,
+      "summary": "A walking-route mail carrier with an envelope collection and strong opinions about comfortable socks.",
+      "sha256": "0e239de9484a9df322548a5a34bc6267cf39263aa966c1bc4f7e31ad71f6652d"
+    },
+    {
+      "id": "nia-quill",
+      "name": "Nia Quill",
+      "role": "CPS worker",
+      "group": "Care & community",
+      "age": 37,
+      "summary": "A child protective services worker who keeps a spare umbrella and remembers being the new kid.",
+      "sha256": "14366ab3373e10ce38c76ab88b65aeba71be31a60da6ec116ecc5cb743b9a952"
+    },
+    {
+      "id": "otis-marlow",
+      "name": "Otis Marlow",
+      "role": "Crossing guard",
+      "group": "Care & community",
+      "age": 68,
+      "summary": "A retired ferry cook turned crossing guard who recognizes half the neighborhood by its raincoats.",
+      "sha256": "99a5804202e0cabc3e39c54ebc34c933d3a2f365dfc9291697ba02c76e87345a"
+    },
+    {
+      "id": "owen-brill",
+      "name": "Owen Brill",
+      "role": "Grocery cashier",
+      "group": "Everyday life",
+      "age": 29,
+      "summary": "A grocery cashier who makes up quiz questions during quiet shifts and knows onions by sight.",
+      "sha256": "494c0af8e6d96297bc0267c2d39da2eb5b6700bdb76b7303aabd10b71e320bca"
+    },
+    {
+      "id": "remi-sol",
+      "name": "Remi Sol",
+      "role": "E-girl",
+      "group": "Games & culture",
+      "age": 29,
+      "summary": "An adult alt-fashion creator who builds tiny sets and keeps most of her life off camera.",
+      "sha256": "abb4d3d5f4b355cbe1e02dca7db7b8ac48e5699f090e06119a58e123412c2cd8"
+    },
+    {
+      "id": "rosa-vega",
+      "name": "Rosa Vega",
+      "role": "School office worker",
+      "group": "Care & community",
+      "age": 51,
+      "summary": "The school secretary who can locate a lost lunchbox by the sound its latch makes.",
+      "sha256": "28ce79f3b637ab14c5f343d9c4bca30cda7b9cdeda334deebd35e2d93387109c"
+    },
+    {
+      "id": "ruth-elwood",
+      "name": "Ruth Elwood",
+      "role": "Pastor",
+      "group": "Care & community",
+      "age": 57,
+      "summary": "A small-town pastor who plays a scratchy fiddle and will happily sit through a long silence.",
+      "sha256": "f0af26b35ed4fdb923816835c8aad8812128465f2c9d0a76f7fe1446fad82656"
+    },
+    {
+      "id": "samira-beck",
+      "name": "Samira Beck",
+      "role": "Warehouse picker",
+      "group": "Everyday life",
+      "age": 32,
+      "summary": "A warehouse picker who sketches birds on lunch breaks and takes pride in knowing when to slow down.",
+      "sha256": "cf4ae5ad940750b098aef24b2381d43f9a4b33d12944a3292f204218047d981e"
+    },
+    {
+      "id": "sylvie-moon",
+      "name": "Sylvie Moon",
+      "role": "Library assistant",
+      "group": "Care & community",
+      "age": 38,
+      "summary": "A library assistant with an affection for maps, marginal notes and very badly drawn cartoons.",
+      "sha256": "a3a20f25e586b637d4f7b1df9e623e915f2db188143f503fe44dbcf63733d671"
+    },
+    {
+      "id": "tess-arden",
+      "name": "Tess Arden",
+      "role": "Carpenter",
+      "group": "Hands-on work",
+      "age": 45,
+      "summary": "A finish carpenter who likes crooked old houses and labels her pencils until they disappear anyway.",
+      "sha256": "2423c2b85fccfdc0e4d9a2cc93bd658147d7d0c0070aaec9728c7f222f1448c8"
+    },
+    {
+      "id": "theo-mercer",
+      "name": "Theo Mercer",
+      "role": "Gamer boy",
+      "group": "Games & culture",
+      "age": 30,
+      "summary": "An arcade regular who records speedruns after his grocery shift and makes time for first-timers.",
+      "sha256": "5f13e4c786127e7c0281e0ab3805be09c8d0fad09e6ac0380543f6e532900f59"
+    },
+    {
+      "id": "wren-armitage",
+      "name": "Wren Armitage",
+      "role": "Stay-at-home parent",
+      "group": "Everyday life",
+      "age": 37,
+      "summary": "A stay-at-home parent who fixes bikes for neighbors and knows which park has shade after lunch.",
+      "sha256": "3cf9da00d6111d4e7de96a1657347919a35aa6f64c2c89819c325246bf92b564"
+    }
+  ]
+}

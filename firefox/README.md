@@ -1,17 +1,21 @@
 # My Voice Reply Studio
 
-My Voice drafts Reddit replies in Chrome, Brave and Firefox and shows the words as they arrive. Open the toolbar button for Reply Studio, or use **Make post** on a Reddit thread. GPU settings are at the top right. [Browser downloads and Ubuntu package](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.1.0) · [Live public queue](https://beastai.net/myvoice/)
+My Voice drafts Reddit replies in Chrome, Brave and Firefox and shows the words as they arrive. Open the toolbar button for Reply Studio, or use **Make post** on a Reddit thread. GPU settings are at the top right. [Browser downloads and Ubuntu package](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.2.0) · [Live public queue](https://beastai.net/myvoice/)
 
 ## Install the extension
 
-- **Chrome and Brave**. Extract `myvoice-chrome-brave-2.1.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`. Both use the existing My Voice Chromium ID. To upgrade an unpacked copy, replace its files in the same folder and click **Reload** on its extension card.
-- **Firefox**. In Firefox 142 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `myvoice-firefox-2.1.0.zip`. Repeat after a full Firefox restart. Ubuntu helper installations can select **Desktop → Reddit Bot Files → manifest.json**.
+- **Chrome and Brave**. Extract `myvoice-chrome-brave-2.2.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`. Both use the existing My Voice Chromium ID. To upgrade an unpacked copy, replace its files in the same folder and click **Reload** on its extension card.
+- **Firefox**. In Firefox 142 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `myvoice-firefox-2.2.0.zip`. Repeat after a full Firefox restart. Ubuntu helper installations can select **Desktop → Reddit Bot Files → manifest.json**.
 
 ## Edit your reference
 
 Open **Your reference → Edit my notes**. After editing, click **Save and index my reference** and wait for the indexed passage count. Edits made here update the browser’s copy. **Export text backup** saves a new file. If you edit an external file, use **Import text file** to load it again.
 
 Each browser profile starts with an empty reference. Switching Reddit accounts within one profile keeps the same sheet. To move notes between browsers, export and import them. Questions and answers have their own export and import buttons.
+
+## Choose a fictional profile
+
+You can also draft with a fictional sheet. Open **Profile library → Browse GitHub**, find a name or role and click **Download**. Turn on **Use profile** to select it. Switching to another profile retains both sets of choices. **Customize** opens six groups of switches, including 12 childhood and 12 adult memories. **Export sheet** saves your enabled choices as readable Markdown. Turn off the active profile to use your own notes and answers again. [Browse all 30 reference sheets](../profiles/README.md)
 
 ## Use the shared GPU
 
@@ -24,7 +28,7 @@ When you select the public queue, the service processes the post, writing instru
 
 ## Use an Ubuntu GPU or personal rental
 
-Download the Ubuntu `.deb` and install it with `sudo apt install ./myvoice-firefox_2.1.0_all.deb`. Open **Set up My Voice** in Applications and select your browser. Chrome and Brave use **Desktop → My Voice for Chrome and Brave**. The helper supports the standard Linux desktop browser packages. Open GPU settings and choose a mode.
+Download the Ubuntu `.deb` and install it with `sudo apt install ./myvoice-firefox_2.2.0_all.deb`. Open **Set up My Voice** in Applications and select your browser. Chrome and Brave use **Desktop → My Voice for Chrome and Brave**. The helper supports the standard Linux desktop browser packages. Open GPU settings and choose a mode.
 
 - **Local GPU** opens the installer for Ollama and both models. Setup and its progress run under your Ubuntu account. Model downloads require several GB of disk space.
 - **Cloud GPU → My Vast rental** accepts the SSH command from the rental’s **Connect** screen. The desktop must already have SSH access. My Voice checks the machine, installs the missing files, downloads the two models and keeps them warm while the rental runs. You can pair another Ubuntu desktop under **Pair a private desktop**.

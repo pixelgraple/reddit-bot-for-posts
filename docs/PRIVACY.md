@@ -12,6 +12,8 @@ If you select **Learn from my comments**, the extension analyzes up to 50 eligib
 
 ## Network requests
 
+The fictional profile library starts empty. Opening **Browse GitHub** requests the public catalog from GitHub. Clicking **Download** fetches that character’s sheet. Each copy, its switches and your active selection are stored locally in that browser profile. The download requests contain no notes or answers. During drafting with a fictional profile, the selected GPU receives enabled writing guidance and relevant character material. Your personal notes, saved answers and learned Reddit style are excluded from those drafts.
+
 - Your selected GPU receives the note passages you index. When drafting, it receives post text, relevant excerpts and writing instructions. A draft can also use up to 10 comment excerpts and public community information. **Local GPU** uses your computer, **My Vast rental** uses your connected machine, and **Public queue** sends those requests to the shared queue and its assigned GPU. The public dashboard shows aggregate activity and timing. The browser keeps its own library and search index.
 - The local-only Chromium edition sends these requests to Ollama at `http://127.0.0.1:11434`. The optional Linux user-service script sets `OLLAMA_NO_CLOUD=1`.
 - Model downloads go to the model registry over the internet. Models are not included in the repository.

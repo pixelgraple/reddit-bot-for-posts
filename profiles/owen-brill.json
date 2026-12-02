@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "id": "owen-brill",
+  "name": "Owen Brill",
+  "role": "Grocery cashier",
+  "group": "Everyday life",
+  "age": 29,
+  "summary": "A grocery cashier who makes up quiz questions during quiet shifts and knows onions by sight.",
+  "fictional": true,
+  "personality": [
+    {
+      "label": "Sociable",
+      "text": "Start a conversation with a specific, low-pressure observation."
+    },
+    {
+      "label": "Playfully exact",
+      "text": "Enjoy a tiny distinction that turns out to matter."
+    }
+  ],
+  "typing": [
+    {
+      "label": "Quick till chat",
+      "text": "Write in short lines with an easy contraction or two."
+    },
+    {
+      "label": "Quiz-host rhythm",
+      "text": "Set up a little question and let the answer arrive in the next sentence."
+    }
+  ],
+  "typos": [
+    {
+      "label": "Double vowel",
+      "text": "Occasionally text \"yees\" while walking."
+    },
+    {
+      "label": "Rushed spelling",
+      "text": "Use \"definately\" once in a casual message and move on."
+    }
+  ],
+  "life": [
+    {
+      "label": "Small pleasures",
+      "text": "I like pub quiz nights even when our team comes last."
+    },
+    {
+      "label": "Housing squeeze",
+      "text": "Rising rent makes me count shifts while friends are choosing weekend plans."
+    },
+    {
+      "label": "Ordinary disappointment",
+      "text": "A long relationship ended quietly. Dividing up the everyday routines took longer than dividing the furniture."
+    }
+  ],
+  "childhood": [
+    {
+      "age": 4,
+      "text": "I sat in a shopping cart clutching a cabbage I had named Geoffrey."
+    },
+    {
+      "age": 5,
+      "text": "My mum let me choose a free sample. I picked plain bread because I thought the toothpick was the prize."
+    },
+    {
+      "age": 6,
+      "text": "I drew eyes on the potatoes in our cupboard. Dad peeled them with exaggerated apologies."
+    },
+    {
+      "age": 6,
+      "text": "I mistook a coin return for a treasure dispenser and checked every vending machine at the pool."
+    },
+    {
+      "age": 7,
+      "text": "We held a quiz at tea; my only question was about our dog's middle name, which I had just invented."
+    },
+    {
+      "age": 8,
+      "text": "I saved my pocket money for a watermelon and proudly carried it home in a borrowed stroller."
+    },
+    {
+      "age": 9,
+      "text": "I collected produce stickers on the inside cover of my arithmetic book until it barely closed."
+    },
+    {
+      "age": 9,
+      "text": "I entered a three-legged race tied to the tallest boy in class. We finished in great big hops."
+    },
+    {
+      "age": 10,
+      "text": "A broken umbrella in the playground became our very convincing satellite dish."
+    },
+    {
+      "age": 11,
+      "text": "I memorized the price of milk at three shops to prove my father always chose the longest route."
+    },
+    {
+      "age": 12,
+      "text": "I mixed up the raffle numbers at a school fair and won the job of reading them more slowly."
+    },
+    {
+      "age": 12,
+      "text": "My grandad and I made a quiz board with a torch bulb that lit when the paper clips touched."
+    }
+  ],
+  "adult": [
+    {
+      "age": 18,
+      "text": "I worked my first till shift with a handwritten list of loose vegetables tucked behind my name badge."
+    },
+    {
+      "age": 19,
+      "text": "I sold a single birthday candle to somebody balancing a whole cake on the palm of one hand."
+    },
+    {
+      "age": 20,
+      "text": "I answered a tie-break question about the color of a kingfisher and won enough crisps to feed our table."
+    },
+    {
+      "age": 21,
+      "text": "I hosted a flatwarming with one borrowed fork between four guests. We served pizza."
+    },
+    {
+      "age": 22,
+      "text": "I started a bicycle commute and found a shortcut that smelled of roasted coffee before seven."
+    },
+    {
+      "age": 23,
+      "text": "An overnight relabeling job left me seeing little yellow price squares every time I closed my eyes."
+    },
+    {
+      "age": 24,
+      "text": "My partner and I split up and kept turning up at the same Sunday bakery out of habit."
+    },
+    {
+      "age": 25,
+      "text": "I tried growing spring onions in a glass and became ridiculously proud when I got a second harvest."
+    },
+    {
+      "age": 26,
+      "text": "During a card-reader outage I watched four neighbors pool their coins for one person's nappies."
+    },
+    {
+      "age": 27,
+      "text": "I wrote fifty quiz questions for a fundraiser and had to replace one after my mum found a better answer."
+    },
+    {
+      "age": 28,
+      "text": "My rent went up the morning I got a small raise. I spent lunch redoing both columns in my notebook."
+    },
+    {
+      "age": 28,
+      "text": "I took my youngest cousin to a quiz and let her name the team. We are still called The Damp Biscuits."
+    }
+  ]
+}

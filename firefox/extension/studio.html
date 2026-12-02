@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>My Voice · Reply Studio</title>
   <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="profile-library.css">
 </head>
 <body>
 <div class="app-shell">
@@ -19,6 +20,7 @@
       <button data-panel="batch"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Prepare a batch</span></button>
       <button data-panel="history"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg><span>Review drafts</span><span class="review-count" hidden>0</span></button>
       <button data-panel="reference"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5c2.8-1 5-.7 7 1v13c-2-1.7-4.2-2-7-1V5.5Zm14 0c-2.8-1-5-.7-7 1v13c2-1.7 4.2-2 7-1V5.5Z"/></svg><span>Your reference</span></button>
+      <button type="button" data-panel="personas"><span class="library-nav-mark" aria-hidden="true"></span><span>Profile library</span></button>
       <button type="button" id="gpu-manage" aria-haspopup="dialog" aria-controls="gpu-dialog" hidden><span class="gpu-plus" aria-hidden="true">+</span><span>Manage GPUs</span></button>
     </nav>
     <div class="sidebar-note">
@@ -29,7 +31,7 @@
   <div class="workspace">
     <header class="topbar">
       <div class="topbar-location"><span class="breadcrumb">MY VOICE</span><span class="breadcrumb-divider">/</span><span id="page-name">Test a reply</span></div>
-      <div class="topbar-right"><button type="button" class="status gpu-trigger" id="service-status" aria-haspopup="dialog" title="GPU settings">GPU settings ▾</button></div>
+      <div class="topbar-right"><button type="button" class="profile-badge" id="active-profile-link" data-go="personas" title="Active fictional profile" hidden></button><button type="button" class="status gpu-trigger" id="service-status" aria-haspopup="dialog" title="GPU settings">GPU settings ▾</button></div>
     </header>
     <main>
       <div class="notice-wrap" id="notice-wrap" role="status" hidden><p id="notice"></p><button id="notice-dismiss" type="button" aria-label="Dismiss message">×</button></div>
@@ -65,7 +67,7 @@
               <details><summary>Advanced settings</summary><label>Writing model<input id="model" spellcheck="false"></label></details>
               <button id="save-settings">Save writing settings</button>
             </article>
-            <article class="card soft reference-teaser"><span class="mini-icon" aria-hidden="true">✳</span><div><p class="eyebrow">YOUR REFERENCE</p><strong id="reference-short">Optional reference</strong><p class="small">Try a draft right away. A few answers help replies sound more like you.</p><button class="text-button" data-go="reference">Open your reference <span aria-hidden="true">↗</span></button></div></article>
+            <article class="card soft reference-teaser"><span class="mini-icon" aria-hidden="true">✳</span><div><p class="eyebrow">DRAFT REFERENCE</p><strong id="reference-short">Optional reference</strong><p class="small" id="reference-teaser-description">Try a draft right away. A few answers help replies sound more like you.</p><button class="text-button" id="reference-teaser-action" data-go="reference">Open your reference ↗</button></div></article>
           </aside>
         </div>
       </section>
@@ -104,6 +106,17 @@
           </div>
           <aside class="stack"><article class="card soft"><p class="eyebrow">A HELPFUL PLACE TO START</p><h3>What belongs here?</h3><p>Include your views, experiences, favorite expressions, example replies, and anything you never want the AI to claim.</p><p>Headings like <code># Family</code> or <code># Writing style</code> make your notes easier to search.</p></article><article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>How it works</strong><p>Your questions and notes help with personal replies. Learned Reddit writing habits can guide both personal and technical drafts.</p></div></article></aside>
         </div>
+      </section>
+      <section class="panel" id="panel-personas" aria-labelledby="library-title">
+        <div id="library-home">
+          <div class="page-heading library-heading"><div><h1 id="library-title">Profile library<span class="heading-period">.</span></h1><p>Choose one fictional voice for drafts. Make it yours by choosing the traits and memories it uses.</p></div></div>
+          <div id="library-current" class="library-current"></div>
+          <div class="library-navigation" aria-label="Profile collections"><button type="button" id="library-local" aria-pressed="true">Downloaded</button><button type="button" id="library-github" aria-pressed="false">Browse GitHub</button></div>
+          <div id="library-filters" class="library-filters" hidden><input type="search" id="library-search" aria-label="Search profiles by name or role" placeholder="Search names or roles"><select id="library-group" aria-label="Filter by category"><option value="">All categories</option></select></div>
+          <div id="library-list" class="library-list"></div>
+        </div>
+        <div id="library-detail" hidden></div>
+        <p id="library-feedback" class="library-feedback" role="status" aria-live="polite"></p>
       </section>
       <section class="panel" id="panel-batch">
         <div class="page-heading"><div><p class="eyebrow">ONE CONVERSATION AT A TIME</p><h1>Prepare a batch<span class="heading-period">.</span></h1><p>Find posts, create replies, and review them when you’re ready.</p></div><span class="local-pill"><span aria-hidden="true">✳</span> Drafts first</span></div>
@@ -213,7 +226,7 @@
       <p id="pool-timings" class="hint">Checking recent draft times…</p>
       <p class="hint">Public drafting sends the post and relevant context to the shared service. Indexing sends the reference passages you import.</p>
     </div>
-    <p id="gpu-helper-note" class="hint" hidden>You can use the public queue or an existing local Ollama installation. The <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.1.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a> can install the models or connect a personal rental.</p>
+    <p id="gpu-helper-note" class="hint" hidden>You can use the public queue or an existing local Ollama installation. The <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.2.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a> can install the models or connect a personal rental.</p>
     <form id="gpu-local-setup" class="gpu-box" hidden>
       <h3>Install on this computer</h3>
       <p>My Voice downloads Ollama, the writing model and the reference model into your Ubuntu account. Allow several GB of disk space. This uses the same physical GPU as your local image generators.</p>

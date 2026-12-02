@@ -486,7 +486,7 @@
     return {update,close};
   }
 
-  function requestInlineDraft(post,previous,onProgress) {
+  function requestInlineDraft(post,previous,onProgress,identity) {
     return new Promise((resolve,reject)=>{
       const port=runtime.connect({name:'voice:inline-draft'});
       let finished=false;
@@ -519,7 +519,7 @@
       });
       try {
         port.postMessage({type:'draft',postId:post.id,title:post.title,body:post.body,media:post.media,flair:post.flair,
-          previous,comments:commentExcerpts(post.id)});
+          previous,identity,comments:commentExcerpts(post.id)});
       } catch(error) {finish(error.message);}
     });
   }
@@ -602,11 +602,12 @@
           throw new Error('Clear your edited comment before making a new draft.');
         }
         progress.update({stage:'reading-comments'});
-        const {reply,commentsUsed}=await requestInlineDraft(details,state.draft,progress.update);
+        const {reply,commentsUsed,identity}=await requestInlineDraft(details,state.draft,progress.update,state.identity);
         progress.close();
         if(stopped||!runtimeAvailable())return;
         await fill(reply,post.id,{previous:state.draft,inline:true});
         state.draft=reply;
+        state.identity=identity;
         state.commentsUsed=commentsUsed;
       } catch(error) {
         state.error=/extension context invalidated/i.test(error.message)

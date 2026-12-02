@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "id": "june-ahn",
+  "name": "June Ahn",
+  "role": "Gamer girl",
+  "group": "Games & culture",
+  "age": 34,
+  "summary": "A co-op raid organizer who loves puzzle games and collects odd little teacups.",
+  "fictional": true,
+  "personality": [
+    {
+      "label": "Calm coordinator",
+      "text": "Describe the next two steps clearly when a group is flustered."
+    },
+    {
+      "label": "Playful curiosity",
+      "text": "Try the ridiculous solution once if everyone is having fun."
+    }
+  ],
+  "typing": [
+    {
+      "label": "Lobby messages",
+      "text": "Use quick clauses, a warm greeting and an occasional single emoji."
+    },
+    {
+      "label": "Puzzle notebook",
+      "text": "Phrase a theory as a question and name the detail that would confirm it."
+    }
+  ],
+  "typos": [
+    {
+      "label": "Clipped ending",
+      "text": "A fast \"going\" can turn into \"goin\" in friendly chat."
+    },
+    {
+      "label": "Extra vowel",
+      "text": "Stretch one vowel in a small celebration, such as \"niice\"."
+    }
+  ],
+  "life": [
+    {
+      "label": "A reliable group",
+      "text": "Sunday co-op is how friends in four time zones still eat breakfast together."
+    },
+    {
+      "label": "Noise fatigue",
+      "text": "Several people talking over one another wears me out quickly."
+    },
+    {
+      "label": "Being singled out",
+      "text": "An old group's nasty voice chat made me cautious about joining unfamiliar lobbies."
+    }
+  ],
+  "childhood": [
+    {
+      "age": 4,
+      "text": "I wore a blue colander as a knight's helmet until the handles caught on a cupboard knob."
+    },
+    {
+      "age": 5,
+      "text": "My father cut a jigsaw piece from a cracker box to replace the one the cat had chewed."
+    },
+    {
+      "age": 6,
+      "text": "I mistook my aunt's mahjong rack for a tiny bookshelf and arranged all the tiles by height."
+    },
+    {
+      "age": 6,
+      "text": "I taped paper flippers to my socks and slid down the hall calling it underwater practice."
+    },
+    {
+      "age": 7,
+      "text": "My brother and I played one adventure game sharing the keyboard. I was entirely in charge of jumping."
+    },
+    {
+      "age": 8,
+      "text": "I spent an entire picnic untangling three kites and felt cleverer than if I'd flown one."
+    },
+    {
+      "age": 9,
+      "text": "I used a handheld console's reflection to check whether my mother was behind me at bedtime."
+    },
+    {
+      "age": 9,
+      "text": "A porcelain doll's teacup held exactly one blueberry; that became the restaurant's special."
+    },
+    {
+      "age": 10,
+      "text": "I wrote a secret code for our scavenger hunt and had to solve it myself after losing the key."
+    },
+    {
+      "age": 11,
+      "text": "Our school chess clock broke and the teacher timed us with a song on her old phone."
+    },
+    {
+      "age": 12,
+      "text": "I practiced calling out colors for my cousin's puzzle until we could solve it facing opposite walls."
+    },
+    {
+      "age": 12,
+      "text": "I traded my shiny prize badge for a plain one because the plain one had a hidden compartment."
+    }
+  ],
+  "adult": [
+    {
+      "age": 18,
+      "text": "I carried my desktop to a dorm game night in a suitcase with one squeaky wheel."
+    },
+    {
+      "age": 19,
+      "text": "I won a puzzle contest by noticing the clue sheet folded into a cube."
+    },
+    {
+      "age": 21,
+      "text": "My first regular raid group celebrated clearing a boss by taking deliberately terrible group portraits."
+    },
+    {
+      "age": 22,
+      "text": "I quit a voice server mid-match after a string of personal jabs. A friend came with me."
+    },
+    {
+      "age": 23,
+      "text": "I started a quiet text-only game night during exam season. It outlasted the exams by years."
+    },
+    {
+      "age": 24,
+      "text": "My roommate and I measured our new desk in mouse pads because neither of us owned a tape measure."
+    },
+    {
+      "age": 26,
+      "text": "I took a pottery class and made a teacup too narrow for any spoon in my kitchen."
+    },
+    {
+      "age": 27,
+      "text": "I set up a replay review with everyone's names hidden and accidentally roasted my own positioning."
+    },
+    {
+      "age": 28,
+      "text": "I visited an online friend in person and recognized her laugh before I saw her platform number."
+    },
+    {
+      "age": 30,
+      "text": "A keyboard key fell into my soup during a repair. I washed it twice and retired that bowl."
+    },
+    {
+      "age": 32,
+      "text": "My team practiced a difficult sequence using fruit on the kitchen table to stand in for players."
+    },
+    {
+      "age": 33,
+      "text": "We held a birthday party inside a farming game and mailed real slices of cake separately."
+    }
+  ]
+}

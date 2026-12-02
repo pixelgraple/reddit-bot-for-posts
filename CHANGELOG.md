@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+
+- Browse 30 fictional profiles on GitHub from Reply Studio. A new installation starts with an empty library. Downloaded profiles stay available offline.
+- Use one profile at a time. Customize personality, typing style, typo habits, life experience, and each of 24 memories per person. Export your selected choices as Markdown.
+- Use your selection in private previews, batch drafts, and the Reddit draft button. Switching back to personal mode restores your existing notes, answers and learned style.
+
 ## 2.1.0
 
 - Run the GPU-enabled Reply Studio in Chrome, Brave and Firefox. The Chrome and Brave package keeps the existing Chromium extension ID for profile upgrades.

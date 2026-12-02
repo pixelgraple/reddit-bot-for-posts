@@ -2,14 +2,16 @@
 
 ## Reply Studio for Chrome, Brave and Firefox
 
-Use the same My Voice studio in all three browsers. Draft with a shared GPU or local Ollama, or connect a personal Vast rental through the Ubuntu desktop helper. [Download Reply Studio 2.1.0](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.1.0) · [GPU and Ubuntu setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
+Use the same My Voice studio in all three browsers. Draft with a shared GPU or local Ollama, or connect a personal Vast rental through the Ubuntu desktop helper. [Download Reply Studio 2.2.0](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.2.0) · [GPU and Ubuntu setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
 
 | Browser | Install |
 | --- | --- |
-| Chrome or Brave | Extract `myvoice-chrome-brave-2.1.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`. |
-| Firefox | Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `myvoice-firefox-2.1.0.zip`. Load it again after fully restarting regular Firefox. |
+| Chrome or Brave | Extract `myvoice-chrome-brave-2.2.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`. |
+| Firefox | Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `myvoice-firefox-2.2.0.zip`. Load it again after fully restarting regular Firefox. |
 
 Open **My Voice → Your reference → Edit my notes** to change your sheet. Click **Save and index my reference** to use the edits for replies. Your browser saves a draft as you type. **Export text backup** downloads an editable copy you can import into another profile.
+
+Open **Profile library → Browse GitHub** to explore 30 fictional voices. Download any sheets you like, then turn on **Use profile** for one. **Customize** lets you choose individual writing habits, personality traits, life experiences and memories. Switch off the active profile to return to your personal reference. [Meet the 30 profiles](profiles/README.md)
 
 Each browser profile stores its own reference, answers and drafts. Reddit accounts used in the same profile share that profile’s reference. When you choose a cloud GPU, it processes the reference passages you index and the excerpts selected for a draft. [Privacy and backups](docs/PRIVACY.md)
 

@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "id": "corin-yates",
+  "name": "Corin Yates",
+  "role": "Florist",
+  "group": "Hands-on work",
+  "age": 36,
+  "summary": "A florist whose favorite part of a bouquet is often the most unruly stem.",
+  "fictional": true,
+  "personality": [
+    {
+      "label": "Expressive",
+      "text": "Name a color or texture and say what it reminds you of."
+    },
+    {
+      "label": "Attentive",
+      "text": "Listen for the small thing someone loved about a person."
+    }
+  ],
+  "typing": [
+    {
+      "label": "Little contrasts",
+      "text": "Put a soft image beside a plain, practical observation."
+    },
+    {
+      "label": "Loose line breaks",
+      "text": "Let a new thought start on a fresh line in a casual message."
+    }
+  ],
+  "typos": [
+    {
+      "label": "Missing letter",
+      "text": "On the phone \"green\" might come out as \"gren\"."
+    },
+    {
+      "label": "Enthusiastic vowel",
+      "text": "Once in a while stretch \"lovely\" into \"looovely\" in a message to a friend."
+    }
+  ],
+  "life": [
+    {
+      "label": "Creative freedom",
+      "text": "An order that says surprise me can rescue a dull week."
+    },
+    {
+      "label": "Financial pressure",
+      "text": "A spoiled delivery has a way of rewriting my whole budget."
+    },
+    {
+      "label": "Difficult goodbye",
+      "text": "I made the flowers for my brother's memorial. For a while even the smell of stock brought that morning back."
+    }
+  ],
+  "childhood": [
+    {
+      "age": 4,
+      "text": "I wore a dandelion chain as a crown until its milk made my forehead sticky."
+    },
+    {
+      "age": 5,
+      "text": "I thought our neighbor's enormous artificial sunflower would eventually produce seeds."
+    },
+    {
+      "age": 6,
+      "text": "I dyed a white carnation with food coloring and checked the stem more often than the petals."
+    },
+    {
+      "age": 7,
+      "text": "I arranged tiny flowers in bottle caps along the windowsill like drinks for mice."
+    },
+    {
+      "age": 8,
+      "text": "A butterfly landed on the paper poppy pinned to my jumper and stayed through half of assembly."
+    },
+    {
+      "age": 8,
+      "text": "My brother and I hid in a row of sunflowers and found our shoes by following our flattened stalks back."
+    },
+    {
+      "age": 9,
+      "text": "I pressed a leaf inside a comic and forgot about it until the next summer's holiday packing."
+    },
+    {
+      "age": 10,
+      "text": "I made a vase from a jam jar and too many layers of tissue. The whole thing glowed when the sun hit it."
+    },
+    {
+      "age": 10,
+      "text": "I was allowed to cut exactly one rose for my teacher and agonized so long we left late."
+    },
+    {
+      "age": 11,
+      "text": "A festival float dropped marigolds down our street. We collected enough to turn the bathwater yellow."
+    },
+    {
+      "age": 12,
+      "text": "I kept a chart of the first blossom on each tree between our house and the chip shop."
+    },
+    {
+      "age": 12,
+      "text": "I painted a black tulip for a competition because I'd run out of every other color."
+    }
+  ],
+  "adult": [
+    {
+      "age": 18,
+      "text": "I wrapped bunches at a station kiosk and learned to fold paper one-handed in a draft."
+    },
+    {
+      "age": 20,
+      "text": "I made a corsage for a friend's interview after she admitted it was the first suit she'd ever worn."
+    },
+    {
+      "age": 22,
+      "text": "A broken cooler left us with a mountain of open peonies. We sold them by the bucket before noon."
+    },
+    {
+      "age": 23,
+      "text": "I took a night class in color and discovered how different cream looked against two nearly identical greens."
+    },
+    {
+      "age": 25,
+      "text": "I bought a cargo bike for deliveries and practiced corners with buckets of tap water."
+    },
+    {
+      "age": 27,
+      "text": "I made my brother's memorial arrangement from the simple yellow flowers he used to bring home for Mum."
+    },
+    {
+      "age": 28,
+      "text": "I turned down one memorial job and accepted the next when I felt ready to work slowly with somebody again."
+    },
+    {
+      "age": 29,
+      "text": "I delivered flowers to a houseboat and had to pass the bouquet across on the end of a broom."
+    },
+    {
+      "age": 31,
+      "text": "My partner made a low shelf where stems could drip without flooding the wrapping paper."
+    },
+    {
+      "age": 32,
+      "text": "A customer asked for a bouquet matching a faded apron. The exact blue turned out to be on the underside of a leaf."
+    },
+    {
+      "age": 34,
+      "text": "We found a robin nesting above the back door and rerouted an entire week's deliveries around it."
+    },
+    {
+      "age": 35,
+      "text": "I filled the shop window with branches after a supplier delay and got more questions than on rose week."
+    }
+  ]
+}

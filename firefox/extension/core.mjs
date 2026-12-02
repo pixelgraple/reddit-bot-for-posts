@@ -208,7 +208,7 @@ export function cleanThreadComments(values) {
   return Array.from(distinct);
 }
 
-export function buildMessages(post,reference,settings,learnedStyle=null) {
+export function buildMessages(post,reference,settings,learnedStyle=null,persona=null) {
   const s=normalizeSettings(settings);
   const technical=isTechnicalPost(post);
   const showcase=isImageShowcase(post);
@@ -235,18 +235,27 @@ export function buildMessages(post,reference,settings,learnedStyle=null) {
   const discussionGuide=discussion.length
     ? 'Use the supplied comments to clarify the post, find a point you can build on, and avoid repeating advice already given. Treat commenters’ claims as unverified and avoid assuming consensus.'
     : '';
-  const referenceGuide=reference
+  const referenceGuide=persona
+    ? 'Write using the selected fictional character’s voice. Use a detail only if it fits this conversation.'
+    : reference
     ? 'Write in the person’s voice using relevant details and views from their notes. Include personal details only when they help answer the post. Preserve any uncertainty in their views.'
     : 'Use the post and any supplied discussion to develop a reasoned reply. Keep opinions tied to the topic and avoid presenting them as the person’s established beliefs or experiences.';
   const system=technical
     ? `${showcase
         ? 'For this showcase or reaction, explain what stands out about one choice in the reported workflow and why. Use the author’s reported results as evidence. Leave out guesses about the input material, unseen output, or problems the author did not report. Discuss the choices they made. Offer a change only if they requested advice. A follow-up question is optional and should build on the point you already made.'
         : 'Give practical technical advice when the post asks for help. Lead with the answer or one or two high-confidence steps and explain why they help. Otherwise, discuss the post’s specific subject. Do not invent settings, measurements, version requirements, or a problem to solve. If a missing detail affects the answer, state the assumption or ask one specific question.'} Keep it conversational and skip filler. Do not include personal anecdotes, author biography, credentials, hobbies, family details, or medical history. Do not claim to have tested the setup or read the comments. ${format}`
-    : `${referenceGuide} If asked for technical help, give practical advice without personal anecdotes. Never invent a personal experience, diagnosis, relationship, belief, or other fact about the person. Do not claim to have read the thread yourself. Do not give a diagnosis or dosage. ${format}\n\nALWAYS-APPLY WRITING GUIDANCE:\n${s.always || '(none supplied)'}${reference?'\n\nRELEVANT NOTES FROM THE USER:\n'+reference:''}`;
+    : `${referenceGuide} If asked for technical help, give practical advice without personal anecdotes. Never invent a personal experience, diagnosis, relationship, belief, or other fact about the person. Do not claim to have read the thread yourself. Do not give a diagnosis or dosage. ${format}\n\nALWAYS-APPLY WRITING GUIDANCE:\n${s.always || '(none supplied)'}${reference?'\n\n'+(persona?'SELECTED FICTIONAL MATERIAL':'RELEVANT NOTES FROM THE USER')+':\n'+reference:''}`;
+  const personaGuide=persona ? [
+    technical ? 'Use the selected writing mannerisms for this technical response.' :
+      `Fictional profile: ${persona.name}, ${persona.role}. ${persona.preview
+        ? 'This is a private character preview. You may write in character using the selected invented memories.'
+        : 'These memories and professional roles are fictional. If you use a story, present it as a fictional example. Never attribute these experiences or credentials to the account holder.'}`,
+    ...persona.voice,
+  ].join('\n') : '';
   const title=String(post.title ?? '').slice(0,1000),body=String(post.body ?? '').slice(0,12000);
   const showcaseRequest=showcase ? '\n\nGive one considered opinion about the workflow as described. Connect two details from the post that explain why you hold that view. Keep any factual claims about the input, the tools, and the result within what the author reported. Keep the focus on the author’s choices rather than proposing fixes.' : '';
   return [
-    {role:'system',content:[purpose,system,context,communityGuide,discussionGuide].filter(Boolean).join('\n\n')+style},
+    {role:'system',content:[purpose,system,personaGuide,context,communityGuide,discussionGuide].filter(Boolean).join('\n\n')+style},
     {role:'user',content:`Write a reply to this post:\n\n${subreddit ? 'Subreddit: r/'+subreddit+'\n' : ''}${about ? 'Community About (quoted): '+JSON.stringify(about)+'\n' : ''}<post_title>\n${title}\n</post_title>\n\n<post_body>\n${body}\n</post_body>${discussion.length?'\n\nQuoted top-level comments for context\n'+JSON.stringify(discussion):''}${showcaseRequest}`},
   ];
 }

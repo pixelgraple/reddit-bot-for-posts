@@ -1,3 +1,4 @@
+import {LIBRARY_KEY,emptyLibrary} from './personas.mjs';
 const requestResult=request=>new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
 
 const reviewDraftStates = new Set(['draft', 'approved', 'failed', 'locked', 'rejected']);
@@ -27,20 +28,20 @@ export async function openStore() {
     const tx=db.transaction(store,'readwrite');const done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error);});
     const object=tx.objectStore(store);key===undefined?object.put(value):object.put(value,key);await done;
   };
-  // Keep question edits and embedding-cache updates atomic across studio tabs.
-  const updateQuestions=update=>new Promise((resolve,reject)=>{
+  // Read and change a single settings record in one transaction across studio tabs.
+  const updateSetting=(key,initial,update)=>new Promise((resolve,reject)=>{
     const tx=db.transaction('settings','readwrite'),object=tx.objectStore('settings');
     let result, failure;
-    const request=object.get('questionAnswers');
+    const request=object.get(key);
     request.onsuccess=()=>{
       try {
-        const questions=Array.isArray(request.result)?request.result:[];
-        result=update(questions);
-        if(result!==false)object.put(questions,'questionAnswers');
+        const value=initial(request.result);
+        result=update(value);
+        if(result!==false)object.put(value,key);
       } catch(error) { failure=error;tx.abort(); }
     };
     tx.oncomplete=()=>resolve(result);
-    tx.onabort=tx.onerror=()=>reject(failure||tx.error||new Error('The questions could not be saved.'));
+    tx.onabort=tx.onerror=()=>reject(failure||tx.error||new Error('The changes could not be saved.'));
   });
 
   async function reviewTransaction(mode, action) {
@@ -63,7 +64,8 @@ export async function openStore() {
   return {
     get:(key)=>read('settings',key), set:(key,value)=>write('settings',value,key),
     questions:async()=>{const items=await read('settings','questionAnswers');return Array.isArray(items)?items:[];},
-    updateQuestions,
+    updateQuestions:update=>updateSetting('questionAnswers',items=>Array.isArray(items)?items:[],update),
+    updateLibrary:update=>updateSetting(LIBRARY_KEY,value=>value??emptyLibrary(),update),
     draft:(id)=>read('drafts',id), saveDraft:(draft)=>write('drafts',draft),
     drafts:()=>requestResult(db.transaction('drafts','readonly').objectStore('drafts').getAll()),
     saveNewDraft:async(draft)=>{

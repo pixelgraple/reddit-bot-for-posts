@@ -8,13 +8,15 @@ import {normalizeSettings,wordCount,clamp,isTechnicalPost} from './core.mjs';
 import {scanFeed,previousComments,recentAuthoredComments,verifiedRedditUsername,RedditAccountError,send,openPost,readPost} from './browser.mjs';
 import {COMMENT_STYLE_KEY,manualCommentFilter,learnCommentStyle,learnedStyleRules} from './comment-style.mjs';
 import {subredditName,readCommunityContext,commentRulesText} from './community.mjs';
+import {activeEntry,LIBRARY_KEY} from './personas.mjs';
+import {installProfileLibrary} from './profile-library.mjs';
 
 const $=id=>document.getElementById(id), store=await openStore();
 const sourceId=Number(new URL(location.href).searchParams.get('source'))||0;
 let profile=await store.get('profile'), candidates=[], activeSub='', indexing=null, stopping=false, running=false, latestPost=null, editorDirty=false, editorTimer=null, questionTotal=0;
 function notice(text,error=false){const el=$('notice'),wrap=$('notice-wrap');wrap.hidden=!text;el.textContent=text;el.classList.toggle('error',error);wrap.classList.toggle('error',error);wrap.setAttribute('role',error?'alert':'status');}
 $('notice-dismiss').addEventListener('click',()=>notice(''));
-function switchPanel(name){for(const b of document.querySelectorAll('[data-panel]')){const selected=b.dataset.panel===name;b.classList.toggle('active',selected);b.setAttribute('aria-current',selected?'page':'false');}for(const p of document.querySelectorAll('.panel'))p.classList.toggle('active',p.id==='panel-'+name);const labels={test:'Test a reply',reference:'Your reference',batch:'Prepare a batch',history:'Review drafts'};$('page-name').textContent=labels[name]||'My Voice';if(name==='history')renderHistory().catch(error=>notice(error.message,true));}
+function switchPanel(name){for(const b of document.querySelectorAll('[data-panel]')){const selected=b.dataset.panel===name;b.classList.toggle('active',selected);b.setAttribute('aria-current',selected?'page':'false');}for(const p of document.querySelectorAll('.panel'))p.classList.toggle('active',p.id==='panel-'+name);const labels={test:'Test a reply',reference:'Your reference',personas:'Profile library',batch:'Prepare a batch',history:'Review drafts'};$('page-name').textContent=labels[name]||'My Voice';if(name==='history')renderHistory().catch(error=>notice(error.message,true));}
 for(const button of document.querySelectorAll('[data-panel]'))button.addEventListener('click',()=>switchPanel(button.dataset.panel));
 for(const button of document.querySelectorAll('[data-go]'))button.addEventListener('click',()=>switchPanel(button.dataset.go));
 
@@ -85,16 +87,30 @@ $('clear-comment-style').addEventListener('click',()=>changeCommentStyle(async()
 await renderCommentStyle();
 
 installGpuControls();
+let selectedSheet=null;
+await installProfileLibrary(store,entry=>{
+  selectedSheet=entry?.sheet??null;
+  const badge=$('active-profile-link');
+  badge.hidden=!selectedSheet;
+  badge.textContent=selectedSheet ? selectedSheet.name : '';
+  showProfile();
+});
 function showProfile(){
   $('reference-name').textContent=profile?profile.name:'Choose your reference file';
-  $('reference-short').textContent=profile?profile.name:questionTotal?`${questionTotal} saved ${questionTotal===1?'answer':'answers'}`:'Optional reference';
+  $('reference-short').textContent=selectedSheet?.name || (profile?profile.name:questionTotal?`${questionTotal} saved ${questionTotal===1?'answer':'answers'}`:'Optional reference');
   $('reference-detail').textContent=profile?`${profile.chars.toLocaleString()} characters · ${profile.chunks.toLocaleString()} searchable passages. The original file remains where you saved it.`:'The original file stays where you keep it. A searchable local copy is saved in this browser.';
+  const action=$('reference-teaser-action');
+  action.dataset.go=selectedSheet?'personas':'reference';
+  action.textContent=selectedSheet?'Open profile library ↗':'Open your reference ↗';
+  $('reference-teaser-description').textContent=selectedSheet?'This draft uses the voice and choices saved for this fictional profile.':'Try a draft right away. A few answers help replies sound more like you.';
+  if(!editorDirty)$('editor-status').textContent=savedEditorStatus();
   $('refresh-reference').disabled=!profile;
 }
 function progress(done,total){$('index-label').textContent=`Indexed ${done.toLocaleString()} of ${total.toLocaleString()} passages`;$('index-progress').max=Math.max(1,total);$('index-progress').value=done;if(done<total)$('test-progress').textContent=`Indexing your notes: ${done.toLocaleString()} / ${total.toLocaleString()}`;else if($('test-progress').textContent.startsWith('Indexing your notes:'))$('test-progress').textContent='Preparing your notes and writing a reply…';}
 function editorCount(){$('reference-count').textContent=$('reference-editor').value.length.toLocaleString()+' characters';}
 $('edit-my-notes').addEventListener('click',()=>$('reference-editor').focus());
-function setEditor(text,dirty=false){$('reference-editor').value=text;editorDirty=dirty;editorCount();$('editor-status').textContent=dirty?'Unsaved changes are kept as a local draft. Save and index them to use them in replies.':'The reference shown here is the version used for replies.';}
+function savedEditorStatus(){return selectedSheet?'Your personal notes are saved here. '+selectedSheet.name+' is active for new drafts.':'Saved notes are used for replies in personal mode.';}
+function setEditor(text,dirty=false){$('reference-editor').value=text;editorDirty=dirty;editorCount();$('editor-status').textContent=dirty?'Unsaved changes are kept as a local draft. Save and index them to use them in replies.':savedEditorStatus();}
 async function keepEditorDraft(){await store.set('editorDraft',{text:$('reference-editor').value,updated:Date.now()});}
 $('reference-editor').addEventListener('input',()=>{editorDirty=true;editorCount();$('editor-status').textContent='Saving your local draft…';clearTimeout(editorTimer);editorTimer=setTimeout(async()=>{try{await keepEditorDraft();$('editor-status').textContent='Local draft saved. Save and index it to use these changes in replies.';}catch(error){$('editor-status').textContent='Could not save the local draft: '+error.message;}},1000);});
 $('reference-editor').addEventListener('blur',()=>{if(editorDirty&&editorTimer){clearTimeout(editorTimer);editorTimer=null;keepEditorDraft().catch(error=>notice('Could not save the local draft: '+error.message,true));}});
@@ -305,6 +321,7 @@ function addCommunitySources(parent,subreddit,community,learnedCount) {
 
 function showReferences(reference){
   const parent=$('used-notes');parent.replaceChildren();
+  if(reference.persona){const label=document.createElement('p');label.textContent='Fictional profile · '+reference.persona;parent.append(label);}
   addCommunitySources(parent,reference.subreddit,reference.community,reference.learnedCount);
   if(reference.mode==='technical-advice'){
     const label=document.createElement('p');
@@ -330,19 +347,21 @@ function communityFor(subreddit) {
   communityReads.set(key,{data,until:Date.now()+5*60*1000});
   return data;
 }
-async function generate(post,account='',report){
+async function generate(post,account='',report,preview=false){
   if(!String(post.title||post.body||'').trim())throw new Error('Enter a post or question first.');
-  const [community,storedStyle]=await Promise.all([communityFor(post.subreddit),store.get(COMMENT_STYLE_KEY)]);
+  const [community,library]=await Promise.all([communityFor(post.subreddit),store.get(LIBRARY_KEY)]);
+  const entry=activeEntry(library);
+  const storedStyle=entry ? null : await store.get(COMMENT_STYLE_KEY);
   const expected=String(account).trim().replace(/^\/?u\//i,'').toLowerCase();
   const learnedStyle=storedStyle && (!expected || String(storedStyle.account).toLowerCase()===expected) ? storedStyle : null;
   const groundedPost={...post,community};
-  if(!isTechnicalPost(groundedPost)){
+  if(!entry && !isTechnicalPost(groundedPost)){
     if(!editorDirty)await syncFile(false);
     await indexCurrent(report ? queue=>report({stage:'queue',...queue}) : undefined);
   }
   const writing=readSettings();
   await store.set('writingSettings',writing);
-  return generateReply(store,groundedPost,writing,progress,learnedStyle,'',report);
+  return generateReply(store,groundedPost,writing,progress,learnedStyle,'',report,entry,preview);
 }
 async function testReply(){
   const button=$('test-generate'),card=$('result-card'),output=$('test-output'),count=$('word-count');
@@ -359,7 +378,7 @@ async function testReply(){
     card.hidden=false;card.setAttribute('aria-busy','true');$('reply-phase').textContent='LIVE DRAFT';
     const report=liveDraft(output,count,$('reply-stage'));
     card.scrollIntoView({block:'start'});
-    const result=await generate(latestPost,'',report);
+    const result=await generate(latestPost,'',report,true);
     output.value=result.reply;count.textContent=result.count+' words';
     showReferences(result.reference);
     output.scrollTop=0;

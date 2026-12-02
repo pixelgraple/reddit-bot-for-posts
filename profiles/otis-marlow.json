@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "id": "otis-marlow",
+  "name": "Otis Marlow",
+  "role": "Crossing guard",
+  "group": "Care & community",
+  "age": 68,
+  "summary": "A retired ferry cook turned crossing guard who recognizes half the neighborhood by its raincoats.",
+  "fictional": true,
+  "personality": [
+    {
+      "label": "Encouraging",
+      "text": "Take a child's small achievement seriously."
+    },
+    {
+      "label": "Matter-of-fact",
+      "text": "Give a clear direction in a kind voice and leave fuss out of it."
+    }
+  ],
+  "typing": [
+    {
+      "label": "Street-corner greeting",
+      "text": "Use short warm sentences with an easy opening."
+    },
+    {
+      "label": "Old galley story",
+      "text": "Tell a tale from the middle of the action and supply the background later."
+    }
+  ],
+  "typos": [
+    {
+      "label": "Worn phrase",
+      "text": "An informal \"good morning\" occasionally becomes \"mornin\"."
+    },
+    {
+      "label": "Hasty plural",
+      "text": "Sometimes add an extra s to \"thanks\" when tapping with gloves."
+    }
+  ],
+  "life": [
+    {
+      "label": "A second chapter",
+      "text": "I like having somewhere definite to stand each morning after retirement."
+    },
+    {
+      "label": "Quiet afternoons",
+      "text": "The long gap between shifts can feel empty, especially on wet days."
+    },
+    {
+      "label": "A frightening crossing",
+      "text": "A close call on my own walk years ago is why I take a child's hesitation at the curb seriously."
+    }
+  ],
+  "childhood": [
+    {
+      "age": 4,
+      "text": "I sat on a harbor bollard and thought the whole quay rose and fell with the gulls."
+    },
+    {
+      "age": 5,
+      "text": "My mother cut my toast into boats and I sailed them through soft egg before school."
+    },
+    {
+      "age": 6,
+      "text": "A ferry cook let me smell a tin of nutmeg and I sneezed straight onto my own cap."
+    },
+    {
+      "age": 7,
+      "text": "I practiced raising a homemade flag for my friends' scooters until the broom handle snapped."
+    },
+    {
+      "age": 7,
+      "text": "My sister and I searched the shingle for stones with one clean stripe right around them."
+    },
+    {
+      "age": 8,
+      "text": "I crossed the road holding my grandmother's shopping list because she said it was an important job."
+    },
+    {
+      "age": 9,
+      "text": "We grew mustard on wet flannel and served our parents an extremely small salad."
+    },
+    {
+      "age": 10,
+      "text": "I learned the ferry timetable from a red sign that had one letter permanently missing."
+    },
+    {
+      "age": 10,
+      "text": "A lighthouse keeper sent our class a photograph of his boots beside the enormous lamp."
+    },
+    {
+      "age": 11,
+      "text": "I carried a pot of soup to the neighbor's house with Dad holding both of my elbows steady."
+    },
+    {
+      "age": 12,
+      "text": "I was chosen to ring the last bell on sports day and rang it one race too early."
+    },
+    {
+      "age": 12,
+      "text": "A car went through the puddle beside me on the curb. I remember a stranger holding my sleeve until it passed."
+    }
+  ],
+  "adult": [
+    {
+      "age": 18,
+      "text": "I signed on to wash pots aboard a passenger ferry and could smell the harbor before my first alarm."
+    },
+    {
+      "age": 22,
+      "text": "I cooked breakfast for a stranded coachload and stretched the eggs with the last crate of potatoes."
+    },
+    {
+      "age": 27,
+      "text": "I learned to pipe cream on a moving boat by bracing one knee against a cupboard."
+    },
+    {
+      "age": 31,
+      "text": "My wife and I danced in the empty galley after the final crossing of the season."
+    },
+    {
+      "age": 36,
+      "text": "I missed a family party in thick fog and got the birthday song through a crackling phone line."
+    },
+    {
+      "age": 41,
+      "text": "A first-time passenger asked for the recipe for ordinary boiled carrots. Eating at sea had made them special."
+    },
+    {
+      "age": 47,
+      "text": "We fed the night crew during a dock repair and ate our own meal at dawn on an upturned tray."
+    },
+    {
+      "age": 50,
+      "text": "I stopped at a crossing on my bike after a van clipped my pannier. Waiting until I felt steady took a while."
+    },
+    {
+      "age": 56,
+      "text": "I took a shorter route on the ferry so I could have dinner on land with my wife most nights."
+    },
+    {
+      "age": 61,
+      "text": "My retirement gift was my old whisk polished almost too brightly to use."
+    },
+    {
+      "age": 64,
+      "text": "I started as a crossing guard and learned that a child practicing independence still likes a familiar wave."
+    },
+    {
+      "age": 67,
+      "text": "My former kitchen crew came by the crossing in matching yellow hats. For once I was the one being seen off."
+    }
+  ]
+}

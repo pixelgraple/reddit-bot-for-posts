@@ -1,6 +1,7 @@
 import {chunkReference,chunkAnswer,chooseReference,normalizeSettings,buildMessages,validateReply,isTechnicalPost,isImageShowcase,isBriefShowcase,hasPersonalHistory,misreadsPostTopic,unsupportedShowcaseReply,SHOWCASE_WORDS} from './core.mjs';
 import {embed,chat} from './ollama.mjs';
 import {blocksAiComments,subredditName} from './community.mjs';
+import {personaMaterial} from './personas.mjs';
 
 const moderationReviewError='The draft assessed the post’s flair or rule compliance.';
 
@@ -91,7 +92,7 @@ export async function indexQuestions(store,entries,onQueue) {
   })));
 }
 
-export async function generateReply(store,post,rawSettings,onProgress=()=>{},learnedStyle=null,previousReply='',report) {
+export async function generateReply(store,post,rawSettings,onProgress=()=>{},learnedStyle=null,previousReply='',report,entry=null,preview=false) {
   if(!String(post.title||post.body||'').trim())throw new Error('Enter a post or question first.');
   const subreddit=subredditName(post.subreddit);
   if(blocksAiComments(post.community?.rules))throw new Error('The rules for r/'+subreddit+' prohibit AI-written or automated comments.');
@@ -100,10 +101,20 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
   const briefShowcase=isBriefShowcase(post);
   report?.({stage:'assembling'});
   const settings=normalizeSettings(rawSettings);
+  const material=entry ? personaMaterial(entry) : null;
+  if (material) {
+    learnedStyle=null;
+    settings.always='';
+    settings.typo=material.hasTypos?'light':'none';
+  }
   const onQueue=report ? queue=>report({stage:'queue',...queue}) : undefined;
   let profile=null;
   let reference={text:'',sections:[],mode:technical?'technical-advice':learnedStyle?.count?'comment-style':'post-context'};
-  if(!technical) {
+  if(entry && !technical) {
+    const query=[post.title,post.body].filter(Boolean).join('\n');
+    reference=chooseReference(material.sections,query,[],settings.contextChars);
+    reference.mode='fictional-profile';
+  } else if(!technical) {
     profile=await store.get('profile');
     const questions=await store.questions();
     const notes=profile?await indexReference(store,profile,onProgress,onQueue):[];
@@ -115,7 +126,8 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
       reference=chooseReference(chunks,query,queryVector,settings.contextChars);
     }
   }
-  const messages=buildMessages(post,reference.text,settings,learnedStyle);
+  const persona=entry ? {name:entry.sheet.name,role:entry.sheet.role,voice:material.voice,preview} : null;
+  const messages=buildMessages(post,reference.text,settings,learnedStyle,persona);
   if(previousReply) {
     if(!reviewsPostCompliance(previousReply)) messages.push({role:'assistant',content:previousReply});
     messages.push({role:'user',content:'Draft a new reply to the same post. Lead with a different angle on the subject and explain why it matters. Use a different opening and wording. Return only the new reply.'});
@@ -174,6 +186,7 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
     throw new Error(result.error+correction);
   }
   reference={...reference,subreddit,community:post.community,learnedCount:learnedStyle?.count||0};
-  const profileName=technical?'Technical advice':profile?.name||(reference.mode==='post-context'?'Post context':'Questions and answers');
+  if(entry)reference.persona=entry.sheet.name;
+  const profileName=entry ? entry.sheet.name : technical?'Technical advice':profile?.name||(reference.mode==='post-context'?'Post context':'Questions and answers');
   return {...result,reference,profile:{name:profileName,hash:profile?.hash||null},settings};
 }
