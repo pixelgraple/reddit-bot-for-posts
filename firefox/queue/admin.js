@@ -4,6 +4,9 @@ import {setupModeration} from './moderation.js';
 const el = id => document.getElementById(id);
 const number = new Intl.NumberFormat();
 const dateTime = new Intl.DateTimeFormat(undefined, {dateStyle:'medium',timeStyle:'short'});
+const refreshSeconds = 5;
+const signInButton = el('signin-form').querySelector('button');
+const sessionChanges = new BroadcastChannel('myvoice-admin-session');
 let page = 1, signedIn = false, generation = 0, controller, timer;
 function takeCode() {
   const code = location.hash.slice(1);
@@ -27,16 +30,18 @@ async function api(path, options = {}) {
 }
 const post = (path, body) => api(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
 const moderation = setupModeration(post, refresh, () => lock('Your session ended. Open My Voice Admin to sign in again.'));
-function lock(message = '') {
+function lock(message = '', keepCode = false) {
   stop();
   signedIn = false;
   el('report').hidden = true;
+  el('report').setAttribute('aria-busy','false');
   el('logout').hidden = true;
   el('access-link').hidden = true;
   el('signin').hidden = false;
   el('people').replaceChildren();
   for (const key of ['identities','tokens','drafts','page','meter-note','since','empty-people']) el(key).textContent = '';
-  el('code').value = ''; el('search').value = ''; el('range').value = 'all';
+  if (!keepCode) el('code').value = '';
+  el('search').value = ''; el('range').value = 'all';
   el('activity').open = false;
   clearHistory(); page = 1;
   moderation.clear();
@@ -101,38 +106,38 @@ async function refresh() {
       if (request !== generation) return;
       showHistory(usage);
     }
-    status('Updated ' + new Date().toLocaleTimeString() + ' · Refreshes every 20 seconds');
+    status('Updated ' + new Date().toLocaleTimeString() + ' · Refreshes every ' + refreshSeconds + ' seconds');
   } catch (err) {
     if (request !== generation) return;
-    if (err.status === 401) { lock(signedIn ? 'Your session ended. Open My Voice Admin to sign in again.' : ''); return; }
+    if (err.status === 401) { lock(signedIn ? 'Your session ended. Open My Voice Admin to sign in again.' : '', !signedIn); return; }
     if (!signedIn) el('signin').hidden = false;
     status(signedIn ? 'Refresh interrupted. Showing the last received report.' : 'Could not reach the usage service. Try again shortly.');
   } finally {
     clearTimeout(deadline);
     if (request === generation) {
       el('report').setAttribute('aria-busy','false');
-      if (!document.hidden) timer = setTimeout(refresh, 20000);
+      if (!document.hidden) timer = setTimeout(refresh, refreshSeconds * 1000);
     }
   }
 }
 async function login(code) {
   stop();
   const serial = generation;
-  const button = el('signin-form').querySelector('button');
-  button.disabled = true; status('Signing in…');
+  signInButton.disabled = true; status('Signing in…');
   try {
     await post('login', {code});
+    sessionChanges.postMessage('changed');
     if (serial !== generation) return;
     el('code').value = '';
     await refresh();
   } catch (err) {
     if (serial === generation) { lock(err.status === 403 ? err.message : 'Sign-in could not be completed. Try again.'); el('code').focus(); }
-  } finally { button.disabled = false; }
+  } finally { signInButton.disabled = false; }
 }
 el('signin-form').addEventListener('submit', event => {event.preventDefault(); login(el('code').value);});
 el('logout').addEventListener('click', async () => {
   stop(); el('logout').disabled = true;
-  try { await post('logout', {}); lock('Signed out.'); }
+  try { await post('logout', {}); lock('Signed out.'); sessionChanges.postMessage('changed'); }
   catch (err) { if (err.status === 401) lock('Signed out.'); else status('Could not sign out. Check the connection and retry.'); }
   finally { el('logout').disabled = false; }
 });
@@ -142,10 +147,13 @@ el('prev').addEventListener('click', () => {page--; refresh();});
 el('next').addEventListener('click', () => {page++; refresh();});
 el('refresh').addEventListener('click', refresh);
 el('activity').addEventListener('toggle', () => {if (el('activity').open && signedIn) refresh();});
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (signedIn) stop(); }
-  else if (signedIn) refresh();
-});
+function checkVisibleSession() {
+  if (signInButton.disabled || el('logout').disabled) return;
+  if (!document.hidden) refresh();
+  else if (signedIn) stop();
+}
+document.addEventListener('visibilitychange', checkVisibleSession);
+sessionChanges.addEventListener('message', checkVisibleSession);
 window.addEventListener('pagehide', () => {lock(); el('signin').hidden = true;});
 window.addEventListener('pageshow', event => {if (event.persisted) refresh();});
 window.addEventListener('hashchange', () => {const code = takeCode(); if (code) login(code);});

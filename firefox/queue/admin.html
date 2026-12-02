@@ -24,10 +24,11 @@
         <div class="section-head"><h2 id="people-title">Usage by person</h2>
           <label class="control">Period <select id="range"><option value="all">All recorded time</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></label>
         </div>
+        <p class="fine">To count a draft here, open <strong>GPU settings</strong> in Reply Studio and choose <strong>Use public queue</strong> under Cloud GPU. Local GPU and My Vast rental send drafts directly, even when the rental also serves the public queue.</p>
         <div class="admin-metrics" aria-label="Totals for the current filter">
           <div><span>Accounts &amp; anonymous browsers</span><strong id="identities">—</strong></div>
           <div><span>Reported tokens</span><strong id="tokens">—</strong></div>
-          <div><span>Completed drafts</span><strong id="drafts">—</strong></div>
+          <div><span>Completed shared drafts</span><strong id="drafts">—</strong></div>
         </div>
         <div class="table-tools"><label class="control search">Find a username or browser <input id="search" type="search" maxlength="80" placeholder="Username or browser ID"></label><button class="outline-btn" id="refresh" type="button">Refresh</button></div>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Usage by person, scroll horizontally on small screens">
