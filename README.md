@@ -1,5 +1,9 @@
 # Reddit Bot for Posts
 
+**Firefox users** can draft on a shared GPU, connect a personal Vast rental, or use a local Ubuntu GPU. Check the public queue for available slots, estimated waits and model load times. [Firefox downloads](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.0) · [Firefox setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
+
+## Chrome and Brave
+
 **Make post** appears beside **Share** on modern Reddit, in the feed and on the open thread. Click it to draft a comment for that post with local Ollama. The draft opens in Reddit’s editor, where you can revise it and submit it yourself. Use **Try again** for another draft while the editor still contains the generated text.
 
 ## Your My Voice reference

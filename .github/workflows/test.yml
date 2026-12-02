@@ -17,3 +17,12 @@ jobs:
           node-version: '22'
       - name: Check inline replies and reference data
         run: node --test tests/*.test.mjs
+      - name: Check Firefox drafts and GPU routing
+        run: node --test firefox/test/*.test.mjs
+      - name: Check the shared GPU scheduler and Firefox API access
+        run: |
+          python3 -m venv "${{ runner.temp }}/queue-venv"
+          "${{ runner.temp }}/queue-venv/bin/pip" install -r firefox/queue/requirements.txt
+          "${{ runner.temp }}/queue-venv/bin/python" -m unittest discover -s firefox/queue
+      - name: Build and verify Firefox downloads
+        run: python3 firefox/build-package.py --out "${{ runner.temp }}/myvoice-release"

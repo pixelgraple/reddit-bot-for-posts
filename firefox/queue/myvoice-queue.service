@@ -1,0 +1,21 @@
+[Unit]
+Description=My Voice public GPU queue
+After=network-online.target
+[Service]
+User=myvoice-queue
+Group=myvoice-queue
+WorkingDirectory=/opt/myvoice-queue
+ExecStart=/opt/myvoice-queue/venv/bin/python /opt/myvoice-queue/server.py
+Restart=on-failure
+RestartSec=3
+StateDirectory=myvoice-queue
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=320M
+TasksMax=160
+[Install]
+WantedBy=multi-user.target

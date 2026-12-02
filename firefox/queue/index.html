@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Voice · Public GPU queue</title><link rel="stylesheet" href="dashboard.css">
+</head>
+<body><main>
+  <header><b>my voice<span>.</span></b><a href="https://github.com/pixelgraple/reddit-bot-for-posts">Get the extension ↗</a></header>
+  <div class="heading"><h1>Public GPU queue</h1><p id="updated" role="status">Connecting…</p></div>
+  <section class="stats" aria-label="Current activity">
+    <article><h2>Users online</h2><strong id="users">—</strong><small>Active devices in the past 75 seconds</small></article>
+    <article><h2>Waiting</h2><strong id="waiting">—</strong><small>Requests ahead of a new arrival</small></article>
+    <article><h2>GPU slots busy</h2><strong id="slots">—</strong><small>Running jobs / online GPUs</small></article>
+    <article><h2>Estimated wait</h2><strong id="eta">—</strong><small>For the next available slot</small></article>
+  </section>
+  <section><h2>Connected GPUs</h2><div id="workers">Checking availability…</div></section>
+  <section><h2>Last completed draft</h2>
+    <dl><div><dt>Time in queue</dt><dd id="wait-time">—</dd></div><div><dt>Model load</dt><dd id="load">—</dd></div>
+    <div><dt>First words</dt><dd id="first">—</dd></div><div><dt>Generation</dt><dd id="duration">—</dd></div></dl>
+  </section>
+</main><script type="module" src="dashboard.js"></script></body></html>

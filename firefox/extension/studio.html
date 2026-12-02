@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My Voice · Reply Studio</title>
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 10.5c0-2 1.6-3.5 3.6-3.5h10.8c2 0 3.6 1.5 3.6 3.5v7.7c0 2-1.6 3.5-3.6 3.5H15l-4.6 3v-3h-.1C8.5 21.7 7 20.2 7 18.2z"/><path d="M12 13h8M12 17h5"/></svg></span>
+      <div><strong>my voice<span class="brand-dot">.</span></strong><small>REPLY STUDIO</small></div>
+    </div>
+    <div class="nav-label">YOUR WORKSPACE</div>
+    <nav class="tabs" aria-label="Studio sections">
+      <button class="active" data-panel="test"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg><span>Test a reply</span></button>
+      <button data-panel="batch"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Prepare a batch</span></button>
+      <button data-panel="history"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg><span>Review drafts</span><span class="review-count" hidden>0</span></button>
+      <button data-panel="reference"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5c2.8-1 5-.7 7 1v13c-2-1.7-4.2-2-7-1V5.5Zm14 0c-2.8-1-5-.7-7 1v13c2-1.7 4.2-2 7-1V5.5Z"/></svg><span>Your reference</span></button>
+    </nav>
+    <div class="sidebar-note">
+      <span class="privacy-icon" aria-hidden="true">✳</span>
+      <div><strong>Made for your voice</strong><p>Your drafts are saved in Firefox. Your selected GPU processes the text used for a reply.</p></div>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-location"><span class="breadcrumb">MY VOICE</span><span class="breadcrumb-divider">/</span><span id="page-name">Test a reply</span></div>
+      <div class="topbar-right"><button type="button" class="status gpu-trigger" id="service-status" aria-haspopup="dialog" title="GPU settings">GPU settings ▾</button></div>
+    </header>
+    <main>
+      <div class="notice-wrap" id="notice-wrap" role="status" hidden><p id="notice"></p><button id="notice-dismiss" type="button" aria-label="Dismiss message">×</button></div>
+      <section class="panel active" id="panel-test">
+        <div class="page-heading">
+          <div><p class="eyebrow">A SPACE TO FIND YOUR WORDS</p><h1>Make it sound like you<span class="heading-period">.</span></h1><p>Try a reply privately, then shape the details until it feels right.</p></div>
+          <span class="local-pill"><span aria-hidden="true">✳</span> Just for you</span>
+        </div>
+        <div class="grid">
+          <div class="stack">
+            <article class="card compose-card">
+              <div class="section-heading"><div><p class="eyebrow">THE STARTING POINT</p><h2>What are you replying to?</h2><p>Paste a post or ask a question. Nothing here is sent to Reddit.</p></div><span class="section-number">01</span></div>
+              <label>Post title <span class="muted optional">optional</span><input id="test-title" maxlength="1000" placeholder="Give it a little context"></label>
+              <label>Subreddit <span class="muted optional">optional</span><input id="test-subreddit" maxlength="24" spellcheck="false" placeholder="r/StableDiffusion"></label>
+              <label>Post or question<textarea id="test-body" rows="8" placeholder="Paste the post or write your question here…"></textarea></label>
+              <div class="card-footer"><button class="primary" id="test-generate">Generate a reply <span aria-hidden="true">↗</span></button><p class="muted small" id="test-progress" role="status"></p></div>
+            </article>
+            <article class="card result-card" id="result-card" hidden>
+              <div class="section-heading"><div><p class="eyebrow" id="reply-phase">READY TO REFINE</p><h2>Your reply</h2><p id="reply-stage" role="status">Make any edits you like before copying.</p></div><span id="word-count" class="count"></span></div>
+              <textarea id="test-output" rows="9" aria-label="Generated reply"></textarea>
+              <div class="actions"><button class="primary" id="copy-output">Copy reply</button><button id="regenerate">Try again</button></div>
+              <details id="reply-context"><summary>See the context used</summary><div id="used-notes" class="passages"></div></details>
+            </article>
+          </div>
+          <aside class="stack">
+            <article class="card controls">
+              <p class="eyebrow">MAKE IT YOURS</p><h2>Writing style</h2><p class="card-intro">A few small adjustments can make a big difference.</p>
+              <label>Target length <output id="words-output">100 words</output><input type="range" id="target-words" min="30" max="300" step="10" value="100"></label>
+              <label>Creativity <output id="creativity-output">0.65</output><input type="range" id="creativity" min="0.1" max="1.2" step="0.05" value="0.65"><span class="hint">Lower is steadier; higher gives more variety.</span></label>
+              <label>Spelling and punctuation<select id="typo"><option value="none">Natural, no deliberate typos</option><option value="light">Occasional casual typo</option><option value="casual">More casual, follow my notes</option></select></label>
+              <label>Reference space <output id="context-output">16,000 characters</output><input type="range" id="context-chars" min="2000" max="30000" step="1000" value="16000"><span class="hint">Larger excerpts use more GPU memory and time.</span></label>
+              <label>Always apply<textarea id="always" rows="5" maxlength="10000" placeholder="Your voice, punctuation, things never to say…"></textarea><span class="hint">Guides personal and opinion replies, even with an empty reference.</span></label>
+              <details><summary>Advanced settings</summary><label>Writing model<input id="model" spellcheck="false"></label></details>
+              <button id="save-settings">Save writing settings</button>
+            </article>
+            <article class="card soft reference-teaser"><span class="mini-icon" aria-hidden="true">✳</span><div><p class="eyebrow">YOUR REFERENCE</p><strong id="reference-short">Optional reference</strong><p class="small">Try a draft right away. A few answers help replies sound more like you.</p><button class="text-button" data-go="reference">Open your reference <span aria-hidden="true">↗</span></button></div></article>
+          </aside>
+        </div>
+      </section>
+      <section class="panel" id="panel-reference">
+        <div class="page-heading"><div><p class="eyebrow">THE THINGS THAT MAKE YOU, YOU</p><h1>Your reference<span class="heading-period">.</span></h1><p>Start with a few short answers in your own words to give the selected AI a sense of your tone and views.</p></div><span class="local-pill"><span aria-hidden="true">✳</span> Stored locally</span></div>
+        <div class="grid reference-grid">
+          <div class="reference-main">
+          <article class="card" aria-labelledby="comment-style-title">
+            <div class="section-heading"><div><h2 id="comment-style-title">Reddit comment style</h2><p>Learn writing habits from up to 50 recent comments by the account signed in here. My Voice skips comments that match its local drafts and posting records.</p></div></div>
+            <div class="actions"><button type="button" class="primary" id="learn-comment-style">Learn from my Reddit comments</button><button type="button" id="clear-comment-style" hidden>Remove learned style</button></div>
+            <p id="comment-style-status" class="hint" role="status">No learned comment style yet.</p>
+            <ul id="comment-style-traits" class="small" hidden></ul>
+          </article>
+          <article class="card questions-card" aria-labelledby="questions-title">
+            <div class="section-heading"><div><p class="eyebrow">YOUR WORDS, YOUR PERSPECTIVE</p><h2 id="questions-title">Questions &amp; answers</h2><p>Add your own questions and answer them in your own words. My Voice can use relevant answers when writing a reply.</p></div><span class="section-number">01</span></div>
+            <form id="question-form">
+              <label for="question-input">Question<input id="question-input" required maxlength="300" placeholder="What do I want people to understand about me?"></label>
+              <label for="answer-input">Your answer<textarea id="answer-input" required maxlength="12000" rows="5" placeholder="Answer in your own words, the way you would say it…"></textarea></label>
+              <p class="hint" id="question-form-status">Your work is saved locally as you type. Add the question when it is ready.</p>
+              <div class="actions"><button type="submit" class="primary" id="question-save">Add question &amp; answer</button><button type="button" id="question-cancel" hidden>Cancel editing</button></div>
+            </form>
+            <div class="question-list-heading"><h3>Saved questions</h3><span class="count" id="question-count">0 saved</span></div>
+            <div id="question-list" class="question-list" aria-live="polite"></div>
+            <div class="actions question-backup"><button type="button" id="questions-export">Export questions</button><button type="button" id="questions-import">Import questions</button><input type="file" id="questions-file" accept="application/json,.json" hidden></div>
+            <p class="hint">Import adds questions to this browser. Export a backup if you move to another computer.</p>
+          </article>
+          <article class="card reference-card">
+            <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL NOTES</p><h2>A little about you</h2><p>Write here or import a plain text or Markdown file.</p></div><span class="section-number">02</span></div>
+            <div class="drop"><div><strong id="reference-name">Start writing or choose a file</strong><p id="reference-detail">The original file stays where you keep it. A searchable local copy is saved in this browser.</p></div><div class="actions"><button id="pick-reference">Import text file</button><button id="refresh-reference" disabled>Check file for updates</button><button id="restore-reference" hidden>Restore earlier unsaved text</button></div><input id="fallback-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden></div>
+            <label for="reference-editor">Your notes <output id="reference-count">0 characters</output></label>
+            <textarea id="reference-editor" rows="18" spellcheck="true" placeholder="# About me&#10;&#10;# My experiences&#10;&#10;# My views&#10;&#10;# My writing style"></textarea>
+            <p class="hint" id="editor-status">Edits are saved as a local draft. Save and index your notes to use them in replies.</p>
+            <div class="actions"><button class="primary" id="save-reference">Save and index my reference</button><button id="export-reference">Export text backup</button></div>
+            <div class="index-status"><span id="index-label">No file indexed yet</span><progress id="index-progress" value="0" max="1"></progress></div>
+          </article>
+          </div>
+          <aside class="stack"><article class="card soft"><p class="eyebrow">A HELPFUL PLACE TO START</p><h3>What belongs here?</h3><p>Include your views, experiences, favorite expressions, example replies, and anything you never want the AI to claim.</p><p>Headings like <code># Family</code> or <code># Writing style</code> make your notes easier to search.</p></article><article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>How it works</strong><p>Your questions and notes help with personal replies. Learned Reddit writing habits can guide both personal and technical drafts.</p></div></article></aside>
+        </div>
+      </section>
+      <section class="panel" id="panel-batch">
+        <div class="page-heading"><div><p class="eyebrow">ONE CONVERSATION AT A TIME</p><h1>Prepare a batch<span class="heading-period">.</span></h1><p>Find posts, create replies, and review them when you’re ready.</p></div><span class="local-pill"><span aria-hidden="true">✳</span> Drafts first</span></div>
+        <div class="grid">
+          <div class="stack">
+            <article class="card">
+              <div class="step-heading"><span class="step">01</span><div><p class="eyebrow">CHOOSE YOUR SOURCE</p><h2>Find posts</h2><p>Open a subreddit listing or an individual post, then open My Voice from that tab.</p></div></div>
+              <div class="field-grid"><label>Reddit page<input id="source-label" readonly placeholder="Open the extension from Reddit"></label><label>Maximum posts<input id="batch-limit" type="number" min="1" max="30" value="30"></label></div>
+              <div class="actions"><button id="scan-posts">Find posts from that page</button></div><p class="small muted source-status" id="scan-status">No posts selected.</p><div id="candidate-list" class="candidate-list"></div>
+            </article>
+            <article class="card">
+              <div class="step-heading"><span class="step">02</span><div><p class="eyebrow">SET YOUR PACE</p><h2>Choose how to run</h2><p>Replies are saved as drafts unless you turn on automatic posting.</p></div></div>
+              <label>Reddit username <span class="muted optional">optional</span><input id="username" placeholder="Use my signed-in account" autocomplete="off"></label>
+              <label class="check"><input id="check-history" type="checkbox" checked> <span>Skip posts I already commented on</span></label>
+              <p class="hint">Leave the username blank to use your signed-in account. For private drafts, you can turn off the Reddit history check.</p>
+              <label class="toggle-row"><span><strong>Automatic posting</strong><small>Submit without reviewing each reply</small></span><span class="switch"><input id="auto-post" type="checkbox" aria-label="Enable automatic posting"><span class="switch-track"></span></span></label>
+              <div id="auto-settings" hidden><p class="hint">The first reply waits 15–35 minutes. After each confirmed post, a new timer starts for the next reply. Manage the schedule in Review drafts.</p><p class="warning">AI can invent personal details or give harmful advice. Review drafts carefully before enabling automatic posting. Check the subreddit’s rules; automated or AI-written comments may be prohibited.</p></div>
+              <div class="actions"><button class="primary" id="start-batch" disabled>Create drafts <span aria-hidden="true">↗</span></button><button id="stop-batch" disabled>Stop after current post</button></div><p id="batch-status" class="muted small" role="status">Choose posts to begin.</p>
+              <div id="batch-live" hidden>
+                <div class="section-heading"><div><h3 id="batch-live-title">Current draft</h3><p id="batch-live-stage" role="status"></p></div><span id="batch-live-count" class="count"></span></div>
+                <textarea id="batch-live-output" rows="7" readonly aria-label="Current batch draft"></textarea>
+              </div>
+            </article>
+          </div>
+          <aside class="stack">
+            <article class="card soft"><span class="mini-icon" aria-hidden="true">✳</span><p class="eyebrow">YOU'RE IN CONTROL</p><h3>Take your time.</h3><p>Your drafts appear in Review drafts as they are created. Edit them, open the original post, and choose the replies you want to share.</p><button class="text-button" data-go="history">Open review queue <span aria-hidden="true">↗</span></button></article>
+            <article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>Reddit context</strong><p>My Voice uses the original post and reads the community’s About text and comment rules when Reddit makes them available.</p></div></article>
+          </aside>
+        </div>
+      </section>
+      <section class="panel" id="panel-history">
+        <div class="page-heading"><div><p class="eyebrow">SAVED ON THIS COMPUTER</p><h1>Review drafts<span class="heading-period">.</span></h1><p>Read and edit each reply before deciding what to share.</p></div><button id="refresh-history">Refresh</button></div>
+        <section class="posting-schedule" aria-labelledby="posting-heading">
+          <div class="schedule-top"><h2 id="posting-heading">Posting queue</h2><button id="posting-toggle" hidden>Pause queue</button></div>
+          <strong id="posting-status" role="status">No replies scheduled</strong>
+          <p id="posting-next" hidden></p><p id="posting-clock" hidden></p><p id="posting-reason" class="warning" hidden></p>
+          <p class="hint">Approved replies post in order, with a fresh 15–35 minute wait each time. Keep Firefox running. You can close the studio.</p>
+        </section>
+        <div class="review-overview">
+          <div><p class="eyebrow">YOUR QUEUE</p><strong id="review-summary">No drafts waiting for review</strong><p>Check personal details and advice before sharing.</p></div>
+          <div class="actions"><button id="clear-review-items" disabled>Clear drafts &amp; queue</button><button id="restore-review-items" hidden>Restore last clear</button><button data-go="batch">Prepare more drafts <span aria-hidden="true">↗</span></button></div>
+        </div>
+        <div id="draft-list" class="draft-list"><p class="muted">No drafts yet.</p></div>
+        <details id="posting-history" class="posting-history" hidden>
+          <summary id="posting-history-title">Posting history</summary>
+          <div id="posting-history-list" class="draft-list"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+</div>
+<dialog id="approval-dialog" aria-labelledby="approval-title">
+  <form method="dialog" class="dialog-card">
+    <p class="eyebrow">ONE LAST LOOK</p><h2 id="approval-title">Approve this reply?</h2>
+    <p>Queue this reply to <strong id="approval-post-title"></strong>. When it reaches the front, My Voice waits 15–35 minutes, opens the post, and submits it as the account below.</p>
+    <div id="approval-preview" class="approval-preview"></div>
+    <label>Posting as<input id="approval-username" readonly placeholder="Checking Reddit…" aria-live="polite"></label>
+    <p id="approval-error" class="warning" role="alert" hidden></p>
+    <div class="actions"><button type="button" id="approval-refresh">Check account again</button><button id="approval-cancel" value="cancel">Cancel</button><button type="button" class="primary" id="approval-confirm" disabled>Approve &amp; queue</button></div>
+  </form>
+</dialog>
+<dialog id="clear-review-dialog" aria-labelledby="clear-review-title" aria-describedby="clear-review-description">
+  <form method="dialog" class="dialog-card" id="clear-review-form">
+    <h2 id="clear-review-title">Clear drafts and queued replies?</h2>
+    <p id="clear-review-description">Clearing queued replies cancels their scheduled posts. You can restore the most recent clear. Restored queued replies go back to review.</p>
+    <label class="check"><input type="checkbox" id="clear-drafts"><span id="clear-drafts-label">Drafts</span></label>
+    <label class="check"><input type="checkbox" id="clear-queue"><span id="clear-queue-label">Queued replies</span></label>
+    <p id="clear-review-in-progress" class="hint" hidden>A reply already being sent may finish.</p>
+    <p id="clear-review-error" class="warning" role="alert" hidden></p>
+    <div class="actions"><button type="button" id="clear-review-cancel" autofocus>Cancel</button><button class="danger" id="clear-review-confirm" type="submit">Clear selected</button></div>
+  </form>
+</dialog>
+<dialog id="gpu-dialog" class="gpu-dialog" aria-labelledby="gpu-title">
+  <div class="dialog-card">
+    <div class="gpu-heading"><h2 id="gpu-title">GPU settings</h2><button type="button" id="gpu-close" aria-label="Close GPU settings">×</button></div>
+    <p>Choose where My Voice processes posts and reference text.</p>
+    <div class="gpu-choice gpu-local-row" id="gpu-local-card">
+        <strong>Local GPU</strong><span id="gpu-local-state">Checking this computer…</span>
+        <button type="button" id="gpu-local">Set up local GPU</button>
+    </div>
+    <h3 class="gpu-group-title">Cloud GPU</h3>
+    <div class="gpu-choices">
+      <div class="gpu-choice" id="gpu-public-card">
+        <strong>Public queue</strong><span id="gpu-public-state">Checking shared GPUs…</span>
+        <button type="button" id="gpu-public">Use public queue</button>
+      </div>
+      <div class="gpu-choice" id="gpu-cloud-card">
+        <strong>My Vast rental</strong><span id="gpu-cloud-state">Checking your rental…</span>
+        <button type="button" id="gpu-cloud">Connect a rental</button>
+      </div>
+    </div>
+    <div class="pool-overview">
+      <div class="pool-title"><strong>Public queue activity</strong><a href="https://beastai.net/myvoice/" target="_blank" rel="noreferrer">Live dashboard ↗</a></div>
+      <dl class="pool-numbers">
+        <div><dt>Users online</dt><dd id="pool-users">—</dd></div><div><dt>Waiting</dt><dd id="pool-waiting">—</dd></div>
+        <div><dt>Busy slots</dt><dd id="pool-slots">—</dd></div><div><dt>Est. wait</dt><dd id="pool-eta">—</dd></div>
+      </dl>
+      <p id="pool-timings" class="hint">Checking recent draft times…</p>
+      <p class="hint">Public drafting sends the post and relevant context to the shared service. Indexing sends the reference passages you import.</p>
+    </div>
+    <p id="gpu-helper-note" class="hint" hidden>Local GPU and personal rentals use the <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a>.</p>
+    <form id="gpu-local-setup" class="gpu-box" hidden>
+      <h3>Install on this computer</h3>
+      <p>My Voice downloads Ollama, the writing model and the reference model into your Ubuntu account. Allow several GB of disk space. This uses the same physical GPU as your local image generators.</p>
+      <div class="actions"><button class="primary" type="submit">Install &amp; use local GPU</button><button type="button" data-gpu-cancel>Cancel</button></div>
+    </form>
+    <form id="gpu-connect" class="gpu-box" hidden>
+      <h3>Connect a Vast.ai machine</h3>
+      <label>Vast SSH command<input id="gpu-ssh" spellcheck="false" autocomplete="off" placeholder="ssh -p 12345 root@203.0.113.10" required></label>
+      <p>Copy the SSH command from the rental’s Connect button. My Voice checks access, installs missing models and remembers the machine. For a replacement rental, send paired desktops its new connection command.</p>
+      <div class="actions"><button class="primary" type="submit">Connect &amp; set up</button><button type="button" data-gpu-cancel>Cancel</button></div>
+    </form>
+    <div id="gpu-job" class="gpu-job" role="status" hidden><progress id="gpu-progress" aria-label="GPU setup progress"></progress><span id="gpu-job-text"></span></div>
+    <div class="actions gpu-tools"><button type="button" class="text-button" id="gpu-change" hidden>Connect another rental</button><button type="button" class="text-button" id="gpu-refresh">Check connection</button></div>
+    <details id="gpu-pool-owner" hidden><summary>Manage public GPUs</summary>
+      <form id="gpu-pool-add">
+        <label>Rental SSH command<input id="gpu-pool-command" autocomplete="off" spellcheck="false" placeholder="Paste the command from Vast" required></label>
+        <label>Public display name <span class="optional">optional</span><input id="gpu-pool-name" maxlength="64" placeholder="Use the GPU model name"></label>
+        <p class="hint">Each added rental contributes one public slot. Removing a slot stops new public jobs on it.</p>
+        <button type="submit">Set up &amp; add GPU</button>
+      </form>
+      <div id="gpu-pool-workers"></div>
+    </details>
+    <details id="gpu-sharing"><summary>Pair a private desktop</summary>
+      <p>To join someone’s rental, send them your device key. Once paired, paste their SSH command above. My Voice remembers the connection for next time.</p>
+      <button type="button" id="gpu-device-key">Copy my device key</button>
+      <textarea rows="2" id="gpu-key-output" aria-label="Your public device key" readonly hidden></textarea>
+      <div id="gpu-owner" hidden>
+        <form id="gpu-pair">
+          <label>Other desktop’s public device key<input id="gpu-peer-key" autocomplete="off" spellcheck="false" placeholder="ssh-ed25519 …" required></label>
+          <label>Desktop name <span class="optional">optional</span><input id="gpu-peer-name" maxlength="60" placeholder="e.g. Editing desktop"></label>
+          <button type="submit">Pair desktop</button>
+        </form>
+        <label>Connection to share<input id="gpu-share-address" readonly></label><button type="button" id="gpu-copy-address">Copy connection</button>
+        <div id="gpu-devices"></div>
+      </div>
+    </details>
+    <p id="gpu-feedback" role="status" hidden></p>
+  </div>
+</dialog>
+<script type="module" src="studio.mjs"></script>
+</body>
+</html>
