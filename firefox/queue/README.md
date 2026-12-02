@@ -26,8 +26,8 @@ The distributed Firefox client and helper use `https://beastai.net/myvoice/`. To
 
 ## Enable the owner desktop
 
-Create `~/.local/share/myvoice-connection/` with mode `0700` for the Ubuntu account running Firefox. Transfer the server’s `owner-token` over an authenticated private channel to `~/.local/share/myvoice-connection/queue-owner` with mode `0600`. The native helper reads it when the owner opens **Manage public GPUs**. The public extension and release downloads contain no owner credential.
+Create `~/.local/share/myvoice-connection/` with mode `0700` for the Ubuntu account running Firefox. Transfer the server’s `owner-token` over an authenticated private channel to `~/.local/share/myvoice-connection/queue-owner` with mode `0600`. Run **Set up My Voice for Firefox** under that account to add **Manage GPUs** to the desktop and Applications. The native helper reads the token when the owner uses the manager.
 
-Paste the rental connection command into **Manage public GPUs** and choose **Set up & add GPU**. The desktop needs working non-interactive SSH access to that rental. It adds the broker’s restricted public key, pins the rental’s SSH host key and verifies both models before advertising the slot. Add separate SSH endpoints for additional slots.
+Open **Manage GPUs** from Ubuntu or the Firefox Reply Studio sidebar. Paste the rental connection command and choose **Set up & add GPU**. The desktop needs working non-interactive SSH access to that rental. It adds the broker’s restricted public key, pins the rental’s SSH host key and verifies both models before advertising the slot. Add separate SSH endpoints for additional slots.
 
 GPU registrations, host pins and broker keys live in `/var/lib/myvoice-queue`. Preserve that directory across upgrades. Restarting the broker clears active jobs, private tickets and timing samples. Drain the queue before restarting. Removing a worker stops new assignments and lets an active request finish. Terminate rentals separately in Vast when you are ready to stop billing.

@@ -260,6 +260,13 @@ dialog::backdrop { background: #263b30a3; }
 .gpu-dialog .dialog-card { padding: clamp(18px, 4vw, 30px); }
 .gpu-heading, .gpu-peer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .gpu-heading h2 { margin: 0; }
+.tabs #gpu-manage { color: var(--accent-deep); font-weight: 700; }
+.gpu-plus { width: 18px; height: 18px; display: inline-grid; place-items: center; border: 1px solid currentColor; border-radius: 5px; font: 600 16px/1 system-ui; }
+#gpu-pool-owner { padding: 0; margin: 12px 0; background: #f3f7f3; border: 1px solid #becfc2; border-radius: 12px; }
+#gpu-pool-owner > summary { padding: 12px 15px; color: var(--accent-deep); font-size: 14px; font-weight: 700; cursor: pointer; }
+#gpu-pool-owner > form, #gpu-pool-owner > h3, #gpu-pool-workers { margin: 0 15px 15px; }
+#gpu-pool-owner > h3 { font-size: 14px; }
+#gpu-pool-workers { color: #425951; font-size: 13px; }
 .gpu-heading button { font-size: 21px; line-height: 1; min-width: 36px; padding: 5px; }
 .gpu-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
 .gpu-choice, .gpu-box { border: 1px solid #cbd7d0; border-radius: 12px; padding: 15px; }

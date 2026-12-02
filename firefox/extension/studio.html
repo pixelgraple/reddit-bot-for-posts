@@ -19,6 +19,7 @@
       <button data-panel="batch"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Prepare a batch</span></button>
       <button data-panel="history"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg><span>Review drafts</span><span class="review-count" hidden>0</span></button>
       <button data-panel="reference"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5c2.8-1 5-.7 7 1v13c-2-1.7-4.2-2-7-1V5.5Zm14 0c-2.8-1-5-.7-7 1v13c2-1.7 4.2-2 7-1V5.5Z"/></svg><span>Your reference</span></button>
+      <button type="button" id="gpu-manage" aria-haspopup="dialog" aria-controls="gpu-dialog" hidden><span class="gpu-plus" aria-hidden="true">+</span><span>Manage GPUs</span></button>
     </nav>
     <div class="sidebar-note">
       <span class="privacy-icon" aria-hidden="true">✳</span>
@@ -179,6 +180,15 @@
   <div class="dialog-card">
     <div class="gpu-heading"><h2 id="gpu-title">GPU settings</h2><button type="button" id="gpu-close" aria-label="Close GPU settings">×</button></div>
     <p>Choose where My Voice processes posts and reference text.</p>
+    <details id="gpu-pool-owner" hidden><summary>Add or manage public GPUs</summary>
+      <form id="gpu-pool-add">
+        <label>Rental SSH command<input id="gpu-pool-command" autocomplete="off" spellcheck="false" placeholder="Paste the command from Vast" required></label>
+        <label>Public display name <span class="optional">optional</span><input id="gpu-pool-name" maxlength="64" placeholder="Use the GPU model name"></label>
+        <button class="primary" type="submit">Set up &amp; add GPU</button>
+      </form>
+      <h3>Connected GPUs</h3>
+      <div id="gpu-pool-workers" aria-live="polite"></div>
+    </details>
     <div class="gpu-choice gpu-local-row" id="gpu-local-card">
         <strong>Local GPU</strong><span id="gpu-local-state">Checking this computer…</span>
         <button type="button" id="gpu-local">Set up local GPU</button>
@@ -203,7 +213,7 @@
       <p id="pool-timings" class="hint">Checking recent draft times…</p>
       <p class="hint">Public drafting sends the post and relevant context to the shared service. Indexing sends the reference passages you import.</p>
     </div>
-    <p id="gpu-helper-note" class="hint" hidden>Local GPU and personal rentals use the <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a>.</p>
+    <p id="gpu-helper-note" class="hint" hidden>Local GPU and personal rentals use the <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.1" target="_blank" rel="noreferrer">Ubuntu desktop helper</a>.</p>
     <form id="gpu-local-setup" class="gpu-box" hidden>
       <h3>Install on this computer</h3>
       <p>My Voice downloads Ollama, the writing model and the reference model into your Ubuntu account. Allow several GB of disk space. This uses the same physical GPU as your local image generators.</p>
@@ -217,15 +227,6 @@
     </form>
     <div id="gpu-job" class="gpu-job" role="status" hidden><progress id="gpu-progress" aria-label="GPU setup progress"></progress><span id="gpu-job-text"></span></div>
     <div class="actions gpu-tools"><button type="button" class="text-button" id="gpu-change" hidden>Connect another rental</button><button type="button" class="text-button" id="gpu-refresh">Check connection</button></div>
-    <details id="gpu-pool-owner" hidden><summary>Manage public GPUs</summary>
-      <form id="gpu-pool-add">
-        <label>Rental SSH command<input id="gpu-pool-command" autocomplete="off" spellcheck="false" placeholder="Paste the command from Vast" required></label>
-        <label>Public display name <span class="optional">optional</span><input id="gpu-pool-name" maxlength="64" placeholder="Use the GPU model name"></label>
-        <p class="hint">Each added rental contributes one public slot. Removing a slot stops new public jobs on it.</p>
-        <button type="submit">Set up &amp; add GPU</button>
-      </form>
-      <div id="gpu-pool-workers"></div>
-    </details>
     <details id="gpu-sharing"><summary>Pair a private desktop</summary>
       <p>To join someone’s rental, send them your device key. Once paired, paste their SSH command above. My Voice remembers the connection for next time.</p>
       <button type="button" id="gpu-device-key">Copy my device key</button>

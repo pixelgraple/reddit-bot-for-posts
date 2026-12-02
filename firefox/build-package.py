@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix="myvoice-deb-") as tmp:
     target.mkdir(parents=True)
     shutil.copytree(PROJECT / "extension", target / "extension")
     target.joinpath("companion").mkdir()
-    for name in ("host.py", "model_rpc.py", "cloud.py", "remote_setup.py", "install-engine.sh", "keep-warm.py", "public_pool.py"):
+    for name in ("host.py", "model_rpc.py", "cloud.py", "remote_setup.py", "install-engine.sh", "keep-warm.py", "public_pool.py", "gpu_manager.py"):
         shutil.copyfile(PROJECT / "companion" / name, target / "companion" / name)
     shutil.copyfile(PROJECT / "install-ubuntu.py", target / "install-ubuntu.py")
     control = root / "DEBIAN/control"
@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix="myvoice-deb-") as tmp:
 Version: {VERSION}
 Architecture: all
 Maintainer: My Voice
-Depends: python3 (>= 3.9), openssh-client, curl, zstd, zenity
+Depends: python3 (>= 3.9), python3-gi, gir1.2-gtk-3.0, openssh-client, curl, zstd, zenity
 Section: utils
 Priority: optional
 Description: Firefox Reddit reply studio with local and shared GPU connections
@@ -70,10 +70,21 @@ Terminal=false
     subprocess.run(["dpkg-deb", "-x", str(OUTPUTS / name), str(extract)], check=True)
     temp_home = Path(tmp) / "new-desktop"
     temp_home.mkdir()
-    subprocess.run(["python3", str(extract / "usr/share/myvoice-firefox/install-ubuntu.py")], check=True,
-                   env={**os.environ, "HOME": str(temp_home), "XDG_CONFIG_HOME": str(temp_home / ".config")})
+    setup_env = {**os.environ, "HOME": str(temp_home), "XDG_CONFIG_HOME": str(temp_home / ".config"),
+                 "XDG_DATA_HOME": str(temp_home / ".local/share")}
+    setup = ["python3", str(extract / "usr/share/myvoice-firefox/install-ubuntu.py")]
+    subprocess.run(setup, check=True, env=setup_env)
     manifest = json.loads((temp_home / ".mozilla/native-messaging-hosts/io.myvoice.gpu.json").read_text())
     assert os.access(manifest["path"], os.X_OK)
     assert (temp_home / "Desktop/Reddit Bot Files/manifest.json").is_file()
+    shortcut = temp_home / "Desktop/io.myvoice.GpuManager.desktop"
+    assert not shortcut.exists()
+    owner = temp_home / ".local/share/myvoice-connection/queue-owner"
+    owner.parent.mkdir(parents=True)
+    owner.touch(mode=0o600)
+    subprocess.run(setup, check=True, env=setup_env)
+    assert os.access(shortcut, os.X_OK)
+    assert (temp_home / ".local/share/applications" / shortcut.name).read_bytes() == shortcut.read_bytes()
+    assert (temp_home / ".local/share/reddit-bot-firefox/companion/gpu_manager.py").is_file()
     assert not list(target.rglob("*.pub")) and not list(target.rglob("*.pyc"))
     print("Verified the package and per-user setup in a fresh Ubuntu home.")

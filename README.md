@@ -1,6 +1,6 @@
 # Reddit Bot for Posts
 
-**Firefox users** can draft on a shared GPU, connect a personal Vast rental, or use a local Ubuntu GPU. Check the public queue for available slots, estimated waits and model load times. [Firefox downloads](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.0) · [Firefox setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
+**Firefox users** can draft on a shared GPU, connect a personal Vast rental, or use a local Ubuntu GPU. Check the public queue for available slots, estimated waits and model load times. [Firefox downloads](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.1) · [Firefox setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
 
 ## Chrome and Brave
 

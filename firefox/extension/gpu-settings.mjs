@@ -4,6 +4,7 @@ import {publicSelected,selectPublic,awaitDesktopSelection,publicStatus,queueDura
 export function installGpuControls() {
   const el = id => document.getElementById(id);
   const dialog = el('gpu-dialog'), trigger = el('service-status');
+  const manager = el('gpu-pool-owner'), manageButton = el('gpu-manage');
   let state, health = {}, refreshing = false, polling = false, requesting = false;
   let section = '', timer, lastJob = '', revision = 0;
   let publicMode = false, pool = null, publicError = '', inspectingPool = false, publicRefreshing = false;
@@ -46,7 +47,7 @@ export function installGpuControls() {
       pool ? 'Waiting for the first completed public draft.' : publicError || 'Connecting to the public queue…';
     el('gpu-helper-note').hidden = helper;
     el('gpu-sharing').hidden = !helper;
-    el('gpu-pool-owner').hidden = !state.poolOwner;
+    manager.hidden = manageButton.hidden = !state.poolOwner;
     for (const choice of ['local', 'cloud']) {
       const live = health[choice], current = !publicMode && mode === choice && live?.ready;
       const button = el('gpu-' + choice), card = el('gpu-' + choice + '-card');
@@ -102,11 +103,12 @@ export function installGpuControls() {
     finally { publicRefreshing = false; draw(); }
   }
   async function adminList() {
-    if (!state?.poolOwner || !el('gpu-pool-owner').open || inspectingPool) return;
+    if (!state?.poolOwner || !manager.open || inspectingPool) return;
     inspectingPool = true;
     try {
       const {workers} = await desktop('poolAdmin'), list = el('gpu-pool-workers');
       list.replaceChildren();
+      if (!workers.length) list.textContent = 'No public GPUs connected yet.';
       for (const w of workers) {
         const row = document.createElement('div'), label = document.createElement('span'), button = document.createElement('button');
         row.className = 'gpu-peer'; label.textContent = w.name + (w.online ? ' · online' : ' · offline');
@@ -175,24 +177,30 @@ export function installGpuControls() {
       await selectPublic(true); publicMode = true; form(''); feedback('Public queue selected.'); draw(); await refreshPublic();
     } catch (error) { feedback(error.message,true); }
   });
-  el('gpu-pool-owner').addEventListener('toggle', () => {
-    if (el('gpu-pool-owner').open && !el('gpu-pool-command').value) el('gpu-pool-command').value = state?.address || '';
-    adminList();
-  });
+  manager.addEventListener('toggle', adminList);
   el('gpu-pool-add').addEventListener('submit', e => {
     e.preventDefault();
     run('poolAdd',{command:el('gpu-pool-command').value.trim(),name:el('gpu-pool-name').value.trim()});
   });
-  trigger.addEventListener('click', () => {
+  function openSettings(manage) {
     dialog.showModal();
     form('');
+    manager.open = manage;
+    dialog.scrollTop = 0;
+    if (manage) {
+      el('gpu-pool-command').focus({preventScroll:true});
+      adminList();
+    }
     refresh();
     let ticks = 0;
     timer = setInterval(() => {
       if (busy() || lastJob === 'running') poll();
       if (++ticks % 4 === 0) refreshPublic();
+      if (ticks % 16 === 0 && manager.open) adminList();
     }, 900);
-  });
+  }
+  trigger.addEventListener('click', () => openSettings(false));
+  manageButton.addEventListener('click', () => openSettings(true));
   dialog.addEventListener('close', () => clearInterval(timer));
   el('gpu-close').addEventListener('click', () => dialog.close());
   el('gpu-refresh').addEventListener('click', refresh);
