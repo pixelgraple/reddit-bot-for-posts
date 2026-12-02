@@ -67,7 +67,7 @@ def application(directory):
 
     async def status(req):
         ident = client(req, required=False)
-        if ident and (ident in pool.present or len(pool.present) < 4096):
+        if ident and (ident in pool.present or len(pool.present) < 4096) and not pool.usage.restricted(ident):
             pool.present[ident] = NOW()
         return web.json_response(pool.stats())
 
@@ -131,6 +131,7 @@ def application(directory):
         job = pool.jobs.get(req.match_info["id"])
         if not job or job.client != ident:
             raise Fault(404, "This queue ticket expired or belongs to another session.")
+        pool.check_access(ident, job.reddit)
         job.seen = NOW()
         return job
 
@@ -147,6 +148,7 @@ def application(directory):
                 await asyncio.wait_for(job.change.wait(), 2.5)
         if job.state == "running" and len(job.packets) > cursor:
             await asyncio.sleep(.055)
+        pool.check_access(job.client, job.reddit)
         return web.json_response(pool.ticket(job, cursor))
 
     async def cancel(req):
@@ -173,22 +175,25 @@ def application(directory):
         return web.json_response({"ok": True})
 
     async def dashboard(req):
-        name = req.match_info.get("asset") or ("admin.html" if req.match_info.route.name == "usage-admin" else "index.html")
+        pages = {"usage-admin": "admin.html", "terms": "terms.html"}
+        name = req.match_info.get("asset") or pages.get(req.match_info.route.name, "index.html")
         return web.FileResponse(ROOT / name, headers={"Content-Security-Policy":
             "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
             "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
 
-    async def admin_redirect(req):
-        return web.Response(status=308, headers={"Location": "/myvoice/admin/"})
+    async def page_redirect(req):
+        return web.Response(status=308, headers={"Location": req.path.rsplit("/", 1)[-1] + "/"})
 
     async def preflight(req):
         return web.Response(status=204)
 
     app.router.add_get("/", dashboard)
     app.router.add_get(r"/{asset:dashboard\.js|dashboard\.css}", dashboard)
-    app.router.add_get("/admin", admin_redirect)
+    app.router.add_get("/terms", page_redirect)
+    app.router.add_get("/terms/", dashboard, name="terms")
+    app.router.add_get("/admin", page_redirect)
     app.router.add_get("/admin/", dashboard, name="usage-admin")
-    app.router.add_get(r"/admin/{asset:admin\.js|history\.js}", dashboard)
+    app.router.add_get(r"/admin/{asset:admin\.js|history\.js|moderation\.js}", dashboard)
     WebAdmin(pool, owner).mount(app)
     app.router.add_get("/v1/status", status)
     app.router.add_get("/v1/dashboard", snapshot)

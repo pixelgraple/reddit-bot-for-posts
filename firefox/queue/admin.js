@@ -1,4 +1,5 @@
 import {clearHistory, showHistory} from './history.js';
+import {setupModeration} from './moderation.js';
 
 const el = id => document.getElementById(id);
 const number = new Intl.NumberFormat();
@@ -6,7 +7,8 @@ const dateTime = new Intl.DateTimeFormat(undefined, {dateStyle:'medium',timeStyl
 let page = 1, signedIn = false, generation = 0, controller, timer;
 function takeCode() {
   const code = location.hash.slice(1);
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (!/^[A-Z2-7]{24}$/i.test(code)) return '';
+  history.replaceState(null, '', location.pathname + location.search);
   return code;
 }
 const initialCode = takeCode();
@@ -23,18 +25,21 @@ async function api(path, options = {}) {
   if (!res.ok) throw Object.assign(new Error(body.error || 'The server could not complete the request.'), {status:res.status});
   return body;
 }
-const post = (path, body) => api(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const post = (path, body) => api(path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+const moderation = setupModeration(post, refresh, () => lock('Your session ended. Open My Voice Admin to sign in again.'));
 function lock(message = '') {
   stop();
   signedIn = false;
   el('report').hidden = true;
   el('logout').hidden = true;
+  el('access-link').hidden = true;
   el('signin').hidden = false;
   el('people').replaceChildren();
   for (const key of ['identities','tokens','drafts','page','meter-note','since','empty-people']) el(key).textContent = '';
   el('code').value = ''; el('search').value = ''; el('range').value = 'all';
   el('activity').open = false;
   clearHistory(); page = 1;
+  moderation.clear();
   status(message);
 }
 function cell(text, tag = 'td') {
@@ -52,6 +57,7 @@ function paint(data) {
     const tr = document.createElement('tr');
     const label = person.redditUsername ? 'u/' + person.redditUsername : 'Browser ' + person.browserLabel;
     const name = cell(label, 'th'); name.scope = 'row'; name.className = person.redditUsername ? 'named' : 'anon';
+    name.append(moderation.personAction(person, label));
     const total = cell(number.format(person.tokens) + (person.incomplete ? ' *' : ''));
     if (person.incomplete) total.title = number.format(person.incomplete) + ' finished operations have incomplete token counts.';
     tr.append(name, cell(number.format(person.drafts)), cell(number.format(person.inputTokens)),
@@ -81,10 +87,15 @@ async function refresh() {
   try {
     el('report').setAttribute('aria-busy','true');
     const options = search ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({q:search})} : {};
-    const data = await api('api/people?' + query, {...options, signal:active.signal});
+    const [data, bans] = await Promise.all([
+      api('api/people?' + query, {...options, signal:active.signal}),
+      api('api/bans?page=' + moderation.page, {signal:active.signal}),
+    ]);
     if (request !== generation) return;
     paint(data);
+    moderation.paint(bans);
     signedIn = true; el('signin').hidden = true; el('report').hidden = false; el('logout').hidden = false;
+    el('access-link').hidden = false;
     if (el('activity').open) {
       const usage = await api('api/history?range=' + (range === 'all' ? '30d' : range), {signal:active.signal});
       if (request !== generation) return;

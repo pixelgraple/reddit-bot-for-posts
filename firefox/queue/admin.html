@@ -7,10 +7,10 @@
   <a class="skip" href="#main">Skip to admin</a>
   <header class="mast"><div class="wrap mast-inner">
     <a class="brand" href="../" aria-label="My Voice home">my voice<span>.</span></a>
-    <nav class="mast-actions" aria-label="Admin navigation"><a class="nav-text" href="../">Live queue</a><button type="button" id="logout" class="outline-btn" hidden>Sign out</button></nav>
+    <nav class="mast-actions" aria-label="Admin navigation"><a class="nav-text" href="../">Live queue</a><a class="nav-text" id="access-link" href="#access" hidden>Access controls</a><button type="button" id="logout" class="outline-btn" hidden>Sign out</button></nav>
   </div></header>
   <main id="main" class="wrap">
-    <div class="hero"><div><h1>Usage admin<span>.</span></h1><p>Shared GPU tokens and completed drafts, grouped by who used them.</p></div><span class="free">Free to use</span></div>
+    <div class="hero"><div><h1>Usage admin<span>.</span></h1><p>Review shared GPU usage and manage access by browser or Reddit account.</p></div><span class="free">Free to use</span></div>
     <p id="status" class="fine" role="status">Checking your session…</p>
     <section id="signin" class="signin panel" aria-labelledby="signin-title" hidden>
       <h2 id="signin-title">Owner sign-in</h2><p>On the paired Ubuntu desktop, open <strong>My Voice Admin</strong> in Applications to sign in automatically.</p>
@@ -38,6 +38,15 @@
         <p id="meter-note" class="fine" hidden></p>
       </section>
       <p class="fine report-note">Names cover requests where the person shared their Reddit username. Other requests stay under a browser ID, even after someone opts in. A person can use more than one browser. Drafts count successful generations. Token totals include drafting and reference indexing.</p>
+      <section id="access" class="panel access-panel" aria-labelledby="access-title">
+        <div class="section-head"><h2 id="access-title">Shared GPU access</h2><button id="ban-account" type="button" class="outline-btn">Ban a Reddit account</button></div>
+        <p>Choose a browser from the usage table above, or enter a Reddit username. An account ban applies across browsers when a request shares that name. A browser ban applies to one installation, including its anonymous requests.</p>
+        <h3>Active bans <span id="ban-count"></span></h3>
+        <p id="ban-empty" class="fine">Loading access controls…</p>
+        <ul id="bans" class="ban-list" aria-label="Active bans"></ul>
+        <div id="ban-pager" class="pager" hidden><span class="fine" id="ban-page"></span><div><button id="ban-prev" class="outline-btn" type="button">Previous bans</button><button id="ban-next" class="outline-btn" type="button">Next bans</button></div></div>
+        <p id="ban-feedback" class="fine" role="status"></p>
+      </section>
       <details id="activity" class="panel history"><summary><span>Usage over time &amp; recent operations</span><span class="fine" id="trend-period"></span></summary>
         <p class="fine">Activity across the shared pool. The all-time report shows the last 30 days on this chart.</p>
         <div class="plot-head"><label for="measure">Chart</label><select id="measure"><option value="tokens">Tokens</option><option value="operations">Operations</option></select><span id="unit"></span></div>
@@ -49,7 +58,17 @@
         <p id="empty-log" class="empty-log">Loading activity…</p>
       </details>
     </div>
-    <footer><a href="../">← Public queue</a><span id="since"></span></footer>
+    <footer><a href="../">← Public queue</a><a href="../terms/">Terms of Service</a><span id="since"></span></footer>
   </main>
+  <dialog id="ban-dialog" aria-labelledby="ban-title" aria-describedby="ban-description">
+    <form id="ban-form">
+      <h2 id="ban-title"></h2><p id="ban-description"></p>
+      <div id="ban-name-field" hidden><label for="ban-name">Reddit username</label><input id="ban-name" maxlength="23" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="u/username"></div>
+      <div id="ban-reason-field"><label for="ban-reason">Reason for this ban</label><select id="ban-reason" required></select></div>
+      <p class="fine" id="ban-guidance">Reserve bans for abuse. A blunt reply or an honest disagreement is welcome. <a href="../terms/#moderation" target="_blank" rel="noopener">Moderation terms</a></p>
+      <p class="form-error" id="ban-error" role="alert"></p>
+      <div class="dialog-actions"><button id="ban-cancel" type="button" class="outline-btn">Cancel</button><button id="ban-confirm" type="submit" class="solid-btn"></button></div>
+    </form>
+  </dialog>
   <script type="module" src="admin.js"></script>
 </body></html>

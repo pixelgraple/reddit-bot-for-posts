@@ -63,7 +63,7 @@ class BrowserAccessTests(unittest.IsolatedAsyncioTestCase):
     async def sign_in(self, code, origin=ORIGIN):
         return await self.client.post("/admin/login", json={"code": code}, headers={"Origin": origin})
 
-    async def test_read_only_web_session_and_logout(self):
+    async def test_web_session_cannot_manage_workers_and_expires_on_logout(self):
         for path in ("/admin/api/people","/admin/api/history"):
             self.assertEqual((await self.client.get(path)).status, 401)
         self.assertEqual((await self.client.post("/v1/owner/web-login")).status, 403)

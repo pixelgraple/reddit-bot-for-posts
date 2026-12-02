@@ -1,4 +1,4 @@
-"""Read-only browser sessions, authorized from the existing queue owner's desktop."""
+"""Usage reports and shared GPU moderation for sessions authorized by the owner."""
 import asyncio
 import base64
 import hashlib
@@ -15,6 +15,13 @@ COOKIE_PATH = "/myvoice/admin/"
 ORIGIN = "https://beastai.net"
 CODE_SECONDS = 120
 SESSION_SECONDS = 8 * 3600
+BAN_REASONS = {
+    "spam": "Spam or unsolicited bulk messages",
+    "harassment": "Targeted harassment or threats",
+    "privacy": "Sharing private information without consent",
+    "deception": "Impersonation or deliberate manipulation",
+    "queue-abuse": "Deliberate disruption of the shared queue",
+}
 
 
 class WebAdmin:
@@ -109,6 +116,50 @@ class WebAdmin:
             data = await asyncio.to_thread(self.pool.usage.report, period, time.time())
         return web.json_response(data)
 
+    async def bans(self, req):
+        self.require_session(req)
+        try:
+            page = int(req.query.get("page", "1"))
+        except ValueError:
+            raise Fault(400, "Invalid ban list page.") from None
+        if not 1 <= page <= 2**31:
+            raise Fault(400, "Invalid ban list page.")
+        data = await asyncio.to_thread(self.pool.usage.bans, page)
+        return web.json_response({**data, "reasons": BAN_REASONS})
+
+    async def moderation_body(self, req):
+        self.require_session(req)
+        self.same_origin(req)
+        body = await req.json()
+        self.require_session(req)
+        if not isinstance(body, dict):
+            raise Fault(400, "Invalid moderation request.")
+        return body
+
+    async def add_ban(self, req):
+        body = await self.moderation_body(req)
+        kind, target, reason = body.get("kind"), body.get("target"), body.get("reason")
+        if not isinstance(target, str) or len(target) > 64:
+            raise Fault(400, "Choose a browser or enter a Reddit username.")
+        if kind == "reddit":
+            match = re.fullmatch(r"(?:/?[uU]/)?([a-zA-Z0-9_-]{1,20})", target.strip())
+            if not match:
+                raise Fault(400, "Enter a Reddit username of up to 20 letters, numbers, underscores or hyphens.")
+            target = match[1].lower()
+        elif kind != "browser" or not re.fullmatch(r"[a-f0-9]{64}", target):
+            raise Fault(400, "Choose an exact browser from the usage report.")
+        if not isinstance(reason, str) or reason not in BAN_REASONS:
+            raise Fault(400, "Choose a reason for restricting shared GPU access.")
+        self.pool.ban(kind, target, reason)
+        return web.json_response({"ok": True})
+
+    async def revoke_ban(self, req):
+        body = await self.moderation_body(req)
+        ban_id = body.get("id")
+        if type(ban_id) is not int or not 1 <= ban_id <= 2**63-1:
+            raise Fault(400, "Select an active ban.")
+        return web.json_response({"ok": True, "removed": self.pool.usage.unban(ban_id)})
+
     def mount(self, app):
         app.router.add_post("/v1/owner/web-login", self.new_code)
         app.router.add_post("/admin/login", self.login)
@@ -116,3 +167,6 @@ class WebAdmin:
         app.router.add_get("/admin/api/people", self.people)
         app.router.add_post("/admin/api/people", self.people)
         app.router.add_get("/admin/api/history", self.history)
+        app.router.add_get("/admin/api/bans", self.bans)
+        app.router.add_post("/admin/api/bans", self.add_ban)
+        app.router.add_post("/admin/api/bans/revoke", self.revoke_ban)

@@ -23,6 +23,7 @@ EMBED = "nomic-embed-text"
 NOW = time.monotonic
 MAX_QUEUED = 40
 MAX_WAIT = 900
+RESTRICTED = "Access to the shared GPU is restricted. See the My Voice Terms of Service at https://beastai.net/myvoice/terms/."
 
 
 class Fault(Exception):
@@ -81,6 +82,7 @@ class Job:
     nonce: str
     payload: dict
     action: str
+    reddit: str | None = None
     state: str = "queued"
     queued: float = field(default_factory=NOW)
     seen: float = field(default_factory=NOW)
@@ -92,6 +94,7 @@ class Job:
     packets: list = field(default_factory=list)
     change: asyncio.Event = field(default_factory=asyncio.Event)
     cancel: bool = False
+    runner: asyncio.Task | None = None
     usage_id: int = 0
     usage: dict | None = None
 
@@ -300,19 +303,39 @@ class Pool:
                 "lastDraft": self.last, "workers": [{"name": w.config["name"], "online": w.usable(),
                 "warm": w.warm and w.usable(), "busy": bool(w.active), "vramBytes": w.vram if w.usable() else 0} for w in workers]}
 
+    def check_access(self, client, reddit=None):
+        if self.usage.restricted(client, reddit):
+            raise Fault(403, RESTRICTED)
+
+    def ban(self, kind, target, reason):
+        self.usage.ban(kind, target, reason)
+        if kind == "browser":
+            self.present.pop(target, None)
+        for job in self.jobs.values():
+            subject = job.client if kind == "browser" else job.reddit
+            if subject == target and job.state in ("queued", "running"):
+                self.stop(job, RESTRICTED)
+                job.packets.clear()
+                if job.runner is not None:
+                    job.runner.cancel()
+                    job.runner = None
+
     def submit(self, body, client, network):
         if not isinstance(body, dict) or not isinstance(body.get("requestId"), str) or not re.fullmatch(r"[a-f0-9-]{32,40}", body["requestId"]):
             raise Fault(400, "A request ID is required.")
+        reddit = body.get("redditUsername")
+        if reddit is not None and (not isinstance(reddit, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", reddit)):
+            raise Fault(400, "Invalid optional Reddit username.")
+        self.check_access(client, reddit)
         nonce = body["requestId"]
         for old in self.jobs.values():
             if old.client == client and old.nonce == nonce:
+                if old.reddit:
+                    self.check_access(client, old.reddit)
                 return old
         if self.usage.seen(client, nonce):
             raise Fault(409, "This operation was already recorded and its private result has expired. Start a new request.")
         payload = clean_request(body.get("request"))
-        reddit = body.get("redditUsername")
-        if reddit is not None and (not isinstance(reddit, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", reddit)):
-            raise Fault(400, "Invalid optional Reddit username.")
         if not any(w.usable() for w in self.workers.values()):
             raise Fault(503, "The public GPUs are offline. Try again when a slot is online.")
         pending = self.waiting() + self.active()
@@ -325,7 +348,8 @@ class Pool:
             times.popleft()
         if sum(j.network == network for j in pending) >= 4 or len(times) >= 24:
             raise Fault(429, "This connection has reached its public queue limit. Try again shortly.")
-        job = Job(secrets.token_urlsafe(20), client, network, nonce, payload, payload["action"])
+        job = Job(secrets.token_urlsafe(20), client, network, nonce, payload, payload["action"],
+                  reddit=reddit.lower() if reddit else None)
         job.usage_id = self.usage.accepted(job, WRITER if job.action == "chat" else EMBED, reddit)
         times.append(NOW())
         self.jobs[job.id] = job
@@ -370,6 +394,7 @@ class Pool:
         job.notify()
 
     async def execute(self, worker, job):
+        job.runner = asyncio.current_task()
         input_tokens, output_tokens = None, 0 if job.action == "embed" else None
         outcome = "interrupted"
         def receive(p):
@@ -391,6 +416,8 @@ class Pool:
                 job.load = round(load, 4)
             job.notify()
         try:
+            if job.cancel:
+                raise RuntimeError("Request cancelled.")
             await asyncio.wait_for(self.rpc(worker, job.payload, receive), 245)
             if job.cancel:
                 raise RuntimeError("Request cancelled.")
@@ -402,12 +429,17 @@ class Pool:
             if job.action == "chat":
                 self.last = metrics
             worker.seen = NOW()
+        except asyncio.CancelledError:
+            if not job.cancel:
+                raise
+            outcome, job.state = "cancelled", "failed"
         except (asyncio.TimeoutError, OSError, ValueError, RuntimeError):
             outcome = "cancelled" if job.cancel else "failed"
             job.state = "failed"
             job.error = job.error or "The GPU interrupted this request. Start a new draft to try again."
             worker.checked = 0
         finally:
+            job.runner = None
             job.ended, job.payload, worker.active = NOW(), {}, ""
             if outcome == "interrupted":
                 job.state, job.error = "failed", "The queue restarted during this operation."

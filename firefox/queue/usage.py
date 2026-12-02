@@ -35,6 +35,12 @@ class UsageLog:
             );
             CREATE INDEX IF NOT EXISTS usage_time ON operations(queued);
             CREATE INDEX IF NOT EXISTS usage_recent_done ON operations(kind, finished) WHERE state='done';
+            CREATE TABLE IF NOT EXISTS bans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind TEXT NOT NULL CHECK(kind IN ('browser','reddit')),
+                target TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL,
+                UNIQUE(kind,target)
+            );
         """)
         self.key = self.db.execute("SELECT value FROM metadata WHERE key='client_key'").fetchone()[0]
         self.since = int(self.db.execute("SELECT value FROM metadata WHERE key='since'").fetchone()[0])
@@ -59,6 +65,28 @@ class UsageLog:
 
     def seen(self, client, nonce):
         return self.db.execute("SELECT 1 FROM operations WHERE client=? AND nonce=?", (client, nonce)).fetchone() is not None
+
+    def restricted(self, client, reddit=None):
+        return self.db.execute("""SELECT 1 FROM bans WHERE (kind='browser' AND target=?)
+                               OR (kind='reddit' AND target=lower(?)) LIMIT 1""",
+                               (client, reddit)).fetchone() is not None
+
+    def ban(self, kind, target, reason):
+        self.db.execute("""INSERT INTO bans(kind,target,reason,created) VALUES(?,?,?,?)
+                        ON CONFLICT(kind,target) DO NOTHING""", (kind, target, reason, int(time.time())))
+
+    def unban(self, ban_id):
+        return bool(self.db.execute("DELETE FROM bans WHERE id=?", (ban_id,)).rowcount)
+
+    def bans(self, page, limit=25):
+        with self.read_snapshot() as db:
+            total = db.execute("SELECT COUNT(*) FROM bans").fetchone()[0]
+            pages = max(1, (total + limit - 1) // limit)
+            page = min(page, pages)
+            rows = db.execute("""SELECT id,kind,CASE WHEN kind='browser' THEN substr(target,1,12)
+                              ELSE target END AS label,reason,created FROM bans ORDER BY id DESC
+                              LIMIT ? OFFSET ?""", (limit, (page-1)*limit)).fetchall()
+        return {"page": page, "pages": pages, "total": total, "bans": [dict(row) for row in rows]}
 
     def accepted(self, job, model, reddit):
         row = self.db.execute("""INSERT INTO operations(client,nonce,reddit,kind,model,state,queued)
@@ -127,7 +155,9 @@ class UsageLog:
             params["offset"] = (page - 1) * limit
             rows = db.execute(grouped + """
                 SELECT redditUsername,browserLabel,drafts,inputTokens,outputTokens,tokens,incomplete,pending,
-                       operations,lastActive FROM matched
+                       operations,lastActive,substr(identity,3) AS banTarget,bans.id AS banId FROM matched
+                LEFT JOIN bans ON bans.kind=CASE WHEN redditUsername IS NULL THEN 'browser' ELSE 'reddit' END
+                               AND bans.target=substr(identity,3)
                 ORDER BY tokens DESC,drafts DESC,identity LIMIT :limit OFFSET :offset""", params).fetchall()
         return {"range": period, "page": page, "pages": pages, "trackingSince": self.since,
                 "summary": summary, "people": [dict(row) for row in rows]}

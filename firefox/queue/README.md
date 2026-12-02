@@ -10,7 +10,7 @@ On a Linux host with systemd, Python 3.10 or later, OpenSSH client tools and Ngi
 useradd --system --user-group --home-dir /var/lib/myvoice-queue --shell /usr/sbin/nologin myvoice-queue
 install -d -m 755 /opt/myvoice-queue
 install -d -m 700 -o myvoice-queue -g myvoice-queue /var/lib/myvoice-queue
-install -m 644 server.py pool.py usage.py web_admin.py dashboard.js dashboard.css index.html admin.html admin.js history.js requirements.txt /opt/myvoice-queue/
+install -m 644 server.py pool.py usage.py web_admin.py dashboard.js dashboard.css index.html terms.html admin.html admin.js moderation.js history.js requirements.txt /opt/myvoice-queue/
 python3 -m venv /opt/myvoice-queue/venv
 /opt/myvoice-queue/venv/bin/pip install -r /opt/myvoice-queue/requirements.txt
 runuser -u myvoice-queue -- python3 -c 'import os,pathlib,secrets; os.umask(0o077); p=pathlib.Path("/var/lib/myvoice-queue/owner-token"); f=p.open("x"); f.write(secrets.token_urlsafe(48)); f.close()'
@@ -30,7 +30,9 @@ Create `~/.local/share/myvoice-connection/` with mode `0700` for the Ubuntu acco
 
 Open **Manage GPUs** from Ubuntu or the Firefox Reply Studio sidebar. Paste the rental connection command and choose **Set up & add GPU**. The desktop needs working non-interactive SSH access to that rental. It adds the broker’s restricted public key, pins the rental’s SSH host key and verifies both models before advertising the slot. Add separate SSH endpoints for additional slots.
 
-To install the web admin shortcuts from the repository on the paired Ubuntu desktop, run `python3 firefox/queue/owner_desktop.py --install` as that desktop user. **My Voice Admin** opens the private report in Firefox. **My Voice Admin Code** in Applications displays a single-use, two-minute code for signing in on another device. The desktop keeps its existing owner key. Browser access is read-only and expires after eight hours, on sign-out or when the queue service restarts. [Web admin](https://beastai.net/myvoice/admin/)
+To install the web admin shortcuts from the repository on the paired Ubuntu desktop, run `python3 firefox/queue/owner_desktop.py --install` as that desktop user. **My Voice Admin** opens the private report and shared GPU access controls in Firefox. **My Voice Admin Code** in Applications displays a single-use, two-minute code for signing in on another device. The desktop keeps its existing owner key. The browser session expires after eight hours, on sign-out or when the queue service restarts. [Web admin](https://beastai.net/myvoice/admin/)
+
+Use **Ban browser** or **Ban account** in the usage table, or **Ban a Reddit account** in Shared GPU access to enter a name directly. Choose the reason and confirm. **Lift ban** removes that restriction. Restrictions persist across service restarts and stop matching shared drafts, reference indexing and ticket access. A browser ban targets the installation. A Reddit-account ban matches the voluntarily supplied username across installations, ignoring case. The public terms explain fair use and moderation. [Terms of Service](https://beastai.net/myvoice/terms/)
 
 GPU registrations, host pins, broker keys and usage history live in `/var/lib/myvoice-queue`. Preserve that directory across upgrades. Restarting the broker clears private ticket payloads and marks unfinished operations interrupted. Drain the queue before restarting. Removing a worker stops new assignments and lets an active request finish. Terminate rentals separately in Vast when you are ready to stop the rental.
 
