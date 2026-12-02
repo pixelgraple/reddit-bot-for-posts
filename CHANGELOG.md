@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0
+
+- Imported text and Markdown files have their own saved reference. Selecting one file or a downloaded library profile pauses the manual editor, answers and learned style in every drafting mode.
+- **Use my manual reference** restores personal mode, including unfinished edits. An existing named file can be selected again without reimporting it.
+
 ## 2.3.0
 
 - Live public GPU dashboard with queue changes, worker status, interactive token and operation charts, and recent activity.

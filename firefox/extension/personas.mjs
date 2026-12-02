@@ -60,8 +60,16 @@ export async function downloadSheet(item) {
   if (['id','name','age','role','group','summary'].some(key=>sheet[key]!==item[key])) throw Error('The downloaded profile differs from its listing.');
   return sheet;
 }
-export const emptyLibrary = () => ({active:null,items:{}});
+export const IMPORTED_FILE = '@file';
+export const emptyLibrary = () => ({active:null,items:{},file:null});
 export const activeEntry = library => library?.items?.[library.active] || null;
+export function activeReference(library) {
+  return library?.active === IMPORTED_FILE && library.file ? {file:library.file} : activeEntry(library);
+}
+export function referenceIdentity(source) {
+  if (source?.file) return 'file:' + source.file.hash;
+  return source?.sheet ? JSON.stringify([source.sheet.id,[...source.off].sort()]) : 'personal';
+}
 export function installSheet(library,sheet) {
   validateSheet(sheet);
   if (!Object.hasOwn(library.items,sheet.id)) library.items[sheet.id] = {sheet,off:['typos:1']};

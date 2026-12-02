@@ -1,4 +1,4 @@
-import {LIBRARY_KEY,emptyLibrary} from './personas.mjs';
+import {IMPORTED_FILE,LIBRARY_KEY,activeReference,emptyLibrary} from './personas.mjs';
 const requestResult=request=>new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
 
 const reviewDraftStates = new Set(['draft', 'approved', 'failed', 'locked', 'rejected']);
@@ -44,14 +44,14 @@ export async function openStore() {
     tx.onabort=tx.onerror=()=>reject(failure||tx.error||new Error('The changes could not be saved.'));
   });
 
-  async function reviewTransaction(mode, action) {
-    const tx = db.transaction(['settings', 'drafts'], mode);
+  async function transaction(names, mode, action) {
+    const tx = db.transaction(names, mode);
     const done = new Promise((resolve, reject) => {
       tx.oncomplete = resolve;
       tx.onabort = () => reject(tx.error || new Error('The drafts and queue could not be updated.'));
     });
     try {
-      const result = await action(tx.objectStore('settings'), tx.objectStore('drafts'));
+      const result = await action(...names.map(name => tx.objectStore(name)));
       await done;
       return result;
     } catch (error) {
@@ -60,12 +60,53 @@ export async function openStore() {
       throw error;
     }
   }
+  const reviewTransaction = (mode, action) => transaction(['settings','drafts'],mode,action);
+  const changeSettings = action => transaction(['settings'],'readwrite',action);
+
+  // Earlier releases shared a single editor between typing and importing.
+  // Keep that editable copy. An identifiable file gets its own saved source.
+  if (!Object.hasOwn((await read('settings',LIBRARY_KEY)) ?? {}, 'file')) {
+    await changeSettings(async settings => {
+      const saved = await requestResult(settings.get(LIBRARY_KEY));
+      if (saved && Object.hasOwn(saved,'file')) return;
+      const library = saved ?? emptyLibrary();
+      library.file = null;
+      const [profile,handle] = await Promise.all(['profile','fileHandle'].map(key=>requestResult(settings.get(key))));
+      if (profile?.hash && (handle || (profile.name && !['this-is-me.md','Reference file'].includes(profile.name)))) {
+        const [text,draft] = await Promise.all(['referenceText','editorDraft'].map(key=>requestResult(settings.get(key))));
+        if (text?.hash === profile.hash) {
+          library.file = profile;
+          settings.put(text,'importedReferenceText');
+          if (!library.active && !(typeof draft?.text === 'string' && draft.updated >= profile.imported)) library.active = IMPORTED_FILE;
+        }
+      }
+      settings.put(library,LIBRARY_KEY);
+    });
+  }
 
   return {
     get:(key)=>read('settings',key), set:(key,value)=>write('settings',value,key),
     questions:async()=>{const items=await read('settings','questionAnswers');return Array.isArray(items)?items:[];},
     updateQuestions:update=>updateSetting('questionAnswers',items=>Array.isArray(items)?items:[],update),
     updateLibrary:update=>updateSetting(LIBRARY_KEY,value=>value??emptyLibrary(),update),
+    saveManualReference:(profile,text,at) => changeSettings(async settings => {
+      const library = await requestResult(settings.get(LIBRARY_KEY));
+      if (activeReference(library)) throw Error('Switch to your manual reference before saving notes.');
+      const draft = await requestResult(settings.get('editorDraft'));
+      settings.put(profile,'profile');
+      settings.put({hash:profile.hash,text},'referenceText');
+      if (!draft || draft.updated <= at || draft.text === text) settings.delete('editorDraft');
+    }),
+    saveImportedReference:(profile,text,handle,expectedHash) => changeSettings(async settings => {
+      const library = (await requestResult(settings.get(LIBRARY_KEY))) ?? emptyLibrary();
+      if (expectedHash && (library.active !== IMPORTED_FILE || library.file?.hash !== expectedHash)) return false;
+      settings.put({hash:profile.hash,text},'importedReferenceText');
+      settings.put(handle ?? null,'fileHandle');
+      library.file = profile;
+      library.active = IMPORTED_FILE;
+      settings.put(library,LIBRARY_KEY);
+      return true;
+    }),
     draft:(id)=>read('drafts',id), saveDraft:(draft)=>write('drafts',draft),
     drafts:()=>requestResult(db.transaction('drafts','readonly').objectStore('drafts').getAll()),
     saveNewDraft:async(draft)=>{

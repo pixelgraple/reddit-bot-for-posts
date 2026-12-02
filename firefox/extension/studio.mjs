@@ -1,6 +1,6 @@
 import './webextension.mjs';
 import {isReviewDraft, openStore, waitingReplyIds} from './storage.mjs';
-import {importReference,indexReference,generateReply} from './engine.mjs';
+import {prepareReference,indexReference,generateReply} from './engine.mjs';
 import {CHAT_MODEL} from './ollama.mjs';
 import {installGpuControls} from './gpu-settings.mjs';
 import {liveDraft} from './live-draft.mjs';
@@ -8,12 +8,12 @@ import {normalizeSettings,wordCount,clamp,isTechnicalPost} from './core.mjs';
 import {scanFeed,previousComments,recentAuthoredComments,verifiedRedditUsername,RedditAccountError,send,openPost,readPost} from './browser.mjs';
 import {COMMENT_STYLE_KEY,manualCommentFilter,learnCommentStyle,learnedStyleRules} from './comment-style.mjs';
 import {subredditName,readCommunityContext,commentRulesText} from './community.mjs';
-import {activeEntry,LIBRARY_KEY} from './personas.mjs';
+import {activeReference,LIBRARY_KEY} from './personas.mjs';
 import {installProfileLibrary} from './profile-library.mjs';
 
 const $=id=>document.getElementById(id), store=await openStore();
 const sourceId=Number(new URL(location.href).searchParams.get('source'))||0;
-let profile=await store.get('profile'), candidates=[], activeSub='', indexing=null, stopping=false, running=false, latestPost=null, editorDirty=false, editorTimer=null, questionTotal=0;
+let profile=await store.get('profile'), candidates=[], activeSub='', stopping=false, running=false, latestPost=null, editorDirty=false, editorTimer=null, questionTotal=0;
 function notice(text,error=false){const el=$('notice'),wrap=$('notice-wrap');wrap.hidden=!text;el.textContent=text;el.classList.toggle('error',error);wrap.classList.toggle('error',error);wrap.setAttribute('role',error?'alert':'status');}
 $('notice-dismiss').addEventListener('click',()=>notice(''));
 function switchPanel(name){for(const b of document.querySelectorAll('[data-panel]')){const selected=b.dataset.panel===name;b.classList.toggle('active',selected);b.setAttribute('aria-current',selected?'page':'false');}for(const p of document.querySelectorAll('.panel'))p.classList.toggle('active',p.id==='panel-'+name);const labels={test:'Test a reply',reference:'Your reference',personas:'Profile library',batch:'Prepare a batch',history:'Review drafts'};$('page-name').textContent=labels[name]||'My Voice';if(name==='history')renderHistory().catch(error=>notice(error.message,true));}
@@ -87,81 +87,165 @@ $('clear-comment-style').addEventListener('click',()=>changeCommentStyle(async()
 await renderCommentStyle();
 
 installGpuControls();
-let selectedSheet=null;
-await installProfileLibrary(store,entry=>{
-  selectedSheet=entry?.sheet??null;
-  const badge=$('active-profile-link');
-  badge.hidden=!selectedSheet;
-  badge.textContent=selectedSheet ? selectedSheet.name : '';
-  showProfile();
-});
-function showProfile(){
-  $('reference-name').textContent=profile?profile.name:'Choose your reference file';
-  $('reference-short').textContent=selectedSheet?.name || (profile?profile.name:questionTotal?`${questionTotal} saved ${questionTotal===1?'answer':'answers'}`:'Optional reference');
-  $('reference-detail').textContent=profile?`${profile.chars.toLocaleString()} characters · ${profile.chunks.toLocaleString()} searchable passages. The original file remains where you saved it.`:'The original file stays where you keep it. A searchable local copy is saved in this browser.';
-  const action=$('reference-teaser-action');
-  action.dataset.go=selectedSheet?'personas':'reference';
-  action.textContent=selectedSheet?'Open profile library ↗':'Open your reference ↗';
-  $('reference-teaser-description').textContent=selectedSheet?'This draft uses the voice and choices saved for this fictional profile.':'Try a draft right away. A few answers help replies sound more like you.';
-  if(!editorDirty)$('editor-status').textContent=savedEditorStatus();
-  $('refresh-reference').disabled=!profile;
-}
-function progress(done,total){$('index-label').textContent=`Indexed ${done.toLocaleString()} of ${total.toLocaleString()} passages`;$('index-progress').max=Math.max(1,total);$('index-progress').value=done;if(done<total)$('test-progress').textContent=`Indexing your notes: ${done.toLocaleString()} / ${total.toLocaleString()}`;else if($('test-progress').textContent.startsWith('Indexing your notes:'))$('test-progress').textContent='Preparing your notes and writing a reply…';}
-function editorCount(){$('reference-count').textContent=$('reference-editor').value.length.toLocaleString()+' characters';}
-$('edit-my-notes').addEventListener('click',()=>$('reference-editor').focus());
-function savedEditorStatus(){return selectedSheet?'Your personal notes are saved here. '+selectedSheet.name+' is active for new drafts.':'Saved notes are used for replies in personal mode.';}
-function setEditor(text,dirty=false){$('reference-editor').value=text;editorDirty=dirty;editorCount();$('editor-status').textContent=dirty?'Unsaved changes are kept as a local draft. Save and index them to use them in replies.':savedEditorStatus();}
-async function keepEditorDraft(){await store.set('editorDraft',{text:$('reference-editor').value,updated:Date.now()});}
-$('reference-editor').addEventListener('input',()=>{editorDirty=true;editorCount();$('editor-status').textContent='Saving your local draft…';clearTimeout(editorTimer);editorTimer=setTimeout(async()=>{try{await keepEditorDraft();$('editor-status').textContent='Local draft saved. Save and index it to use these changes in replies.';}catch(error){$('editor-status').textContent='Could not save the local draft: '+error.message;}},1000);});
-$('reference-editor').addEventListener('blur',()=>{if(editorDirty&&editorTimer){clearTimeout(editorTimer);editorTimer=null;keepEditorDraft().catch(error=>notice('Could not save the local draft: '+error.message,true));}});
-async function indexCurrent(onQueue){
-  if(indexing)return indexing;
-  if(!profile)return [];
-  indexing=indexReference(store,profile,progress,onQueue);
-  try{return await indexing;}finally{indexing=null;}
-}
-async function ingest(file,handle=null){
-  if(indexing)throw new Error('Please wait for the current reference index to finish before importing another file.');
-  if(!file || file.size===0)throw new Error('Choose a non-empty text file.');
-  if(file.size>25*1024*1024)throw new Error('This file is over 25 MB. Split it into a smaller text file for now.');
-  const text=await file.text();
-  if(editorDirty && $('reference-editor').value!==text){await store.set('editorBackup',{text:$('reference-editor').value,updated:Date.now()});$('restore-reference').hidden=false;}
-  clearTimeout(editorTimer);editorTimer=null;
-  profile=await importReference(store,text,{name:file.name,modified:file.lastModified,size:file.size});
-  await store.set('editorDraft',null);setEditor(text);
-  await store.set('fileHandle',handle);showProfile();notice('Reference imported. Building its local search index…');
-  await indexCurrent();notice('Your reference is indexed and ready.');
-}
-async function syncFile(interactive=false){
-  const handle=await store.get('fileHandle');if(!handle)return;
-  let permission=await handle.queryPermission({mode:'read'});
-  if(permission!=='granted'&&interactive)permission=await handle.requestPermission({mode:'read'});
-  if(permission!=='granted')throw new Error('Click “Check for updates” in Your reference to allow reading your file again.');
-  const file=await handle.getFile();
-  if(!profile||file.lastModified!==profile.modified||file.size!==profile.fileSize){
-    if(editorDirty)throw new Error('Save or export your unsaved reference edits before refreshing the imported file.');
-    await ingest(file,handle);
-  }
-}
-$('pick-reference').addEventListener('click',async()=>{
-  try {
-    if(window.showOpenFilePicker){
-      const [handle]=await window.showOpenFilePicker({multiple:false,types:[{description:'Text or Markdown',accept:{'text/plain':['.txt','.md'],'text/markdown':['.md']}}]});
-      const file=await handle.getFile();await ingest(file,handle);
-    } else $('fallback-file').click();
-  } catch(error){if(error.name!=='AbortError')notice(error.message,true);}
-});
-$('fallback-file').addEventListener('change',async event=>{try{await ingest(event.target.files[0]);notice('Reference indexed. Re-import the file after you edit it.');}catch(error){notice(error.message,true);}finally{event.target.value='';}});
-$('refresh-reference').addEventListener('click',async()=>{try{const handle=await store.get('fileHandle');if(!handle){$('fallback-file').click();return;}await syncFile(true);await indexCurrent();notice('Reference file is up to date.');}catch(error){notice(error.message,true);}});
-$('save-reference').addEventListener('click',async()=>{try{const text=$('reference-editor').value;await ingest(new File([text],profile?.name||'this-is-me.md',{type:'text/plain',lastModified:Date.now()}),null);}catch(error){notice(error.message,true);}});
-$('export-reference').addEventListener('click',()=>{const text=$('reference-editor').value;if(!text.trim()){notice('There is no reference text to export.',true);return;}const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='this-is-me.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('A text backup was downloaded.');});
-$('restore-reference').addEventListener('click',async()=>{const backup=await store.get('editorBackup');if(!backup?.text)return;setEditor(backup.text,true);await keepEditorDraft();notice('Earlier unsaved text restored in the editor. Save and index it when ready.');});
-const referenceText=await store.get('referenceText'),editorDraft=await store.get('editorDraft'),editorBackup=await store.get('editorBackup');
-if(editorDraft?.text && (!profile||editorDraft.updated>profile.imported))setEditor(editorDraft.text,true);
+let source=null, importedFile=null, shownHash, manualRevision=0;
+const indexRuns=new Map();
+const profileForIndex=()=>source ? source.file : profile;
+const [referenceText,editorDraft,editorBackup]=await Promise.all(['referenceText','editorDraft','editorBackup'].map(key=>store.get(key)));
+if(typeof editorDraft?.text==='string' && (!profile||editorDraft.updated>=profile.imported))setEditor(editorDraft.text,true);
 else if(referenceText && profile && referenceText.hash===profile.hash)setEditor(referenceText.text);
 else setEditor('');
 if(editorBackup?.text)$('restore-reference').hidden=false;
-showProfile();if(profile){const old=await store.referenceChunks(profile.hash);progress(old.filter(c=>c.vector?.length).length,profile.chunks);}
+const libraryControls=await installProfileLibrary(store,(selected,file)=>{
+  source=selected; importedFile=file;
+  showProfile();
+  refreshSavedManual().catch(error=>notice(error.message,true));
+});
+async function refreshSavedManual(){
+  const version=++manualRevision, next=await store.get('profile');
+  if(version!==manualRevision || (next?.hash===profile?.hash && next?.imported===profile?.imported))return;
+  profile=next;
+  if(!editorDirty){
+    const saved=await store.get('referenceText');
+    if(version!==manualRevision)return;
+    if(!editorDirty && saved?.hash===next?.hash)setEditor(saved?.text??'');
+  }
+  showProfile();
+}
+function showProfile(){
+  const name=source?.sheet?.name || source?.file?.name;
+  const badge=$('active-profile-link'), action=$('reference-teaser-action');
+  badge.hidden=!source; badge.textContent=name||'';
+  badge.dataset.go=source?.sheet?'personas':'reference';badge.title='Active reference';
+  $('source-title').textContent=name || 'Your manual reference';
+  $('source-status').textContent=source ? 'Manual reference paused. Your notes, answers and learned writing style are saved for when you switch back.' : 'Your notes, saved answers and learned writing style are available for new drafts.';
+  $('manual-reference-fields').disabled=Boolean(source);
+  $('edit-my-notes').disabled=Boolean(source);
+  $('always').disabled=Boolean(source);
+  $('always-hint').textContent=source?'Paused with your manual reference.':'Guides replies that use your manual reference.';
+  $('use-manual-reference').hidden=!source;
+  $('use-imported-reference').hidden=!importedFile || Boolean(source?.file);
+  $('refresh-reference').hidden=!source?.file;
+  $('reference-name').textContent=importedFile?.name || 'Import a reference file';
+  $('reference-detail').textContent=importedFile ? importedFile.chars.toLocaleString()+' characters · '+importedFile.chunks.toLocaleString()+' searchable passages' : 'Choose a text or Markdown file to use for drafts.';
+  $('pick-reference').textContent=importedFile?'Choose another file':'Import text file';
+  $('imported-preview').hidden=!importedFile;
+  if($('imported-preview').open)showImportedText().catch(error=>notice(error.message,true));
+  $('reference-short').textContent=name || profile?.name || (questionTotal?questionTotal+' saved answers':'Optional reference');
+  action.dataset.go=source?.sheet?'personas':'reference';
+  action.textContent=source?.sheet?'Open profile library ↗':'Open your reference ↗';
+  $('reference-teaser-description').textContent=source?.sheet?'This draft uses the choices saved for this fictional profile.':source?.file?'New drafts use the imported file. Your manual reference is paused.':'Your own notes and answers are available for new drafts.';
+  if(!editorDirty || source)$('editor-status').textContent=savedEditorStatus();
+  else $('editor-status').textContent='Local draft saved. Save and index it to use these edits.';
+  const indexed=profileForIndex();
+  if(shownHash!==indexed?.hash){
+    shownHash=indexed?.hash;
+    $('index-progress').value=0;
+    $('index-label').textContent=indexed?'Checking indexed passages…':source?.sheet?'Profile ready':'No reference indexed yet';
+    if(indexed)store.referenceChunks(indexed.hash).then(chunks=>{
+      if(profileForIndex()?.hash===indexed.hash)progress(chunks.filter(c=>c.vector?.length).length,indexed.chunks);
+    }).catch(error=>notice(error.message,true));
+  }
+  $('index-progress').hidden=!indexed;
+  if(!indexed)$('index-label').textContent=source?.sheet?'Profile ready':'No reference indexed yet';
+}
+function progress(done,total){
+  $('index-label').textContent='Indexed '+done.toLocaleString()+' of '+total.toLocaleString()+' passages';
+  $('index-progress').max=Math.max(1,total);$('index-progress').value=done;
+}
+function indexProfile(current,onQueue){
+  if(!current)return Promise.resolve([]);
+  if(!indexRuns.has(current.hash)){
+    const update=(done,total)=>{if(profileForIndex()?.hash===current.hash)progress(done,total);};
+    const job=indexReference(store,current,update,onQueue).finally(()=>indexRuns.delete(current.hash));
+    indexRuns.set(current.hash,job);
+  }
+  return indexRuns.get(current.hash);
+}
+async function showImportedText(){
+  const preview=$('imported-preview'), content=$('imported-content');
+  content.textContent='';
+  if(!preview.open || !importedFile)return;
+  const saved=await store.get('importedReferenceText');
+  if(preview.open && saved?.hash===importedFile?.hash)content.textContent=saved.text;
+}
+$('imported-preview').addEventListener('toggle',()=>showImportedText().catch(error=>notice(error.message,true)));
+for(const [id,useFile] of [['use-manual-reference',false],['use-imported-reference',true]]){
+  $(id).addEventListener('click',()=>libraryControls.selectFile(useFile).catch(error=>notice(error.message,true)));
+}
+function editorCount(){$('reference-count').textContent=$('reference-editor').value.length.toLocaleString()+' characters';}
+$('edit-my-notes').addEventListener('click',()=>$('reference-editor').focus());
+function savedEditorStatus(){return source?'Your manual notes are paused and saved in this browser.':'Saved manual notes are available for personal replies.';}
+function setEditor(text,dirty=false){$('reference-editor').value=text;editorDirty=dirty;editorCount();$('editor-status').textContent=dirty&&!source?'Unsaved changes are kept as a local draft. Save and index them to use them in replies.':savedEditorStatus();}
+async function keepEditorDraft(){await store.set('editorDraft',{text:$('reference-editor').value,updated:Date.now()});}
+async function flushEditor(){
+  clearTimeout(editorTimer);editorTimer=null;
+  if(editorDirty)await keepEditorDraft();
+}
+$('reference-editor').addEventListener('input',()=>{
+  editorDirty=true;editorCount();$('editor-status').textContent='Saving your local draft…';
+  clearTimeout(editorTimer);editorTimer=setTimeout(async()=>{
+    try{await flushEditor();if(!source)$('editor-status').textContent='Local draft saved. Save and index it to use these changes in replies.';}
+    catch(error){notice('Could not save the local draft: '+error.message,true);}
+  },600);
+});
+$('reference-editor').addEventListener('blur',()=>{if(editorDirty && editorTimer)flushEditor().catch(error=>notice(error.message,true));});
+async function ingest(file,handle=null,expectedHash=null){
+  if(!file)return;
+  if(file.size===0)throw Error('Choose a non-empty text file.');
+  if(file.size>25*1024*1024)throw Error('Choose a reference file of 25 MB or less.');
+  const text=await file.text();
+  const next=await prepareReference(store,text,{name:file.name,modified:file.lastModified,size:file.size},importedFile);
+  if(!await store.saveImportedReference(next,text,handle,expectedHash))return;
+  await libraryControls.publish();
+  notice('Imported file selected. Indexing its passages…');
+  await indexProfile(next);
+  if(source?.file?.hash===next.hash)notice('Your imported reference is indexed and ready.');
+}
+async function syncFile(current,interactive=false){
+  const handle=await store.get('fileHandle');
+  if(!handle){if(interactive)$('fallback-file').click();return;}
+  let permission=await handle.queryPermission({mode:'read'});
+  if(permission!=='granted' && interactive)permission=await handle.requestPermission({mode:'read'});
+  if(permission!=='granted'){
+    if(interactive)throw Error('Allow read access to check for file updates.');
+    return;
+  }
+  const file=await handle.getFile();
+  if(file.lastModified!==current.modified || file.size!==current.fileSize)await ingest(file,handle,current.hash);
+  else if(interactive){await indexProfile(current);notice('Your imported reference is up to date.');}
+}
+$('pick-reference').addEventListener('click',async()=>{
+  try{
+    if(!window.showOpenFilePicker){$('fallback-file').click();return;}
+    const [handle]=await window.showOpenFilePicker({multiple:false,types:[{description:'Text or Markdown',accept:{'text/plain':['.txt','.md'],'text/markdown':['.md']}}]});
+    await ingest(await handle.getFile(),handle);
+  }catch(error){if(error.name!=='AbortError')notice(error.message,true);}
+});
+$('fallback-file').addEventListener('change',async event=>{
+  try{await ingest(event.target.files[0]);}catch(error){notice(error.message,true);}finally{event.target.value='';}
+});
+$('refresh-reference').addEventListener('click',async()=>{try{if(source?.file)await syncFile(source.file,true);}catch(error){notice(error.message,true);}});
+$('save-reference').addEventListener('click',async()=>{
+  const button=$('save-reference'),text=$('reference-editor').value,at=Date.now();
+  if(source || button.disabled)return;
+  button.disabled=true;
+  try{
+    clearTimeout(editorTimer);editorTimer=null;
+    if(editorDirty)await keepEditorDraft();
+    const next=await prepareReference(store,text,{name:'Manual reference'},profile);
+    next.imported=at;
+    await store.saveManualReference(next,text,at);
+    profile=next;
+    if($('reference-editor').value===text)setEditor(text);
+    await libraryControls.publish();
+    await indexProfile(next);
+    if(!source)notice('Your manual reference is indexed and ready.');
+  }catch(error){notice(error.message,true);}
+  finally{button.disabled=false;}
+});
+$('export-reference').addEventListener('click',()=>{const text=$('reference-editor').value;if(!text.trim()){notice('There is no reference text to export.',true);return;}const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='this-is-me.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('A text backup was downloaded.');});
+$('restore-reference').addEventListener('click',async()=>{const backup=await store.get('editorBackup');if(!backup?.text)return;setEditor(backup.text,true);await keepEditorDraft();notice('Earlier unsaved text restored in the editor. Save and index it when ready.');});
+showProfile();
 
 const questionInput=$('question-input'),answerInput=$('answer-input');
 let editingQuestion=null,questionDraftTimer=null,questionDraftWrite=Promise.resolve();
@@ -322,6 +406,7 @@ function addCommunitySources(parent,subreddit,community,learnedCount) {
 function showReferences(reference){
   const parent=$('used-notes');parent.replaceChildren();
   if(reference.persona){const label=document.createElement('p');label.textContent='Fictional profile · '+reference.persona;parent.append(label);}
+  if(reference.file){const label=document.createElement('p');label.textContent='Imported file · '+reference.file;parent.append(label);}
   addCommunitySources(parent,reference.subreddit,reference.community,reference.learnedCount);
   if(reference.mode==='technical-advice'){
     const label=document.createElement('p');
@@ -350,18 +435,21 @@ function communityFor(subreddit) {
 async function generate(post,account='',report,preview=false){
   if(!String(post.title||post.body||'').trim())throw new Error('Enter a post or question first.');
   const [community,library]=await Promise.all([communityFor(post.subreddit),store.get(LIBRARY_KEY)]);
-  const entry=activeEntry(library);
-  const storedStyle=entry ? null : await store.get(COMMENT_STYLE_KEY);
+  let selected=activeReference(library);
+  const groundedPost={...post,community};
+  if(selected?.file && !isTechnicalPost(groundedPost)){
+    await syncFile(selected.file);
+    selected=activeReference(await store.get(LIBRARY_KEY));
+  }
+  const storedStyle=selected ? null : await store.get(COMMENT_STYLE_KEY);
   const expected=String(account).trim().replace(/^\/?u\//i,'').toLowerCase();
   const learnedStyle=storedStyle && (!expected || String(storedStyle.account).toLowerCase()===expected) ? storedStyle : null;
-  const groundedPost={...post,community};
-  if(!entry && !isTechnicalPost(groundedPost)){
-    if(!editorDirty)await syncFile(false);
-    await indexCurrent(report ? queue=>report({stage:'queue',...queue}) : undefined);
-  }
+  const current=selected ? selected.file : profile;
+  if(current && !isTechnicalPost(groundedPost))await indexRuns.get(current.hash);
   const writing=readSettings();
   await store.set('writingSettings',writing);
-  return generateReply(store,groundedPost,writing,progress,learnedStyle,'',report,entry,preview);
+  const showIndex=(done,total)=>{if(current?.hash===profileForIndex()?.hash)progress(done,total);};
+  return generateReply(store,groundedPost,writing,showIndex,learnedStyle,'',report,selected,preview);
 }
 async function testReply(){
   const button=$('test-generate'),card=$('result-card'),output=$('test-output'),count=$('word-count');

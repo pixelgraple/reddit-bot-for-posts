@@ -17,7 +17,7 @@ async function digest(text) {
   return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
 
-export async function importReference(store,text,metadata={}) {
+export async function prepareReference(store,text,metadata={},previousProfile=null) {
   if(typeof text!=='string' || !text.trim())throw new Error('The reference file is empty.');
   const hash=await digest(text),chunks=chunkReference(text);
   if(!chunks.length)throw new Error('The reference file contains no readable text.');
@@ -25,7 +25,6 @@ export async function importReference(store,text,metadata={}) {
   if(existing.length!==chunks.length){
     // Reuse embeddings for unchanged passages when the user edits a long file.
     // The previous index is kept until the new one has been saved.
-    const previousProfile=await store.get('profile');
     const previous=previousProfile?.hash && previousProfile.hash!==hash ? await store.referenceChunks(previousProfile.hash) : [];
     const reusable=new Map();
     for(const chunk of [...previous,...existing])if(Array.isArray(chunk.vector)&&chunk.vector.length)reusable.set(chunk.heading+'\u0000'+chunk.text,chunk.vector);
@@ -34,11 +33,8 @@ export async function importReference(store,text,metadata={}) {
       await store.saveChunks(batch);
     }
   }
-  const profile={hash,name:String(metadata.name||'Reference file'),chars:text.length,chunks:chunks.length,fileSize:Number(metadata.size||0),
+  return {hash,name:String(metadata.name||'Reference file'),chars:text.length,chunks:chunks.length,fileSize:Number(metadata.size||0),
     modified:Number(metadata.modified||0),imported:Date.now()};
-  await store.set('referenceText',{hash,text});
-  await store.set('profile',profile);
-  return profile;
 }
 
 export async function indexReference(store,profile,onProgress=()=>{},onQueue) {
@@ -92,7 +88,7 @@ export async function indexQuestions(store,entries,onQueue) {
   })));
 }
 
-export async function generateReply(store,post,rawSettings,onProgress=()=>{},learnedStyle=null,previousReply='',report,entry=null,preview=false) {
+export async function generateReply(store,post,rawSettings,onProgress=()=>{},learnedStyle=null,previousReply='',report,source=null,preview=false) {
   if(!String(post.title||post.body||'').trim())throw new Error('Enter a post or question first.');
   const subreddit=subredditName(post.subreddit);
   if(blocksAiComments(post.community?.rules))throw new Error('The rules for r/'+subreddit+' prohibit AI-written or automated comments.');
@@ -101,11 +97,13 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
   const briefShowcase=isBriefShowcase(post);
   report?.({stage:'assembling'});
   const settings=normalizeSettings(rawSettings);
+  const entry=source?.sheet ? source : null;
+  const file=source?.file;
   const material=entry ? personaMaterial(entry) : null;
-  if (material) {
+  if (source) {
     learnedStyle=null;
     settings.always='';
-    settings.typo=material.hasTypos?'light':'none';
+    if (material) settings.typo=material.hasTypos?'light':'none';
   }
   const onQueue=report ? queue=>report({stage:'queue',...queue}) : undefined;
   let profile=null;
@@ -115,8 +113,8 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
     reference=chooseReference(material.sections,query,[],settings.contextChars);
     reference.mode='fictional-profile';
   } else if(!technical) {
-    profile=await store.get('profile');
-    const questions=await store.questions();
+    profile=file || await store.get('profile');
+    const questions=file ? [] : await store.questions();
     const notes=profile?await indexReference(store,profile,onProgress,onQueue):[];
     const answers=questions.length?await indexQuestions(store,questions,onQueue):[];
     const chunks=[...notes,...answers].map((chunk,id)=>({...chunk,id}));
@@ -187,6 +185,7 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
   }
   reference={...reference,subreddit,community:post.community,learnedCount:learnedStyle?.count||0};
   if(entry)reference.persona=entry.sheet.name;
+  if(file && !technical)reference.file=file.name;
   const profileName=entry ? entry.sheet.name : technical?'Technical advice':profile?.name||(reference.mode==='post-context'?'Post context':'Questions and answers');
   return {...result,reference,profile:{name:profileName,hash:profile?.hash||null},settings};
 }

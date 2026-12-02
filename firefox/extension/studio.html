@@ -63,7 +63,7 @@
               <label>Creativity <output id="creativity-output">0.65</output><input type="range" id="creativity" min="0.1" max="1.2" step="0.05" value="0.65"><span class="hint">Lower is steadier; higher gives more variety.</span></label>
               <label>Spelling and punctuation<select id="typo"><option value="none">Natural, no deliberate typos</option><option value="light">Occasional casual typo</option><option value="casual">More casual, follow my notes</option></select></label>
               <label>Reference space <output id="context-output">16,000 characters</output><input type="range" id="context-chars" min="2000" max="30000" step="1000" value="16000"><span class="hint">Larger excerpts use more GPU memory and time.</span></label>
-              <label>Always apply<textarea id="always" rows="5" maxlength="10000" placeholder="Your voice, punctuation, things never to say…"></textarea><span class="hint">Guides personal and opinion replies, even with an empty reference.</span></label>
+              <label>Always apply<textarea id="always" rows="5" maxlength="10000" placeholder="Your voice, punctuation, things never to say…"></textarea><span class="hint" id="always-hint">Guides replies that use your manual reference.</span></label>
               <details><summary>Advanced settings</summary><label>Writing model<input id="model" spellcheck="false"></label></details>
               <button id="save-settings">Save writing settings</button>
             </article>
@@ -72,9 +72,21 @@
         </div>
       </section>
       <section class="panel" id="panel-reference">
-        <div class="page-heading"><div><p class="eyebrow">THE THINGS THAT MAKE YOU, YOU</p><h1>Your reference<span class="heading-period">.</span></h1><p>This browser profile has its own notes and answers. Write in your own words to help replies sound like you.</p></div><button id="edit-my-notes" type="button">Edit my notes</button></div>
+        <div class="page-heading"><div><p class="eyebrow">THE THINGS THAT MAKE YOU, YOU</p><h1>Your reference<span class="heading-period">.</span></h1><p>Choose which reference to use for new drafts in this browser.</p></div><button id="edit-my-notes" type="button">Edit my notes</button></div>
         <div class="grid reference-grid">
           <div class="reference-main">
+          <article class="card reference-source" aria-labelledby="source-title">
+            <div class="section-heading"><div><p class="eyebrow">ACTIVE REFERENCE</p><h2 id="source-title">Your manual reference</h2></div></div>
+            <p id="source-status" role="status">Your notes and saved answers are available for new drafts.</p>
+            <div class="actions"><button id="use-manual-reference" class="primary" type="button" hidden>Use my manual reference</button><button type="button" data-go="personas">Choose a library profile</button></div>
+            <div class="drop"><strong id="reference-name">Import a reference file</strong><p id="reference-detail">Choose a text or Markdown file to use for drafts.</p>
+              <div class="actions"><button type="button" id="pick-reference">Import text file</button><button type="button" id="use-imported-reference" hidden>Use imported file</button><button type="button" id="refresh-reference" hidden>Check file for updates</button></div>
+              <input id="fallback-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+              <details id="imported-preview" hidden><summary>View imported text</summary><pre id="imported-content"></pre></details>
+            </div>
+            <div class="index-status"><span id="index-label">No reference indexed yet</span><progress id="index-progress" value="0" max="1"></progress></div>
+          </article>
+          <fieldset id="manual-reference-fields" class="reference-main manual-reference-fields" aria-label="Manual reference" aria-describedby="source-status" disabled>
           <article class="card" aria-labelledby="comment-style-title">
             <div class="section-heading"><div><h2 id="comment-style-title">Reddit comment style</h2><p>Learn writing habits from up to 50 recent comments by the account signed in here. My Voice skips comments that match its local drafts and posting records.</p></div></div>
             <div class="actions"><button type="button" class="primary" id="learn-comment-style">Learn from my Reddit comments</button><button type="button" id="clear-comment-style" hidden>Remove learned style</button></div>
@@ -95,14 +107,13 @@
             <p class="hint">Import adds questions to this browser. Export a backup if you move to another computer.</p>
           </article>
           <article class="card reference-card">
-            <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL NOTES</p><h2>A little about you</h2><p>Write here or import a plain text or Markdown file.</p></div><span class="section-number">02</span></div>
-            <div class="drop"><div><strong id="reference-name">Start writing or choose a file</strong><p id="reference-detail">The original file stays where you keep it. A searchable local copy is saved in this browser.</p></div><div class="actions"><button id="pick-reference">Import text file</button><button id="refresh-reference" disabled>Check file for updates</button><button id="restore-reference" hidden>Restore earlier unsaved text</button></div><input id="fallback-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden></div>
+            <div class="section-heading"><div><p class="eyebrow">YOUR PERSONAL NOTES</p><h2>A little about you</h2><p>Write the details you want to use in manual mode.</p></div><span class="section-number">02</span></div>
             <label for="reference-editor">Your notes <output id="reference-count">0 characters</output></label>
             <textarea id="reference-editor" rows="18" spellcheck="true" placeholder="# About me&#10;&#10;# My experiences&#10;&#10;# My views&#10;&#10;# My writing style"></textarea>
             <p class="hint" id="editor-status">Edits are saved as a local draft. Save and index your notes to use them in replies.</p>
-            <div class="actions"><button class="primary" id="save-reference">Save and index my reference</button><button id="export-reference">Export text backup</button></div>
-            <div class="index-status"><span id="index-label">No file indexed yet</span><progress id="index-progress" value="0" max="1"></progress></div>
+            <div class="actions"><button class="primary" id="save-reference">Save and index my reference</button><button id="export-reference">Export text backup</button><button id="restore-reference" hidden>Restore earlier unsaved text</button></div>
           </article>
+          </fieldset>
           </div>
           <aside class="stack"><article class="card soft"><p class="eyebrow">A HELPFUL PLACE TO START</p><h3>What belongs here?</h3><p>Include your views, experiences, favorite expressions, example replies, and anything you never want the AI to claim.</p><p>Headings like <code># Family</code> or <code># Writing style</code> make your notes easier to search.</p></article><article class="quiet-note"><span aria-hidden="true">↗</span><div><strong>How it works</strong><p>Your questions and notes help with personal replies. Learned Reddit writing habits can guide both personal and technical drafts.</p></div></article></aside>
         </div>
@@ -233,7 +244,7 @@
       <p class="hint" id="pool-share-hint">Optional. Shared GPU requests omit your Reddit username by default. Usage is free.</p>
       <p class="hint">Public drafting sends the post and relevant context to the shared service. Indexing sends the reference passages you import.</p>
     </div>
-    <p id="gpu-helper-note" class="hint" hidden>You can use the public queue or an existing local Ollama installation. The <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.3.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a> can install the models or connect a personal rental.</p>
+    <p id="gpu-helper-note" class="hint" hidden>You can use the public queue or an existing local Ollama installation. The <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.4.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a> can install the models or connect a personal rental.</p>
     <form id="gpu-local-setup" class="gpu-box" hidden>
       <h3>Install on this computer</h3>
       <p>My Voice downloads Ollama, the writing model and the reference model into your Ubuntu account. Allow several GB of disk space. This uses the same physical GPU as your local image generators.</p>

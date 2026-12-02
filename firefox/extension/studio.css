@@ -152,6 +152,16 @@ summary { cursor: pointer; color: #5b8c70; font-size: 12px; font-weight: 650; }
 .drop .actions { margin-top: 14px; }
 .reference-card > textarea { min-height: 300px; }
 .reference-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.manual-reference-fields { padding:0; margin:0; border:0; }
+.manual-reference-fields:disabled .card { background:#f2f3f2; border-color:#d9deda; color:#56615a; box-shadow:none; }
+.manual-reference-fields:disabled :is(h2,h3,.eyebrow,.section-number) { color:#65726a; }
+.manual-reference-fields:disabled :is(input,textarea,select), #always:disabled { background:#e9ece9; border-color:#d4dad5; color:#58645c; cursor:not-allowed; }
+.manual-reference-fields:disabled button { filter:grayscale(1); }
+.reference-source { border-color:#b9d2bf; }
+.reference-source .drop { margin-top:16px; }
+.reference-source h2,.reference-source strong { overflow-wrap:anywhere; }
+#imported-preview { margin-top:12px; }
+#imported-content { max-height:16rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.5; }
 .questions-card form { margin-top: 22px; }
 .questions-card textarea { min-height: 120px; }
 .question-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 21px; border-top: 1px solid #e8eee6; }

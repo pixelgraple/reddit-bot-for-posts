@@ -6,6 +6,8 @@ The extension stores reference text, saved answers, unfinished edits, settings, 
 
 Each browser profile has its own library. Switching Reddit accounts within the same profile keeps the same library. A fresh profile or a different browser starts empty. The distributed extension contains no personal reference sheet.
 
+When an imported file or a downloaded library profile is active, the browser keeps your manual notes, saved answers and learned comment style for later. New drafts use the selected source. Your personal “Always apply” instructions resume with your manual reference.
+
 The questions form keeps an unfinished entry locally while you type. Saved questions are included in the extension's searchable reference. When writing a reply, selected notes and questions can be placed into the model's prompt and influence the result. Include only material you are willing to use in a draft, and check the finished reply before sharing it.
 
 If you select **Learn from my comments**, the extension analyzes up to 50 eligible comments from the signed-in account. It saves your account name and summary information such as typical length and writing traits. Use **Remove learned style** to clear that information.

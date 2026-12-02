@@ -1,5 +1,5 @@
 import {
-  FACETS, GROUPS, LIBRARY_KEY, PROFILE_PAGE, activeEntry, downloadSheet, emptyLibrary,
+  FACETS, GROUPS, IMPORTED_FILE, LIBRARY_KEY, PROFILE_PAGE, activeReference, downloadSheet, emptyLibrary,
   enabledRows, exportSheet, fetchCatalog, installSheet, setActive, setChoices,
 } from './personas.mjs';
 
@@ -72,14 +72,17 @@ export async function installProfileLibrary(store, onChange) {
     if (version !== readVersion) return;
     library = saved ?? emptyLibrary();
     if (selected && !library.items[selected]) selected = null;
-    onChange(activeEntry(library));
+    onChange(activeReference(library),library.file);
     render();
+  }
+  async function publish() {
+    channel?.postMessage('updated');
+    await refresh();
   }
   async function commit(change, message) {
     try {
       await store.updateLibrary(change);
-      channel?.postMessage('updated');
-      await refresh();
+      await publish();
       say(message);
     } catch (error) {
       await refresh();
@@ -157,12 +160,12 @@ export async function installProfileLibrary(store, onChange) {
     return el;
   }
   function renderHome() {
-    const current = byId('library-current'), active = activeEntry(library);
+    const current = byId('library-current'), active = activeReference(library);
     const desc = node('div');
-    desc.append(node('span','pl-caption','ACTIVE REFERENCE'), node('strong', '', active?.sheet.name ?? 'Personal mode'));
-    current.replaceChildren(desc, active
+    desc.append(node('span','pl-caption','ACTIVE REFERENCE'), node('strong', '', active?.sheet?.name ?? active?.file?.name ?? 'Personal mode'));
+    current.replaceChildren(desc, active?.sheet
       ? button('Customize active profile', () => openDetail(active.sheet.id), 'pl-link', 'current-edit')
-      : node('span', 'pl-current-note', 'Your own notes and answers, when available.'));
+      : node('span', 'pl-current-note', active?.file ? 'Imported text file' : 'Your own notes and answers, when available.'));
     byId('library-local').setAttribute('aria-pressed', String(view === 'local'));
     byId('library-github').setAttribute('aria-pressed', String(view === 'github'));
     const source = view === 'github' ? catalog ?? [] : Object.values(library.items).map(item => item.sheet);
@@ -273,4 +276,11 @@ export async function installProfileLibrary(store, onChange) {
     if (!document.hidden) refresh().catch(e => say(e.message,true));
   });
   await refresh();
+  return {publish, async selectFile(useFile) {
+    await store.updateLibrary(state => {
+      if (useFile && !state.file) throw Error('Import a reference file first.');
+      state.active = useFile ? IMPORTED_FILE : null;
+    });
+    await publish();
+  }};
 }
