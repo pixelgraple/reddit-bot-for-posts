@@ -38,8 +38,11 @@ test('one range accepts both 10 and 80 words on a short thread, and 300 when det
 
 test('profile ranges apply to previews, public and technical replies, including repair prompts',async t=>{
   const requests=[];
+  const isReview=payload=>payload.messages[0].content.startsWith('Check the factual grounding');
   const network=t.mock.method(globalThis,'fetch',async(url,request)=>{
-    const payload=JSON.parse(request.body);requests.push(payload);
+    const payload=JSON.parse(request.body);
+    if(isReview(payload))return Response.json({message:{content:'SUPPORTED'}});
+    requests.push(payload);
     return Response.json({message:{content:words(requests.length===1?10:80)}});
   });
   const entry={sheet,off:[],replyLength:{min:80,max:90}};
@@ -50,7 +53,7 @@ test('profile ranges apply to previews, public and technical replies, including 
   assert.equal((await run({title:'My Python script exits. What do I check?'},false)).count,80);
   assert.equal((await run({subreddit:'StableDiffusion',title:'Workflow included',media:'image'},false)).count,80);
   for(const {messages} of requests)assert.match(messages.at(-1).content,/between 80 and 90 words/);
-  network.mock.mockImplementation(async()=>Response.json({message:{content:words(15)}}));
+  network.mock.mockImplementation(async(url,request)=>Response.json({message:{content:isReview(JSON.parse(request.body))?'SUPPORTED':words(15)}}));
   delete entry.replyLength;
   assert.equal((await run({title:'Would you keep it?'},false)).count,15);
   assert.deepEqual(defaults.replyLength,{min:10,max:30});

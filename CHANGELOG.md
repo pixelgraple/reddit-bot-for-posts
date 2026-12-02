@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.0
+
+- Character replies use the selected voice while staying grounded in details the post actually supplies. Writing examples and memories no longer introduce unrelated objects, events or observations into ordinary reactions.
+
 ## 2.7.0
 
 - Each downloaded profile has a **Desired reply length** under **Customize → Personality**. Save a minimum and maximum from 1 to 300 words or use your browser default. Older target lengths become the maximum, with a starting minimum of 10.

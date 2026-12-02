@@ -12,6 +12,7 @@ const bytes = file => readFile(new URL(file,folder));
 const listing = JSON.parse(await bytes('catalog.json'));
 const sheets = await Promise.all(listing.profiles.map(async p => validateSheet(JSON.parse(await bytes(p.id+'.json')))));
 const sample = sheets.find(p=>p.id==='mara-bell');
+const isGroundingReview=messages=>messages[0].content.startsWith('Check the factual grounding');
 
 test('the release catalog matches all 30 sheets, their hashes and 720 unique memories', async () => {
   assert.deepEqual(await catalog(), listing);
@@ -121,7 +122,7 @@ test('private full-memory requests read the entire enabled story offline, indepe
   await assert.rejects(open('Tell me a full memory about a zeppelin from when you were five.'),/No enabled memory/);
   assert.equal(network.mock.callCount(),0);
   const short='I would keep the drawing alongside the map so you can look at both together.';
-  network.mock.mockImplementation(async()=>Response.json({message:{content:short}}));
+  network.mock.mockImplementation(async(_url,opts)=>Response.json({message:{content:isGroundingReview(JSON.parse(opts.body).messages)?'SUPPORTED':short}}));
   assert.equal((await open('Tell me a full memory, but summarize it in two sentences.')).reply,short);
   const publicReply=await generateReply({},{title:'Tell me a full memory from when you were five.'},{targetWords:30},undefined,null,'',undefined,entry,false);
   assert.equal(publicReply.reply,short);
@@ -143,7 +144,9 @@ test('public drafts retry an invented routine without feeding that story back to
     "You could pencil the names onto a tray map and keep it beside the pots."];
   const requests=[];
   t.mock.method(globalThis,'fetch',async(url,opts)=>{
-    requests.push(JSON.parse(opts.body).messages);
+    const {messages}=JSON.parse(opts.body);
+    if(isGroundingReview(messages)) return Response.json({message:{content:'SUPPORTED'}});
+    requests.push(messages);
     return Response.json({message:{content:texts[requests.length-1]}});
   });
   const result=await generateReply({},{title:'How should I label seedlings?'},{targetWords:300},undefined,null,'',undefined,{sheet:sample,off:[]});
@@ -206,7 +209,9 @@ test('actual draft generation isolates selected character material, personal dat
   const output='The way the story turns on that small detail makes sense to me. Sometimes the first thing you remember about a place is an ordinary sound, and the rest of the room comes back after it.';
   t.mock.method(globalThis,'fetch',async(url,opts)=>{
     assert.equal(new URL(url).pathname,'/api/chat');
-    requests.push(JSON.parse(opts.body).messages.map(message=>message.content).join('\n'));
+    const {messages}=JSON.parse(opts.body);
+    if(isGroundingReview(messages)) return Response.json({message:{content:'SUPPORTED'}});
+    requests.push(messages.map(message=>message.content).join('\n'));
     return new Response(JSON.stringify({message:{content:output}}));
   });
   installSheet(lib,sample); setActive(lib,sample.id,true);
@@ -221,15 +226,16 @@ test('actual draft generation isolates selected character material, personal dat
   await write(post,false);
   await write({title:'Why does my Python script stop at import?'},false);
   assert.match(requests[0],/private character preview/);
-  assert.match(requests[1],/fictional example/);
-  for (const request of requests.slice(0,2)) {
-    assert.ok(request.includes(sample.childhood[1].text));
-    assert.ok(!request.includes(sample.childhood[0].text));
+  assert.ok(requests[0].includes(sample.childhood[1].text));
+  assert.ok(requests[0].includes(sample.typing[1].example));
+  assert.ok(!requests[0].includes(sample.childhood[0].text));
+  for (const request of requests.slice(1)) {
+    assert.ok(!request.includes(sample.childhood[1].text));
+    assert.ok(!request.includes(sample.typing[1].example));
   }
   for(const request of requests) {
     assert.ok(request.includes(sample.typing[1].text));
     assert.ok(!request.includes(sample.typing[0].text));
-    assert.ok(request.includes(sample.typing[1].example));
     assert.ok(!request.includes(sample.typing[0].example));
     assert.doesNotMatch(request,/PRIVATE_/);
   }

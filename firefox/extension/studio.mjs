@@ -463,7 +463,7 @@ function showReferences(reference){
     parent.append('Drafted from the post and your writing settings. Add a few answers in Your reference to personalize replies.');
     return;
   }
-  if(!reference.sections.length && !reference.learnedCount){parent.append(reference.persona?'The character’s voice was used. No background memories matched this post.':'No relevant passages were found.');return;}
+  if(!reference.sections.length && !reference.learnedCount){parent.append(reference.persona?'The character’s voice was used for this reply.':'No relevant passages were found.');return;}
   for(const section of reference.sections){const item=document.createElement('div');item.className='passage';const heading=document.createElement('strong');heading.textContent=section.heading;item.append(heading,document.createTextNode(section.text));parent.append(item);}
 }
 const communityReads = new Map();

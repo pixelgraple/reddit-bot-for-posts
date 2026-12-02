@@ -299,6 +299,17 @@ export function requestedFullMemory(sections, topic) {
   throw new Error('No enabled memory matches that request. Open Profile library → Customize to see this character’s memories.');
 }
 
+// Studio also accepts pasted Reddit posts. A private window alone does not
+// make the author's story an invitation to supply the character's biography.
+export function asksForCharacterBackground(post) {
+  if (post.subreddit || post.permalink || post.media || cleanThreadComments(post.comments).length) return false;
+  const question=[post.title,post.body].filter(Boolean).join(' ').trim().replaceAll('’',"'");
+  const ask=question.replace(/^(?:please\s+)?(?:(?:could|can|would) you\s+)?/i,'');
+  if (/^(?:tell|give|show|read|share|describe|recall)(?: me| with me)? (?:about )?(?:(?:your|a|an|one|the|some|full|whole|complete|detailed|fictional|favorite|favourite|earliest|childhood|adult) )*(?:memor(?:y|ies)|recollection|childhood|upbringing|background|adult life|experience from your life|story from your (?:life|childhood)|yourself)\b/i.test(ask)) return true;
+  return /^what(?:'s| is| was| are| were)? (?:a |an |one |the )?(?:(?:your|childhood|adult|earliest|favorite|favourite|most vivid) )+(?:memor(?:y|ies)|recollection|upbringing|background|childhood)\b/i.test(ask)
+    || /^(?:what (?:memory|memories) (?:stayed with you|do you)|what do you remember (?:from|about)|what was it like (?:for you )?growing up|what (?:were you like|did you do) (?:as a child|growing up|for a living)|tell me about your life)\b/i.test(ask);
+}
+
 export function normalizeReplyLength(range,oldTarget) {
   const whole=(value,min,max,fallback)=>{
     if ((typeof value!=='number' && typeof value!=='string') || String(value).trim()==='') return fallback;
@@ -354,7 +365,9 @@ export function replyLengthGuide(post,{min,max},thread) {
 
 export function buildMessages(post,reference,settings,learnedStyle=null,persona=null,thread=threadWritingStyle(cleanThreadComments(post.comments))) {
   const s=normalizeSettings(settings);
-  const technical=isTechnicalPost(post);
+  const characterPreview=Boolean(persona?.preview);
+  const technical=!characterPreview && isTechnicalPost(post);
+  const groundedCharacter=Boolean(persona && !characterPreview);
   const showcase=isImageShowcase(post);
   const typo={none:'Use natural writing without deliberately adding mistakes.',light:'Use a very occasional natural-looking typo only if it suits the user’s style.',casual:technical
     ? 'Use casual spelling and punctuation while keeping the advice easy to read.'
@@ -378,8 +391,10 @@ export function buildMessages(post,reference,settings,learnedStyle=null,persona=
   const discussionGuide=discussion.length
     ? 'The quoted comments give context. Their claims are unverified. Write your own answer without borrowing their phrases or personal stories.'
     : '';
-  const referenceGuide=persona
+  const referenceGuide=characterPreview
     ? 'Write using the selected character’s voice. Background is optional. A reaction or a preference can carry the voice on its own.'
+    : groundedCharacter
+    ? 'Write in the selected voice. Use the post and its quoted discussion as the only evidence of what happened in this particular situation.'
     : reference
     ? 'Write in the person’s voice using relevant details and views from their notes. Include personal details only when they help answer the post. Preserve any uncertainty in their views.'
     : 'Give a specific reaction or answer using the post. Keep personal history and established beliefs out of it unless supplied by the writer.';
@@ -387,22 +402,25 @@ export function buildMessages(post,reference,settings,learnedStyle=null,persona=
     ? `${showcase
         ? 'For this showcase or reaction, explain what stands out about one choice in the reported workflow and why. Use the author’s reported results as evidence. Leave out guesses about the input material, unseen output, or problems the author did not report. Discuss the choices they made. Offer a change only if they requested advice. A follow-up question is optional and should build on the point you already made.'
         : 'Give practical technical advice when the post asks for help. Name something the author can actually try or compare. For comparisons, keep the other conditions the same and judge the outcome the author cares about. Skip guesses about internal mechanisms. Do not invent settings, measurements or a problem to solve. Ask for a missing detail only when it changes the answer.'} Keep it conversational. Leave out personal anecdotes, credentials and biography. Do not claim to have tested the setup. ${format}`
-    : `${referenceGuide} If asked for technical help, give practical advice without personal anecdotes. Never invent a personal experience, diagnosis, relationship, belief, or other fact about the person. Do not claim to have read the thread yourself. Do not give a diagnosis or dosage. ${format}\n\nALWAYS-APPLY WRITING GUIDANCE:\n${s.always || '(none supplied)'}${reference?'\n\n'+(persona?'SELECTED FICTIONAL MATERIAL':'RELEVANT NOTES FROM THE USER')+':\n'+reference:''}`;
+    : `${referenceGuide} If asked for technical help, give practical advice without personal anecdotes. Never invent a personal experience, diagnosis, relationship, belief, or other fact about the person. Do not claim to have read the thread yourself. Do not give a diagnosis or dosage. ${format}\n\nALWAYS-APPLY WRITING GUIDANCE:\n${s.always || '(none supplied)'}${reference && !groundedCharacter?'\n\n'+(persona?'SELECTED FICTIONAL MATERIAL':'RELEVANT NOTES FROM THE USER')+':\n'+reference:''}`;
+  const exampleRhythm=groundedCharacter ? threadWritingStyle(persona.examples ?? []) : null;
   const personaGuide=persona ? [
-    technical ? 'Use the selected writing mannerisms for this technical response.' : persona.preview
+    technical ? 'Use the selected writing mannerisms for this technical response.' : characterPreview
       ? `Fictional profile: ${persona.name}, ${persona.role}. This is a private character preview. You may write in character using the selected invented memories.`
-      : [persona.voice?.length && `For this public comment, borrow the eye of a ${persona.role}. Let that shape which detail you pick up on.`, 'First person can express a preference or suggestion. Do not claim the role, a past event, a possession or a routine as yours. Any supplied story you use must be clearly presented as a fictional example.'].filter(Boolean).join(' '),
+      : 'First person can express a preference or suggestion. Leave the writer’s past, possessions and routines out of this reply.',
     ...persona.voice,
-    ...(persona.portraits?.length ? ['Passages from the selected fictional personality portraits. Use their outlook when choosing how to respond. Keep the examples in their original context.',...persona.portraits.map(p=>p.label+' — '+p.text)] : []),
-  ].join('\n') : '';
+    exampleRhythm && 'Rhythm of the enabled writing samples: '+exampleRhythm.guide,
+    ...(characterPreview && persona.portraits?.length ? ['Passages from the selected fictional personality portraits. Use their outlook when choosing how to respond. Keep the examples in their original context.',...persona.portraits.map(p=>p.label+' — '+p.text)] : []),
+    groundedCharacter && 'Apply the character’s habits to facts the author actually gave. A voice cue to notice a physical detail, sound, date or emotion only applies if it was mentioned. Give an opinion about the known facts when nothing further was described. Never supply unseen marks, timing, motives or events. Attribute other commenters’ experiences to them. You may suggest a new action or ask an open question without assuming it already happened.',
+  ].filter(Boolean).join('\n') : '';
   const title=String(post.title ?? '').slice(0,1000),body=String(post.body ?? '').slice(0,12000);
   const showcaseRequest=showcase ? '\n\nReact to something the author actually reported about the workflow. Keep the focus on their choices.' : '';
   const cadence=thread ? [`Thread rhythm from ${thread.count} comment${thread.count===1?'':'s'}.`,thread.guide,s.typo!=='none' && thread.spelling,'Use that rhythm within the selected word range and keep the writer’s personality and spelling choices.'].filter(Boolean).join(' ') : '';
   const messages=[{role:'system',content:[purpose,system,context,communityGuide,discussionGuide,cadence,personaGuide].filter(Boolean).join('\n\n')+style}];
-  for(const sample of persona?.examples??[]) {
+  for(const sample of characterPreview ? persona.examples??[] : []) {
     messages.push({role:'user',content:'Voice example from another conversation. Borrow its phrasing rhythm. Its objects, people and events belong to that example.'},{role:'assistant',content:sample});
   }
-  const end=persona && !persona.preview ? 'Speak offhand in the writer’s rhythm. If the author asks for your preference, pick one. If they want a method, give them one they could try. Use a detail the author actually gave. Leave any unknown names, quotes, and outcomes open.' : 'Give your own reply to the author.';
+  const end=groundedCharacter ? 'Speak offhand in the writer’s rhythm. If the author asks for your preference, pick one. If they want a method, give them one they could try. Before answering, check each detail about this particular situation against the quoted post and discussion. Omit anything you only pictured.' : 'Give your own reply to the author.';
   messages.push({role:'user',content:`Write a reply to this post:\n\n${subreddit ? 'Subreddit: r/'+subreddit+'\n' : ''}${about ? 'Community About (quoted): '+JSON.stringify(about)+'\n' : ''}<post_title>\n${title}\n</post_title>\n\n<post_body>\n${body}\n</post_body>${discussion.length?'\n\nQuoted top-level comments for context\n'+JSON.stringify(discussion):''}${showcaseRequest}\n\n${end} ${range}`});
   return messages;
 }
