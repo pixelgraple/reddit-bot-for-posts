@@ -1,4 +1,4 @@
-"""Build the unsigned Firefox extension and Ubuntu desktop helper on Linux."""
+"""Build the Chrome/Brave and Firefox extensions plus their optional Ubuntu helper."""
 import argparse
 import json
 import os
@@ -6,28 +6,31 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from zipfile import ZIP_DEFLATED, ZipFile
+from browser_package import build_extensions, chromium_id, extension_files, manifest_for
 
 PROJECT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--out", type=Path, default=PROJECT / "dist", help="Output directory")
-OUTPUTS = parser.parse_args().out.resolve()
-VERSION = json.loads((PROJECT / "extension/manifest.json").read_text())["version"]
+parser.add_argument("--extensions-only", action="store_true", help="Build browser ZIPs without dpkg-deb")
+args = parser.parse_args()
+OUTPUTS = args.out.resolve()
+VERSION = manifest_for("firefox")["version"]
 OUTPUTS.mkdir(parents=True, exist_ok=True)
-extension = PROJECT / "extension"
-zip_path = OUTPUTS / f"myvoice-firefox-{VERSION}.zip"
-with ZipFile(zip_path, "w", ZIP_DEFLATED) as package:
-    for file in sorted(extension.rglob("*")):
-        if file.is_file():
-            package.write(file, file.relative_to(extension))
-with ZipFile(zip_path) as package:
-    assert package.testzip() is None and json.loads(package.read("manifest.json"))["version"] == VERSION
+assert chromium_id() == (PROJECT.parent / "extension-id.txt").read_text().strip()
+build_extensions(OUTPUTS)
+if args.extensions_only:
+    raise SystemExit(0)
 
 with tempfile.TemporaryDirectory(prefix="myvoice-deb-") as tmp:
     root = Path(tmp) / "root"
     target = root / "usr/share/myvoice-firefox"
     target.mkdir(parents=True)
-    shutil.copytree(PROJECT / "extension", target / "extension")
+    for name, content in extension_files("firefox"):
+        path = target / "extension" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    (target / "chromium-manifest.json").write_text(json.dumps(manifest_for("chrome-brave"), ensure_ascii=False), encoding="utf-8")
+    shutil.copyfile(PROJECT / "browser_package.py", target / "browser_package.py")
     target.joinpath("companion").mkdir()
     for name in ("host.py", "model_rpc.py", "cloud.py", "remote_setup.py", "install-engine.sh", "keep-warm.py", "public_pool.py", "gpu_manager.py"):
         shutil.copyfile(PROJECT / "companion" / name, target / "companion" / name)
@@ -41,22 +44,33 @@ Maintainer: My Voice
 Depends: python3 (>= 3.9), python3-gi, gir1.2-gtk-3.0, openssh-client, curl, zstd, zenity
 Section: utils
 Priority: optional
-Description: Firefox Reddit reply studio with local and shared GPU connections
- Includes the Ubuntu desktop helper, Firefox extension and graphical setup.
+Description: My Voice reply studio for Firefox, Google Chrome and Brave
+ Includes per-user GPU connections, browser extensions and graphical setup.
 """)
     launcher = root / "usr/bin/myvoice-firefox-setup"
     launcher.parent.mkdir(parents=True)
     launcher.write_text("""#!/bin/sh
 set -eu
 python3 /usr/share/myvoice-firefox/install-ubuntu.py
-zenity --info --title='My Voice for Firefox' --width=440 --ok-label='Open Firefox' --text='In Firefox, choose Load Temporary Add-on. Open Desktop → Reddit Bot Files and select manifest.json.\n\nOpen My Voice, then choose Public queue, My Vast rental, or Local GPU in GPU settings.'
-exec firefox --new-tab 'about:debugging#/runtime/this-firefox'
+browser=$(zenity --list --title='Set up My Voice' --text='Which browser will you use?' --column=Browser 'Firefox' 'Google Chrome' 'Brave') || exit 0
+case "$browser" in
+  Firefox)
+    zenity --info --title='My Voice for Firefox' --width=440 --ok-label='Open Firefox' --text='Choose Load Temporary Add-on. Open Desktop → Reddit Bot Files and select manifest.json. Repeat after fully restarting Firefox.'
+    exec firefox --new-tab 'about:debugging#/runtime/this-firefox' ;;
+  'Google Chrome') page='chrome://extensions'; program=google-chrome ;;
+  Brave) page='brave://extensions'; program=brave-browser ;;
+  *) exit 0 ;;
+esac
+zenity --info --title="My Voice for $browser" --width=440 --text="In $browser open $page and turn on Developer mode. Click Load unpacked and choose Desktop → My Voice for Chrome and Brave."
+if command -v "$program" >/dev/null 2>&1; then exec "$program" "$page"; fi
 """)
     shortcut = root / "usr/share/applications/myvoice-firefox.desktop"
     shortcut.parent.mkdir(parents=True)
     shortcut.write_text("""[Desktop Entry]
 Type=Application
-Name=Set up My Voice for Firefox
+Name=Set up My Voice
+Comment=Install the Firefox, Chrome or Brave extension and GPU helper
+Keywords=My Voice;Firefox;Google Chrome;Brave;GPU;
 Exec=/usr/bin/myvoice-firefox-setup
 Icon=/usr/share/myvoice-firefox/extension/icons/128.png
 Categories=Utility;
@@ -76,7 +90,14 @@ Terminal=false
     subprocess.run(setup, check=True, env=setup_env)
     manifest = json.loads((temp_home / ".mozilla/native-messaging-hosts/io.myvoice.gpu.json").read_text())
     assert os.access(manifest["path"], os.X_OK)
+    assert manifest["allowed_extensions"] == [manifest_for("firefox")["browser_specific_settings"]["gecko"]["id"]]
     assert (temp_home / "Desktop/Reddit Bot Files/manifest.json").is_file()
+    chromium_folder = temp_home / "Desktop/My Voice for Chrome and Brave"
+    assert json.loads((chromium_folder / "manifest.json").read_text()) == manifest_for("chrome-brave")
+    for folder in ("google-chrome", "BraveSoftware/Brave-Browser", "chromium"):
+        host = json.loads((temp_home / ".config" / folder / "NativeMessagingHosts/io.myvoice.gpu.json").read_text())
+        assert host["allowed_origins"] == [f"chrome-extension://{chromium_id()}/"]
+        assert "allowed_extensions" not in host and host["path"] == manifest["path"]
     shortcut = temp_home / "Desktop/io.myvoice.GpuManager.desktop"
     assert not shortcut.exists()
     owner = temp_home / ".local/share/myvoice-connection/queue-owner"

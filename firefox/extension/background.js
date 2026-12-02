@@ -1,3 +1,4 @@
+import './webextension.mjs';
 import {openStore} from './storage.mjs';
 import {cancelReply, deliverDueReply, enqueueReply, recoverInterrupted, setQueuePaused} from './posting.mjs';
 import {cleanThreadComments, redditPostUrl} from './core.mjs';

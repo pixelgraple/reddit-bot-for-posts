@@ -1,5 +1,5 @@
 (() => {
-  const runtime=browser.runtime;
+  const runtime=(globalThis.browser ?? globalThis.chrome).runtime;
   function runtimeAvailable() {
     try {return Boolean(runtime.id);}
     catch {return false;}

@@ -1,5 +1,6 @@
 import {desktop} from './gpu-client.mjs';
-import {publicSelected,selectPublic,awaitDesktopSelection,publicStatus,queueDuration} from './public-queue.mjs';
+import {selectedRoute,selectPublic,selectLocalOllama,awaitDesktopSelection,publicStatus,queueDuration} from './public-queue.mjs';
+import {CHAT_MODEL,EMBED_MODEL,localModels} from './ollama.mjs';
 
 export function installGpuControls() {
   const el = id => document.getElementById(id);
@@ -7,7 +8,7 @@ export function installGpuControls() {
   const manager = el('gpu-pool-owner'), manageButton = el('gpu-manage');
   let state, health = {}, refreshing = false, polling = false, requesting = false;
   let section = '', timer, lastJob = '', revision = 0;
-  let publicMode = false, pool = null, publicError = '', inspectingPool = false, publicRefreshing = false;
+  let route = 'auto', pool = null, publicError = '', inspectingPool = false, publicRefreshing = false;
   let helper = true;
   const empty = {mode:'local',address:'',gpu:'',owner:false,poolOwner:false,devices:[],job:{state:'idle',message:''}};
   const busy = () => requesting || state?.job.state === 'running';
@@ -27,10 +28,12 @@ export function installGpuControls() {
   }
   function draw() {
     if (!state) return;
-    const running = busy(), mode = state.mode, selected = health[mode];
+    const publicMode = route === 'public';
+    const direct = route === 'loopback' || (route === 'auto' && !helper);
+    const running = busy(), mode = direct ? 'local' : state.mode, selected = direct ? health.direct : health[mode];
     const label = mode === 'cloud' ? 'My rental' : 'Local GPU';
     trigger.textContent = publicMode ? ('Public queue' + (pool?.capacity ? ' ready' : ' · offline') + ' ▾') :
-      (helper ? label + (selected?.ready ? ' ready' : selected ? ' · setup' : '') : 'GPU settings') + ' ▾';
+      (helper || selected?.ready ? label + (selected?.ready ? ' ready' : selected ? ' · setup' : '') : 'GPU settings') + ' ▾';
     trigger.classList.toggle('error', publicMode ? !pool?.capacity : helper && !!selected && !selected.ready);
     el('gpu-public-card').classList.toggle('gpu-selected',publicMode);
     el('gpu-public-state').textContent = !pool ? (publicError ? 'Queue service unavailable' : 'Checking shared GPUs…') : pool.capacity ?
@@ -49,16 +52,18 @@ export function installGpuControls() {
     el('gpu-sharing').hidden = !helper;
     manager.hidden = manageButton.hidden = !state.poolOwner;
     for (const choice of ['local', 'cloud']) {
-      const live = health[choice], current = !publicMode && mode === choice && live?.ready;
+      const localOllama = choice === 'local' && (!helper || direct);
+      const live = localOllama ? health.direct : health[choice];
+      const current = !publicMode && mode === choice && (helper || direct) && live?.ready;
       const button = el('gpu-' + choice), card = el('gpu-' + choice + '-card');
       card.classList.toggle('gpu-selected', !!current);
       const liveLabel = live?.ready && choice === 'cloud' ?
         [state.gpu, live.warm ? `Warm · ${(live.vramBytes / 2 ** 30).toFixed(1)} GiB in VRAM` : 'Loading into VRAM'].filter(Boolean).join(' · ') :
         live?.detail || 'Checking…';
-      el('gpu-' + choice + '-state').textContent = helper ? liveLabel : 'Desktop helper required';
+      el('gpu-' + choice + '-state').textContent = helper || localOllama ? liveLabel : 'Ubuntu desktop helper required';
       button.textContent = current ? 'In use' : live?.ready ? 'Use ' + choice + ' GPU' :
-        choice === 'local' ? 'Set up local GPU' : state.address ? 'Reconnect rental' : 'Connect a rental';
-      button.disabled = !helper || running || current;
+        choice === 'local' ? (helper ? 'Set up local GPU' : 'Use local Ollama') : state.address ? 'Reconnect rental' : 'Connect a rental';
+      button.disabled = (!helper && !(localOllama && live?.ready)) || running || current;
     }
     el('gpu-change').hidden = !state.address;
     el('gpu-change').disabled = running;
@@ -98,7 +103,7 @@ export function installGpuControls() {
   async function refreshPublic() {
     if (publicRefreshing) return;
     publicRefreshing = true;
-    try { publicMode = await publicSelected(); pool = await publicStatus(publicMode); publicError = ''; }
+    try { route = await selectedRoute(); pool = await publicStatus(route === 'public'); publicError = ''; }
     catch (error) { pool = null; publicError = error.message || 'Live queue data unavailable.'; }
     finally { publicRefreshing = false; draw(); }
   }
@@ -127,6 +132,14 @@ export function installGpuControls() {
     try {
       await Promise.all([view(),refreshPublic()]);
       const observed = helper ? await desktop('probe') : {};
+      if (!helper || route === 'loopback') {
+        try {
+          const names = (await localModels()).map(model => model.name.replace(/:latest$/, ''));
+          const model = (el('model').value || CHAT_MODEL).replace(/:latest$/, '');
+          const ready = names.includes(model) && names.includes(EMBED_MODEL);
+          observed.direct = {ready, detail:ready ? 'Local Ollama is ready' : 'Install the writing and reference models in Ollama'};
+        } catch { observed.direct = {ready:false, detail:'Local Ollama is unavailable'}; }
+      }
       if (stamp === revision) health = observed;
       draw();
     } catch (error) {
@@ -140,7 +153,7 @@ export function installGpuControls() {
     try {
       await view();
       if (lastJob === 'running' && state.job.state !== 'running') {
-        publicMode = await publicSelected(state);
+        route = await selectedRoute(state);
         revision++;
         await Promise.all([refresh(),adminList()]);
       }
@@ -174,7 +187,7 @@ export function installGpuControls() {
   }
   el('gpu-public').addEventListener('click', async () => {
     try {
-      await selectPublic(true); publicMode = true; form(''); feedback('Public queue selected.'); draw(); await refreshPublic();
+      await selectPublic(true); route = 'public'; form(''); feedback('Public queue selected.'); draw(); await refreshPublic();
     } catch (error) { feedback(error.message,true); }
   });
   manager.addEventListener('toggle', adminList);
@@ -206,7 +219,13 @@ export function installGpuControls() {
   el('gpu-refresh').addEventListener('click', refresh);
   el('gpu-change').addEventListener('click', () => form('cloud', true));
   for (const choice of ['local', 'cloud']) {
-    el('gpu-' + choice).addEventListener('click', () => {
+    el('gpu-' + choice).addEventListener('click', async () => {
+      if (choice === 'local' && !helper && health.direct?.ready) {
+        try {
+          await selectLocalOllama(); route = 'loopback'; form(''); feedback('Local Ollama selected.'); draw();
+        } catch (error) { feedback(error.message,true); }
+        return;
+      }
       if (health[choice]?.ready) run('select', {mode: choice});
       else {
         if (choice === 'cloud' && state?.address && !el('gpu-ssh').value) el('gpu-ssh').value = state.address;

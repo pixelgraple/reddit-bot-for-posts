@@ -23,7 +23,7 @@
     </nav>
     <div class="sidebar-note">
       <span class="privacy-icon" aria-hidden="true">✳</span>
-      <div><strong>Made for your voice</strong><p>Your drafts are saved in Firefox. Your selected GPU processes the text used for a reply.</p></div>
+      <div><strong>Made for your voice</strong><p>This browser profile holds your reference and drafts. Your selected GPU processes the text used for a reply.</p></div>
     </div>
   </aside>
   <div class="workspace">
@@ -70,7 +70,7 @@
         </div>
       </section>
       <section class="panel" id="panel-reference">
-        <div class="page-heading"><div><p class="eyebrow">THE THINGS THAT MAKE YOU, YOU</p><h1>Your reference<span class="heading-period">.</span></h1><p>Start with a few short answers in your own words to give the selected AI a sense of your tone and views.</p></div><span class="local-pill"><span aria-hidden="true">✳</span> Stored locally</span></div>
+        <div class="page-heading"><div><p class="eyebrow">THE THINGS THAT MAKE YOU, YOU</p><h1>Your reference<span class="heading-period">.</span></h1><p>This browser profile has its own notes and answers. Write in your own words to help replies sound like you.</p></div><button id="edit-my-notes" type="button">Edit my notes</button></div>
         <div class="grid reference-grid">
           <div class="reference-main">
           <article class="card" aria-labelledby="comment-style-title">
@@ -140,7 +140,7 @@
           <div class="schedule-top"><h2 id="posting-heading">Posting queue</h2><button id="posting-toggle" hidden>Pause queue</button></div>
           <strong id="posting-status" role="status">No replies scheduled</strong>
           <p id="posting-next" hidden></p><p id="posting-clock" hidden></p><p id="posting-reason" class="warning" hidden></p>
-          <p class="hint">Approved replies post in order, with a fresh 15–35 minute wait each time. Keep Firefox running. You can close the studio.</p>
+          <p class="hint">Approved replies post in order, with a fresh 15–35 minute wait each time. Keep your browser running. You can close the studio.</p>
         </section>
         <div class="review-overview">
           <div><p class="eyebrow">YOUR QUEUE</p><strong id="review-summary">No drafts waiting for review</strong><p>Check personal details and advice before sharing.</p></div>
@@ -213,7 +213,7 @@
       <p id="pool-timings" class="hint">Checking recent draft times…</p>
       <p class="hint">Public drafting sends the post and relevant context to the shared service. Indexing sends the reference passages you import.</p>
     </div>
-    <p id="gpu-helper-note" class="hint" hidden>Local GPU and personal rentals use the <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.1" target="_blank" rel="noreferrer">Ubuntu desktop helper</a>.</p>
+    <p id="gpu-helper-note" class="hint" hidden>You can use the public queue or an existing local Ollama installation. The <a href="https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.1.0" target="_blank" rel="noreferrer">Ubuntu desktop helper</a> can install the models or connect a personal rental.</p>
     <form id="gpu-local-setup" class="gpu-box" hidden>
       <h3>Install on this computer</h3>
       <p>My Voice downloads Ollama, the writing model and the reference model into your Ubuntu account. Allow several GB of disk space. This uses the same physical GPU as your local image generators.</p>

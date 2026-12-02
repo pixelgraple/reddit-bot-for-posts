@@ -1,5 +1,5 @@
-import {infer} from './gpu-client.mjs';
-import {publicSelected,publicInference,publicStatus} from './public-queue.mjs';
+import {desktop,DesktopHostMissing,infer} from './gpu-client.mjs';
+import {selectedRoute,publicInference,publicStatus} from './public-queue.mjs';
 export const OLLAMA='http://127.0.0.1:11434';
 export const EMBED_MODEL='nomic-embed-text';
 export const CHAT_MODEL='richardyoung/qwen3-4b-instruct-2507-abliterated';
@@ -55,21 +55,38 @@ async function readReplyStream(response,onText) {
   }
 }
 
-export async function health() {
-  if(await publicSelected())return (await publicStatus(true)).capacity ? [CHAT_MODEL,EMBED_MODEL].map(name=>({name})) : [];
-  if(globalThis.browser?.runtime?.connectNative) return (await infer({action:'models'})).map(name=>({name}));
+async function inferenceRoute() {
+  const route = await selectedRoute();
+  if (route !== 'auto') return route;
+  if (!globalThis.browser?.runtime?.connectNative) return 'loopback';
+  try { await desktop('view'); return 'desktop'; }
+  catch (error) {
+    if (error instanceof DesktopHostMissing) return 'loopback';
+    throw error;
+  }
+}
+
+export async function localModels() {
   const response=await fetch(OLLAMA+'/api/tags',{signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw new Error(`Local AI returned HTTP ${response.status}`);
   return (await response.json()).models || [];
 }
 
+export async function health() {
+  const route = await inferenceRoute();
+  if(route==='public')return (await publicStatus(true)).capacity ? [CHAT_MODEL,EMBED_MODEL].map(name=>({name})) : [];
+  if(route==='desktop')return (await infer({action:'models'})).map(name=>({name}));
+  return localModels();
+}
+
 export async function embed(input,onQueue) {
-  if(await publicSelected()) {
+  const route = await inferenceRoute();
+  if(route==='public') {
     const vectors=await publicInference({action:'embed',input},undefined,onQueue);
     if(vectors.length!==(Array.isArray(input)?input.length:1))throw new Error('The public GPU returned an incomplete reference index.');
     return vectors;
   }
-  if(globalThis.browser?.runtime?.connectNative) {
+  if(route==='desktop') {
     const vectors=await infer({action:'embed',input});
     if(vectors.length!==(Array.isArray(input)?input.length:1))throw new Error('The GPU returned an incomplete reference index.');
     return vectors;
@@ -80,10 +97,11 @@ export async function embed(input,onQueue) {
 }
 
 export async function chat(messages,settings,{maxTokens=550,onText,onQueue}={}) {
-  if(await publicSelected()) {
+  const route = await inferenceRoute();
+  if(route==='public') {
     return publicInference({action:'chat',model:settings.model||CHAT_MODEL,messages,temperature:settings.creativity,maxTokens},onText,onQueue);
   }
-  if(globalThis.browser?.runtime?.connectNative) {
+  if(route==='desktop') {
     return infer({action:'chat',model:settings.model||CHAT_MODEL,messages,temperature:settings.creativity,maxTokens},onText);
   }
   const body={model:settings.model || CHAT_MODEL,messages,stream:Boolean(onText),

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {publicInference,publicSelected,selectPublic,awaitDesktopSelection} from '../extension/public-queue.mjs';
+import {publicInference,publicSelected,selectPublic,selectLocalOllama,awaitDesktopSelection} from '../extension/public-queue.mjs';
+import {embed} from '../extension/ollama.mjs';
 
 function browserState(t) {
   const values = {};
@@ -60,4 +61,33 @@ test('a known offline response is surfaced without retrying', async t=>{
   keep(globalThis,'fetch',async ()=>{count++; return Response.json({error:'GPUs are offline'},{status:503});});
   await assert.rejects(publicInference({action:'embed',input:['one']}),/GPUs are offline/);
   assert.equal(count,1);
+});
+
+test('an existing Ollama installation works without the optional native helper', async t=>{
+  const {keep} = browserState(t);
+  let probes = 0, embeddings = 0;
+  browser.runtime = {
+    connectNative() { throw Error('unexpected native inference'); },
+    async sendNativeMessage() { probes++; throw Error('Specified native messaging host not found.'); }
+  };
+  keep(globalThis,'fetch',async url=>{
+    assert.equal(url,'http://127.0.0.1:11434/api/embed');
+    embeddings++;
+    return Response.json({embeddings:[[1,0]]});
+  });
+  assert.deepEqual(await embed(['sample']),[[1,0]]);
+  await selectLocalOllama();
+  assert.deepEqual(await embed(['edited sample']),[[1,0]]);
+  assert.equal(probes,1);
+  assert.equal(embeddings,2);
+});
+
+test('a failed explicitly selected desktop does not submit the text to another route', async t=>{
+  const {keep} = browserState(t);
+  browser.runtime = {connectNative() { throw Error('Desktop unavailable'); }};
+  await selectPublic(false);
+  let remoteCalls=0;
+  keep(globalThis,'fetch',async()=>{ remoteCalls++; throw Error('Unexpected network request'); });
+  await assert.rejects(embed(['private sample']),/Desktop unavailable/);
+  assert.equal(remoteCalls,0);
 });

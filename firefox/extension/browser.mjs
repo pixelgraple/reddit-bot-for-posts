@@ -105,7 +105,7 @@ function normalizeRedditUsername(value) {
 // self-contained and return only the handle, never the full account response.
 async function readRedditSession() {
   const origin = globalThis.location?.origin;
-  const extensionPage = !origin || origin.startsWith('moz-extension://');
+  const extensionPage = !origin || origin.startsWith('moz-extension://') || origin.startsWith('chrome-extension://');
   if (!extensionPage && !['https://www.reddit.com', 'https://old.reddit.com', 'https://reddit.com'].includes(origin)) {
     return {error: 'The selected tab has left Reddit. Open a Reddit tab and check again.'};
   }
@@ -114,9 +114,9 @@ async function readRedditSession() {
   try {
     response = await fetch(url, {credentials: 'include', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000)});
   } catch {
-    return {error: 'Could not reach Reddit to check your account. Open Reddit in this Firefox profile and check again.'};
+    return {error: 'Could not reach Reddit to check your account. Open Reddit in this browser profile and check again.'};
   }
-  const signedOut = 'Reddit reports that you are signed out. Sign in to Reddit in this Firefox profile and check again.';
+  const signedOut = 'Reddit reports that you are signed out. Sign in to Reddit in this browser profile and check again.';
   if (response.status === 401) return {error: signedOut};
   if (response.status === 429) return {error: 'Reddit has limited account checks. Wait a little before checking again.'};
   if (!response.ok) return {error: `Reddit declined the account check (HTTP ${response.status}). Open Reddit and check again.`};

@@ -1,3 +1,4 @@
+import './webextension.mjs';
 import {isReviewDraft, openStore, waitingReplyIds} from './storage.mjs';
 import {importReference,indexReference,generateReply} from './engine.mjs';
 import {CHAT_MODEL} from './ollama.mjs';
@@ -92,6 +93,7 @@ function showProfile(){
 }
 function progress(done,total){$('index-label').textContent=`Indexed ${done.toLocaleString()} of ${total.toLocaleString()} passages`;$('index-progress').max=Math.max(1,total);$('index-progress').value=done;if(done<total)$('test-progress').textContent=`Indexing your notes: ${done.toLocaleString()} / ${total.toLocaleString()}`;else if($('test-progress').textContent.startsWith('Indexing your notes:'))$('test-progress').textContent='Preparing your notes and writing a reply…';}
 function editorCount(){$('reference-count').textContent=$('reference-editor').value.length.toLocaleString()+' characters';}
+$('edit-my-notes').addEventListener('click',()=>$('reference-editor').focus());
 function setEditor(text,dirty=false){$('reference-editor').value=text;editorDirty=dirty;editorCount();$('editor-status').textContent=dirty?'Unsaved changes are kept as a local draft. Save and index them to use them in replies.':'The reference shown here is the version used for replies.';}
 async function keepEditorDraft(){await store.set('editorDraft',{text:$('reference-editor').value,updated:Date.now()});}
 $('reference-editor').addEventListener('input',()=>{editorDirty=true;editorCount();$('editor-status').textContent='Saving your local draft…';clearTimeout(editorTimer);editorTimer=setTimeout(async()=>{try{await keepEditorDraft();$('editor-status').textContent='Local draft saved. Save and index it to use these changes in replies.';}catch(error){$('editor-status').textContent='Could not save the local draft: '+error.message;}},1000);});

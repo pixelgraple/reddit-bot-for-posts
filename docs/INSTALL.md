@@ -1,5 +1,7 @@
 # Installation and troubleshooting
 
+For **Reply Studio 2.1** in Chrome, Brave or Firefox, follow the [browser installation and GPU setup guide](../firefox/README.md). The steps below cover the earlier local-only Chromium edition and direct connections to an existing Ollama installation.
+
 Run your Chromium-based browser and Ollama on the **same computer**. If you access the browser through a remote desktop, `127.0.0.1` refers to the machine running the browser.
 
 You need several gigabytes of free disk for Ollama and its models, plus memory for inference. A GPU can improve performance. Memory needs vary with the model, the extension’s 16K context, and other GPU workloads.

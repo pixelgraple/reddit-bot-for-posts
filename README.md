@@ -1,12 +1,23 @@
 # Reddit Bot for Posts
 
-**Firefox users** can draft on a shared GPU, connect a personal Vast rental, or use a local Ubuntu GPU. Check the public queue for available slots, estimated waits and model load times. [Firefox downloads](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/firefox-v1.8.1) · [Firefox setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
+## Reply Studio for Chrome, Brave and Firefox
 
-## Chrome and Brave
+Use the same My Voice studio in all three browsers. Draft with a shared GPU or local Ollama, or connect a personal Vast rental through the Ubuntu desktop helper. [Download Reply Studio 2.1.0](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.1.0) · [GPU and Ubuntu setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
+
+| Browser | Install |
+| --- | --- |
+| Chrome or Brave | Extract `myvoice-chrome-brave-2.1.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`. |
+| Firefox | Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `myvoice-firefox-2.1.0.zip`. Load it again after fully restarting regular Firefox. |
+
+Open **My Voice → Your reference → Edit my notes** to change your sheet. Click **Save and index my reference** to use the edits for replies. Your browser saves a draft as you type. **Export text backup** downloads an editable copy you can import into another profile.
+
+Each browser profile stores its own reference, answers and drafts. Reddit accounts used in the same profile share that profile’s reference. When you choose a cloud GPU, it processes the reference passages you index and the excerpts selected for a draft. [Privacy and backups](docs/PRIVACY.md)
+
+## Local-only Chrome and Brave edition (2.0.0)
 
 **Make post** appears beside **Share** on modern Reddit, in the feed and on the open thread. Click it to draft a comment for that post with local Ollama. The draft opens in Reddit’s editor, where you can revise it and submit it yourself. Use **Try again** for another draft while the editor still contains the generated text.
 
-## Your My Voice reference
+### Your My Voice reference in 2.0.0
 
 Open the extension’s toolbar icon to explore your reference. You can start drafting with an empty reference and add your own material as you go.
 
@@ -18,9 +29,9 @@ Open the extension’s toolbar icon to explore your reference. You can start dra
 
 To draft a reply, the extension reads the post, community guidance, and up to 10 top comments. My Voice selects relevant reference passages and sends them to your local model with the writing request. See the [reference guide](docs/VOICE_GUIDE.md) or start with the [blank reference sheet](reference-template.md).
 
-## Quick start
+### Install the local-only edition
 
-1. Download and extract the [latest release ZIP](https://github.com/pixelgraple/reddit-bot-for-posts/releases/latest), or clone this repository.
+1. Download and extract the [2.0.0 release ZIP](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.0.0), or use the repository's top-level `extension` folder.
 2. Install [Ollama](https://ollama.com/download) on the computer running the browser, then download the writing model.
 
    ```sh
@@ -37,7 +48,7 @@ The default writing model is a third-party modified Qwen model. To use a differe
 
 ## Privacy and Reddit use
 
-My Voice stores notes, answers, and settings in your browser profile. By default, inference requests go to Ollama at `127.0.0.1:11434`. Back up your notes and answers separately before changing profiles or removing the extension. [Privacy and backup instructions](docs/PRIVACY.md).
+My Voice stores notes, answers, and settings in your browser profile. Your selected GPU processes inference requests. Back up your notes and answers separately before changing profiles or removing the extension. [Privacy and backup instructions](docs/PRIVACY.md).
 
 Reddit-facing features read Reddit content through the signed-in browser. Review Reddit’s platform rules and your community’s comment rules before using the extension. [Reddit app rules](https://support.reddithelp.com/hc/en-us/articles/360043512931-Don-t-break-the-site) and [Reddit spam policy](https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam).
 

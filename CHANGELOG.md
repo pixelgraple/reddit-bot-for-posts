@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- Run the GPU-enabled Reply Studio in Chrome, Brave and Firefox. The Chrome and Brave package keeps the existing Chromium extension ID for profile upgrades.
+- Edit your sheet directly from **Your reference → Edit my notes**. The browser keeps a local draft while you type. **Save and index my reference** updates the copy used for replies.
+- Use the public GPU queue from any supported browser. The Ubuntu helper registers personal rentals and local GPU access for all three browsers. An existing local Ollama installation can also be used directly.
+
 ## 2.0.0
 
 - Draft one comment on the Reddit post you’re viewing with **Make post**. Review, edit, and submit it in Reddit’s editor.

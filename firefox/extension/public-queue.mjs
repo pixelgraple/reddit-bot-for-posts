@@ -4,20 +4,26 @@ export const QUEUE_URL = 'https://beastai.net/myvoice/';
 const ROUTE = 'myVoiceGpuRoute', PENDING = 'myVoicePendingGpu', SESSION = 'myVoiceQueueSession';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function publicSelected(observed) {
-  if (!globalThis.browser?.storage?.local) return false;
+export async function selectedRoute(observed) {
+  if (!globalThis.browser?.storage?.local) return 'auto';
   const saved = await browser.storage.local.get([ROUTE,PENDING]);
   if (saved[PENDING]) {
     try {
       const state = observed || await desktop('view');
       if (state.job.state === 'done' && state.mode === saved[PENDING]) {
         await selectPublic(false);
-        return false;
+        return 'desktop';
       }
       if (state.job.state === 'error') await browser.storage.local.remove(PENDING);
     } catch { /* Keep the working route until the desktop is reachable. */ }
   }
-  return saved[ROUTE] === 'public';
+  return saved[ROUTE] || 'auto';
+}
+export async function publicSelected(observed) {
+  return await selectedRoute(observed) === 'public';
+}
+export function selectLocalOllama() {
+  return browser.storage.local.set({[ROUTE]:'loopback', [PENDING]:null});
 }
 export function selectPublic(enabled) {
   return browser.storage.local.set({[ROUTE]: enabled ? 'public' : 'desktop', [PENDING]: null});

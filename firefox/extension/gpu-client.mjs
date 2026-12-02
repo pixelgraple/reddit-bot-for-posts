@@ -1,12 +1,13 @@
 export const HOST = 'io.myvoice.gpu';
+export class DesktopHostMissing extends Error {}
 
 export async function desktop(op, fields = {}) {
   let result;
   try {
     result = await browser.runtime.sendNativeMessage(HOST, {op, ...fields});
   } catch (error) {
-    if (/native application|native messaging|native host/i.test(error.message)) {
-      throw new Error('Install the My Voice desktop helper from the Ubuntu package, then reopen GPU settings.');
+    if (/no such native application|native messaging host (?:was )?not found/i.test(error.message)) {
+      throw new DesktopHostMissing('Install the My Voice desktop helper from the Ubuntu package, then reopen GPU settings.');
     }
     throw error;
   }
@@ -38,7 +39,8 @@ export function infer(request, onText) {
       if (packet.done) finish(null, request.action === 'embed' ? vectors : request.action === 'models' ? packet.models : text.trim());
     });
     port.onDisconnect.addListener(() => {
-      if (!finished) finish(new Error(port.error?.message || 'The GPU connection closed before the request finished.'));
+      const message = port.error?.message || browser.runtime.lastError?.message;
+      if (!finished) finish(new Error(message || 'The GPU connection closed before the request finished.'));
     });
     try { port.postMessage({op: 'infer', request}); }
     catch (error) { finish(error); }
