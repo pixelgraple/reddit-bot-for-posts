@@ -55,20 +55,20 @@ def install():
     target = ''.join('\\' + char if char in '"`$\\' else char for char in str(program))
     target = target.replace('\\', '\\\\').replace('%', '%%')
     icon = Path.home() / ".local/share/reddit-bot-firefox/extension/icons/128.png"
+    admin_icon = str(icon) if icon.is_file() else "utilities-system-monitor"
     for name, file, arg in [("My Voice Admin", "io.myvoice.UsageAdmin.desktop", ""),
                             ("My Voice Admin Code", "io.myvoice.UsageCode.desktop", " --show-code")]:
         entry = ("[Desktop Entry]\nType=Application\nName=" + name + "\n"
                  + 'Exec=/usr/bin/python3 "' + target + '"' + arg + "\n"
-                 + "Icon=" + (str(icon) if icon.is_file() else "utilities-system-monitor") + "\n"
+                 + "Icon=" + ("dialog-password" if arg else admin_icon) + "\n"
                  + "Categories=Utility;\nKeywords=My Voice;GPU;usage;tokens;admin;\nTerminal=false\n").encode()
         write_file(data / "applications" / file, entry, 0o644)
-        if not arg:
-            shortcut = desktop / file
-            write_file(shortcut, entry, 0o700)
-            if shutil.which("gio"):
-                subprocess.run(["gio", "set", "-t", "string", str(shortcut), "metadata::trusted", "true"],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=5)
-    print("Installed My Voice Admin on the desktop and both admin shortcuts in Applications.")
+        shortcut = desktop / file
+        write_file(shortcut, entry, 0o700)
+        if shutil.which("gio"):
+            subprocess.run(["gio", "set", "-t", "string", str(shortcut), "metadata::trusted", "true"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=5)
+    print("Installed My Voice Admin and My Voice Admin Code on the desktop and in Applications.")
 
 
 def dialog(title, message, code=None):
@@ -76,6 +76,7 @@ def dialog(title, message, code=None):
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
     box = Gtk.MessageDialog(text=title, buttons=Gtk.ButtonsType.CLOSE)
+    box.set_title(title)
     box.format_secondary_text(message)
     if code:
         field = Gtk.Entry()
