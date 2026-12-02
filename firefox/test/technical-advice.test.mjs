@@ -25,7 +25,7 @@ test('technical prompts exclude private notes and free-form reference guidance',
   const settings={targetWords:75,typo:'light',always:'PRIVATE_ALWAYS'};
   const messages=buildMessages(post,'PRIVATE_REFERENCE',settings);
   assert.match(messages[0].content,/practical technical advice/i);
-  assert.match(messages[0].content,/between 8 and 75 words/);
+  assert.match(messages[0].content,/between 10 and 75 words/);
   assert.match(messages[0].content,/occasional natural-looking typo/);
   assert.match(messages[1].content,/Docker restarting/);
   assert.doesNotMatch(JSON.stringify(messages),/PRIVATE_/);

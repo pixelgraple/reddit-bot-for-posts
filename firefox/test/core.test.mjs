@@ -26,8 +26,8 @@ test('a short reference is included completely and instructions prohibit invente
   assert.equal(chosen.mode,'complete');assert.match(chosen.text,/gardening/);assert.match(chosen.text,/peaches/);
   const messages=buildMessages({title:'A question',body:'Can you share?'},chosen.text,{targetWords:90,typo:'light'});
   assert.match(messages[0].content,/Never invent a personal experience/);
-  assert.match(messages[0].content,/one direct reply in a few sentences/);
-  assert.equal(validateReply('Pencil still reads fine after the paper gets wet.').valid,true);
+  assert.match(messages[0].content,/between 10 and 90 words/);
+  assert.equal(validateReply('Pencil still reads just fine after the paper gets wet.').valid,true);
   assert.match(messages[0].content,/occasional natural-looking typo/);
 });
 
@@ -42,8 +42,8 @@ test('a long reference keeps explicit voice examples alongside the matching topi
 });
 
 test('reply validation, length controls, and Reddit URLs enforce boundaries',()=>{
-  assert.equal(normalizeSettings({targetWords:1}).targetWords,30);
-  assert.equal(normalizeSettings({targetWords:900}).targetWords,300);
+  assert.deepEqual(normalizeSettings({targetWords:1}).replyLength,{min:10,max:30});
+  assert.deepEqual(normalizeSettings({targetWords:900}).replyLength,{min:10,max:300});
   assert.equal(validateReply('hello').valid,false);
   assert.equal(validateReply('word '.repeat(30)).valid,true);
   assert.equal(validateReply('word '.repeat(301)).valid,false);

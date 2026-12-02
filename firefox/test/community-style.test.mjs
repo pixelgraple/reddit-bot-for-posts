@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readCommunityContext,blocksAiComments,commentRules} from '../extension/community.mjs';
 import {manualCommentFilter,learnCommentStyle,learnedStyleRules,threadWritingStyle} from '../extension/comment-style.mjs';
 import {recentAuthoredComments,fetchPostData,fetchTopComments} from '../extension/browser.mjs';
-import {buildMessages,cleanThreadComments,replyLimits,misreadsPostTopic,isTechnicalPost} from '../extension/core.mjs';
+import {buildMessages,cleanThreadComments,replyLengthGuide,misreadsPostTopic,isTechnicalPost} from '../extension/core.mjs';
 import {generateReply} from '../extension/engine.mjs';
 
 const badDraft='Make sure your moss gets consistent, indirect light and keep the humidity high. If you grow it indoors, mist it often and check that the soil is not drying out.';
@@ -43,8 +43,9 @@ test('thread voice uses aggregate sentence and paragraph patterns and honors the
   const spell=(typo)=>buildMessages({...post,comments:casualComments},'',{typo})[0].content;
   assert.match(spell('light'),/dropped apostrophes/);
   assert.doesNotMatch(spell('none'),/dropped apostrophes|Lowercase openings are common/);
-  assert.equal(replyLimits(post,300,compact).max,52);
-  assert.equal(replyLimits({...post,title:'Please explain in detail.'},300,compact).max,300);
+  const range={min:10,max:300};
+  assert.match(replyLengthGuide(post,range,compact),/between 10 and 300.*quick reaction/i);
+  assert.match(replyLengthGuide({...post,title:'Please explain in detail.'},range,compact),/between 10 and 300.*calls for detail/i);
 });
 
 test('a long verbatim thread excerpt triggers a fresh draft',async t=>{
@@ -117,8 +118,8 @@ test('rewrites a video showcase moderation review as a substantive peer comment'
     community:{rules:[{name:'Check our community requirements'}]},
     comments:['The author used references to keep the protagonist consistent.'],
   };
-  assert.match(buildMessages(post,'',{targetWords:95})[0].content,/aiming for 95/);
-  assert.match(buildMessages({...post,body:''},'',{targetWords:95})[0].content,/a single paragraph of 15 to 70 words/);
+  assert.match(buildMessages(post,'',{targetWords:95})[0].content,/between 10 and 95 words/);
+  assert.match(buildMessages({...post,body:''},'',{replyLength:{min:80,max:95}})[0].content,/between 80 and 95 words/);
   const result=await generateReply({},post,{},undefined,null,review);
   assert.equal(result.reply,opinion);
   assert.equal(requests.length,2);

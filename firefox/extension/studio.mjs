@@ -10,6 +10,7 @@ import {COMMENT_STYLE_KEY,manualCommentFilter,learnCommentStyle,learnedStyleRule
 import {subredditName,readCommunityContext,commentRulesText} from './community.mjs';
 import {activeReference,LIBRARY_KEY} from './personas.mjs';
 import {installProfileLibrary} from './profile-library.mjs';
+import {makeReplyLengthFields,readReplyLengthFields} from './reply-length-fields.mjs';
 
 const $=id=>document.getElementById(id), store=await openStore();
 const sourceId=Number(new URL(location.href).searchParams.get('source'))||0;
@@ -22,11 +23,33 @@ for(const button of document.querySelectorAll('[data-go]'))button.addEventListen
 
 const settings=normalizeSettings(await store.get('writingSettings')||{});
 if(!settings.model)settings.model=CHAT_MODEL;
-function populateSettings(){for(const [id,key] of [['target-words','targetWords'],['creativity','creativity'],['context-chars','contextChars'],['typo','typo'],['always','always'],['model','model']])$(id).value=settings[key];updateOutputs();}
-function updateOutputs(){$('words-output').textContent=$('target-words').value+' words';$('creativity-output').textContent=Number($('creativity').value).toFixed(2);$('context-output').textContent=Number($('context-chars').value).toLocaleString()+' characters';}
-function readSettings(){return normalizeSettings({targetWords:$('target-words').value,creativity:$('creativity').value,contextChars:$('context-chars').value,typo:$('typo').value,always:$('always').value,model:$('model').value||CHAT_MODEL});}
-populateSettings();for(const id of ['target-words','creativity','context-chars'])$(id).addEventListener('input',updateOutputs);
-$('save-settings').addEventListener('click',async()=>{Object.assign(settings,readSettings());await store.set('writingSettings',settings);notice('Writing settings saved on this computer.');});
+const browserLengthFields=makeReplyLengthFields('browser',settings.replyLength);
+let browserLengthDirty=false;
+$('browser-reply-range').append(browserLengthFields);
+browserLengthFields.addEventListener('input',()=>{browserLengthDirty=true;});
+function populateSettings(){for(const [id,key] of [['creativity','creativity'],['context-chars','contextChars'],['typo','typo'],['always','always'],['model','model']])$(id).value=settings[key];updateOutputs();}
+function updateOutputs(){$('creativity-output').textContent=Number($('creativity').value).toFixed(2);$('context-output').textContent=Number($('context-chars').value).toLocaleString()+' characters';}
+async function saveWritingSettings(selected) {
+  const editedRange=!selected?.sheet && browserLengthDirty ? readReplyLengthFields(browserLengthFields) : null;
+  const controls={creativity:$('creativity').value,contextChars:$('context-chars').value,typo:$('typo').value,always:$('always').value,model:$('model').value||CHAT_MODEL};
+  const writing=await store.updateWritingSettings(saved=>{
+    const result=normalizeSettings({...saved,...controls,...(editedRange?{replyLength:editedRange}:{})});
+    Object.assign(saved,result);
+    delete saved.targetWords;
+    return result;
+  });
+  if(editedRange){
+    const {min,max}=browserLengthFields.elements;
+    browserLengthDirty=min.valueAsNumber!==editedRange.min || max.valueAsNumber!==editedRange.max;
+    await libraryControls.publish();
+  }
+  return writing;
+}
+populateSettings();for(const id of ['creativity','context-chars'])$(id).addEventListener('input',updateOutputs);
+$('save-settings').addEventListener('click',async()=>{
+  try {await saveWritingSettings(source);notice('Writing settings saved on this computer.');}
+  catch(error){notice(error.message,true);}
+});
 
 async function renderCommentStyle() {
   const style=await store.get(COMMENT_STYLE_KEY);
@@ -95,10 +118,24 @@ if(typeof editorDraft?.text==='string' && (!profile||editorDraft.updated>=profil
 else if(referenceText && profile && referenceText.hash===profile.hash)setEditor(referenceText.text);
 else setEditor('');
 if(editorBackup?.text)$('restore-reference').hidden=false;
-const libraryControls=await installProfileLibrary(store,(selected,file)=>{
+const libraryControls=await installProfileLibrary(store,(selected,file,defaultRange)=>{
   source=selected; importedFile=file;
+  if(!browserLengthDirty){
+    browserLengthFields.elements.min.value=defaultRange.min;
+    browserLengthFields.elements.max.value=defaultRange.max;
+  }
+  $('browser-reply-range').hidden=Boolean(selected?.sheet);
+  $('active-reply-range').hidden=!selected?.sheet;
+  if(selected?.sheet){
+    const range=selected.replyLength??defaultRange;
+    $('active-range-summary').textContent=range.min+'–'+range.max+' words · '+selected.sheet.name;
+  }
   showProfile();
   refreshSavedManual().catch(error=>notice(error.message,true));
+});
+$('edit-reply-range').addEventListener('click',()=>{
+  switchPanel('personas');
+  libraryControls.openPersonality();
 });
 async function refreshSavedManual(){
   const version=++manualRevision, next=await store.get('profile');
@@ -454,8 +491,7 @@ async function generate(post,account='',report,preview=false){
   const learnedStyle=storedStyle && (!expected || String(storedStyle.account).toLowerCase()===expected) ? storedStyle : null;
   const current=selected ? selected.file : profile;
   if(current && !isTechnicalPost(groundedPost))await indexRuns.get(current.hash);
-  const writing=readSettings();
-  await store.set('writingSettings',writing);
+  const writing=await saveWritingSettings(selected);
   const showIndex=(done,total)=>{if(current?.hash===profileForIndex()?.hash)progress(done,total);};
   return generateReply(store,groundedPost,writing,showIndex,learnedStyle,'',report,selected,preview);
 }

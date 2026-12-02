@@ -99,7 +99,10 @@ export function activeReference(library) {
 }
 export function referenceIdentity(source) {
   if (source?.file) return 'file:' + source.file.hash;
-  return source?.sheet ? JSON.stringify([source.sheet.id,source.sheet.schema,[...source.off].sort()]) : 'personal';
+  if(!source?.sheet)return 'personal';
+  const choices=[source.sheet.id,source.sheet.schema,[...source.off].sort()];
+  if(source.replyLength)choices.push(source.replyLength);
+  return JSON.stringify(choices);
 }
 export function installSheet(library,sheet) {
   validateSheet(sheet);

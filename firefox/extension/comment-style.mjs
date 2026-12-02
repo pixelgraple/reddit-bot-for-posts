@@ -95,7 +95,6 @@ export function threadWritingStyle(excerpts) {
     paragraphs>=2?'Break distinct thoughts into small paragraphs.':'One paragraph is typical here.',
     median(sentences)===1?'Most thoughts fit in a single sentence.':'',
     casual?'Everyday contractions fit this thread.':'',
-    counts.length>=3?`Typical reply length here is around ${median(counts)} words.`:'',
   ].filter(Boolean).join(' ');
   return {count:counts.length,medianWords:median(counts),guide,spelling};
 }

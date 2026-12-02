@@ -86,6 +86,7 @@ export async function openStore() {
 
   return {
     get:(key)=>read('settings',key), set:(key,value)=>write('settings',value,key),
+    updateWritingSettings:update=>updateSetting('writingSettings',value=>value??{},update),
     questions:async()=>{const items=await read('settings','questionAnswers');return Array.isArray(items)?items:[];},
     updateQuestions:update=>updateSetting('questionAnswers',items=>Array.isArray(items)?items:[],update),
     updateLibrary:update=>updateSetting(LIBRARY_KEY,value=>value??emptyLibrary(),update),

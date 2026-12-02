@@ -2,6 +2,8 @@ import {
   FACETS, GROUPS, IMPORTED_FILE, LIBRARY_KEY, PROFILE_PAGE, SHEET_SCHEMA, activeReference, downloadSheet, emptyLibrary,
   enabledRows, exportSheet, fetchCatalog, installSheet, setActive, setChoices,
 } from './personas.mjs';
+import {normalizeReplyLength,REPLY_WORDS} from './core.mjs';
+import {makeReplyLengthFields,readReplyLengthFields} from './reply-length-fields.mjs';
 
 const byId = id => document.getElementById(id);
 function node(tag, className, text) {
@@ -44,6 +46,8 @@ export async function installProfileLibrary(store, onChange) {
   let library = emptyLibrary(), view = 'local', catalog = null, selected = null;
   let readVersion = 0, fetching = false, catalogError = '';
   const downloading = new Set(), openGroups = new Set(), openStories = new Set();
+  let defaultRange=REPLY_WORDS;
+  const pendingRanges=new Map();
   for (const name of GROUPS) group.add(new Option(name, name));
 
   function say(message, error = false) {
@@ -70,11 +74,12 @@ export async function installProfileLibrary(store, onChange) {
   }
   async function refresh() {
     const version = ++readVersion;
-    const saved = await store.get(LIBRARY_KEY);
+    const [saved,writing] = await Promise.all([store.get(LIBRARY_KEY),store.get('writingSettings')]);
     if (version !== readVersion) return;
     library = saved ?? emptyLibrary();
     if (selected && !library.items[selected]) selected = null;
-    onChange(activeReference(library),library.file);
+    defaultRange=normalizeReplyLength(writing?.replyLength,writing?.targetWords);
+    onChange(activeReference(library),library.file,defaultRange);
     render();
   }
   async function publish() {
@@ -200,6 +205,43 @@ export async function installProfileLibrary(store, onChange) {
     else grid.append(node('p','pl-pending','No profiles match your search.'));
     list.append(grid);
   }
+  function profileRangeEditor(entry) {
+    const {id,name}=entry.sheet;
+    const range=entry.replyLength??defaultRange;
+    const wrapper=node('div','profile-reply-range');
+    const fields=makeReplyLengthFields('profile',pendingRanges.get(id)??range);
+    fields.addEventListener('input',()=>pendingRanges.set(id,{min:fields.elements.min.value,max:fields.elements.max.value}));
+    const actions=node('div','profile-range-actions');
+    const status=node('p','profile-range-status',entry.replyLength?
+      'Saved for '+name+' · '+range.min+'–'+range.max+' words':'Using your browser default · '+range.min+'–'+range.max+' words');
+    status.setAttribute('role','status');
+    async function save(reset) {
+      let next;
+      try {
+        if(!reset)next=readReplyLengthFields(fields);
+        fields.disabled=true;
+        for(const control of actions.children)control.disabled=true;
+        await store.updateLibrary(state=>{
+          const current=state.items[id];
+          if(!current)throw Error('This profile is no longer in your library.');
+          if(reset)delete current.replyLength;
+          else current.replyLength=next;
+        });
+        pendingRanges.delete(id);
+        await publish();
+        say(reset?name+' now uses the browser default.':'Reply length saved for '+name+'.');
+      } catch(error) {
+        status.textContent=error.message;
+      } finally {
+        fields.disabled=false;
+        for(const control of actions.children)control.disabled=false;
+      }
+    }
+    actions.append(button('Save range',()=>save(false),'pl-action','profile-length-save'));
+    if(entry.replyLength)actions.append(button('Use browser default',()=>save(true),'pl-link','profile-length-reset'));
+    wrapper.append(fields,actions,status);
+    return wrapper;
+  }
   function groupEditor(entry, key, title) {
     const rows = entry.sheet[key], enabled = enabledRows(entry,key).length;
     const id = entry.sheet.id, box = node('details','pl-group');
@@ -218,6 +260,7 @@ export async function installProfileLibrary(store, onChange) {
       control.disabled = on ? enabled === rows.length : enabled === 0;
       tools.append(control);
     }
+    if(key==='personality')body.append(profileRangeEditor(entry));
     body.append(tools);
     rows.forEach((row,i) => {
       const label = node('label','pl-choice'), copy = node('span');
@@ -307,7 +350,14 @@ export async function installProfileLibrary(store, onChange) {
     if (!document.hidden) refresh().catch(e => say(e.message,true));
   });
   await refresh();
-  return {publish, async selectFile(useFile) {
+  return {publish,openPersonality() {
+    if(!library.items[library.active])return;
+    openDetail(library.active);
+    const min=byId('profile-length-min');
+    min.closest('details').open=true;
+    min.scrollIntoView({block:'center'});
+    min.focus({preventScroll:true});
+  }, async selectFile(useFile) {
     await store.updateLibrary(state => {
       if (useFile && !state.file) throw Error('Import a reference file first.');
       state.active = useFile ? IMPORTED_FILE : null;

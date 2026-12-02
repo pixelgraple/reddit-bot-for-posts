@@ -130,6 +130,17 @@ main { max-width: 1460px; margin: 0 auto; padding: 50px 52px 85px; }
 .text-button:hover:not(:disabled) { border: 0; background: transparent; color: #235742; }
 .controls label { margin-top: 20px; }
 .controls > button { width: 100%; margin-top: 22px; }
+.reply-length-fields { margin:0; padding:0; min-width:0; border:0; }
+.reply-length-fields legend,.active-reply-range strong { padding:0; font-size:14px; font-weight:650; color:#304638; }
+.length-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:320px; }
+.length-pair label,.controls .length-pair label { margin:8px 0 0; color:#536b5d; font-size:12px; }
+.length-pair input { display:block; box-sizing:border-box; width:100%; margin:4px 0 0; font-size:15px; font-variant-numeric:tabular-nums; }
+.reply-length-fields .hint { margin:7px 0 0; font-size:12px; }
+.active-reply-range:not([hidden]) { display:grid; justify-items:start; gap:4px; }
+.active-reply-range span { color:#536b5d; font-size:13px; }
+.profile-reply-range { margin:4px 0 13px; padding:13px 15px; background:#f3f7ef; border:1px solid #dce6d8; border-radius:10px; }
+.profile-range-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 15px; margin-top:10px; }
+.profile-range-status { margin:6px 0 0; font-size:12px; color:#506655; }
 .controls details label { margin-top: 13px; }
 .controls input[type=range] { margin: 14px 0 0; }
 .controls textarea { min-height: 105px; }

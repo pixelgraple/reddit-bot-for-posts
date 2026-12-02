@@ -1,13 +1,13 @@
 # My Voice Reply Studio
 
-My Voice drafts Reddit replies in Chrome, Brave and Firefox and shows the words as they arrive. Open the toolbar button for Reply Studio, or use **Make post** on a Reddit thread. GPU settings are at the top right. [Browser downloads and Ubuntu package](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.6.0) · [Live public queue](https://beastai.net/myvoice/)
+My Voice drafts Reddit replies in Chrome, Brave and Firefox and shows the words as they arrive. Open the toolbar button for Reply Studio, or use **Make post** on a Reddit thread. GPU settings are at the top right. [Browser downloads and Ubuntu package](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.7.0) · [Live public queue](https://beastai.net/myvoice/)
 
 **Make post** fills the thread’s comment editor for review. If placement is interrupted, **Insert draft** retries the finished text in the open tab. **Try again** generates a fresh version after a successful fill.
 
 ## Install the extension
 
-- **Chrome and Brave**. Extract `myvoice-chrome-brave-2.6.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`. Both use the existing My Voice Chromium ID. To upgrade an unpacked copy, replace its files in the same folder and click **Reload** on its extension card.
-- **Firefox**. In Firefox 142 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `myvoice-firefox-2.6.0.zip`. Repeat after a full Firefox restart. Ubuntu helper installations can select **Desktop → Reddit Bot Files → manifest.json**.
+- **Chrome and Brave**. Extract `myvoice-chrome-brave-2.7.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`. Both use the existing My Voice Chromium ID. To upgrade an unpacked copy, replace its files in the same folder and click **Reload** on its extension card.
+- **Firefox**. In Firefox 142 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `myvoice-firefox-2.7.0.zip`. Repeat after a full Firefox restart. Ubuntu helper installations can select **Desktop → Reddit Bot Files → manifest.json**.
 
 ## Edit your reference
 
@@ -25,9 +25,11 @@ Each typing switch includes a short example of the character’s phrasing. A dra
 
 In **Customize**, open **Childhood memories** or **Adult memories**, then **Full memory** to read the complete scene. Each has at least 21 sentences. Open **Personality** to read either portrait. The switch next to each entry chooses whether it can influence a draft. Previously downloaded profiles update from the GitHub collection when the browser is online.
 
+In **Profile library → Customize → Personality → Desired reply length**, enter the fewest and most words you want, then click **Save range**. For example, 10–80 allows a ten-word reaction and gives an explanation room for eighty. Each profile remembers its range. **Use browser default** restores the range in **Test a reply → Writing style**, which also applies to your manual reference and imported text. The initial range is 10–300 words. If you previously set a target, it becomes your maximum. You can use any whole numbers from 1 to 300, including the same number in both fields.
+
 In **Test a reply**, try “Tell me a full memory from when you were four.” With a fictional profile selected, Studio opens the complete matching story from your downloaded sheet. This works offline and uses no GPU tokens.
 
-On a Reddit thread, Make post and batch drafts also use up to ten top-ranked, top-level comments to learn sentence length, paragraph breaks and conversational phrasing for that reply. If Reddit’s ranked listing is unavailable, visible comments can supply the context. An empty thread uses your selected voice and writing settings. The target length leaves room for detail when a question calls for it.
+On a Reddit thread, Make post and batch drafts also use up to ten top-ranked, top-level comments to learn sentence length, paragraph breaks and conversational phrasing for that reply. If Reddit’s ranked listing is unavailable, visible comments can supply the context. An empty thread uses your selected voice and writing settings. Make post, Test a reply and batch drafts all check the finished word count against your selected range.
 
 You can also draft with a fictional sheet. Open **Profile library → Browse GitHub**, find a name or role and click **Download**. Turn on **Use profile** to select it. Switching to another profile retains both sets of choices. **Customize** opens six groups of switches, including 12 childhood and 12 adult memories. **Export sheet** saves your enabled choices as readable Markdown. Turn off the active profile to use your own notes and answers again. [Browse all 30 reference sheets](../profiles/README.md)
 
@@ -44,7 +46,7 @@ When you select the public queue, the service processes the post, writing instru
 
 ## Use an Ubuntu GPU or personal rental
 
-Download the Ubuntu `.deb` and install it with `sudo apt install ./myvoice-firefox_2.6.0_all.deb`. Open **Set up My Voice** in Applications and select your browser. Chrome and Brave use **Desktop → My Voice for Chrome and Brave**. The helper supports the standard Linux desktop browser packages. Open GPU settings and choose a mode.
+Download the Ubuntu `.deb` and install it with `sudo apt install ./myvoice-firefox_2.7.0_all.deb`. Open **Set up My Voice** in Applications and select your browser. Chrome and Brave use **Desktop → My Voice for Chrome and Brave**. The helper supports the standard Linux desktop browser packages. Open GPU settings and choose a mode.
 
 - **Local GPU** opens the installer for Ollama and both models. Setup and its progress run under your Ubuntu account. Model downloads require several GB of disk space.
 - **Cloud GPU → My Vast rental** accepts the SSH command from the rental’s **Connect** screen. The desktop must already have SSH access. My Voice checks the machine, installs the missing files, downloads the two models and keeps them warm while the rental runs. You can pair another Ubuntu desktop under **Pair a private desktop**.
@@ -73,6 +75,6 @@ python3 build-package.py --out dist
 
 To exercise the Ubuntu manager controls with simulated workers, run `xvfb-run -a /usr/bin/python3 test/test_gpu_manager.py` with GTK 3 and PyGObject installed.
 
-To check comment insertion with a built ZIP, run `python3 test/editor-fill-firefox.py dist/myvoice-firefox-2.6.0.zip` with Firefox, geckodriver and OpenSSL installed. The Chromium equivalent is `python3 test/editor-fill-browser.py dist/myvoice-chrome-brave-2.6.0.zip --browser /path/to/browser` with Python Playwright. Both use a disposable profile and a simulated Reddit thread.
+To check comment insertion with a built ZIP, run `python3 test/editor-fill-firefox.py dist/myvoice-firefox-2.7.0.zip` with Firefox, geckodriver and OpenSSL installed. The Chromium equivalent is `python3 test/editor-fill-browser.py dist/myvoice-chrome-brave-2.7.0.zip --browser /path/to/browser` with Python Playwright. Both use a disposable profile and a simulated Reddit thread.
 
 The build produces a Chrome/Brave ZIP, a Firefox ZIP, and the shared Ubuntu package. It checks each browser’s native messaging registration in a fresh home directory. To build just the two extension ZIPs on any platform, pass `--extensions-only`.

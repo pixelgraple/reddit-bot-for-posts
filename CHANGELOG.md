@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0
+
+- Each downloaded profile has a **Desired reply length** under **Customize → Personality**. Save a minimum and maximum from 1 to 300 words or use your browser default. Older target lengths become the maximum, with a starting minimum of 10.
+- Make post, Test a reply and batch drafts use the selected range. A quick reaction can use the low end and a detailed question can use the high end. Studio checks the finished word count before accepting a draft.
+
 ## 2.6.0
 
 - All 30 profiles now include 24 full first-person memories, two personality portraits, and three expanded entries about their emotional lives. Each memory follows its original event across at least 21 sentences.
