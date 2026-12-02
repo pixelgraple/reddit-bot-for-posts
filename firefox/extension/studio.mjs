@@ -8,7 +8,7 @@ import {normalizeSettings,wordCount,clamp,isTechnicalPost} from './core.mjs';
 import {scanFeed,previousComments,recentAuthoredComments,verifiedRedditUsername,RedditAccountError,send,openPost,readPost} from './browser.mjs';
 import {COMMENT_STYLE_KEY,manualCommentFilter,learnCommentStyle,learnedStyleRules} from './comment-style.mjs';
 import {subredditName,readCommunityContext,commentRulesText} from './community.mjs';
-import {activeReference,LIBRARY_KEY} from './personas.mjs';
+import {activeReference} from './personas.mjs';
 import {installProfileLibrary} from './profile-library.mjs';
 import {makeReplyLengthFields,readReplyLengthFields} from './reply-length-fields.mjs';
 
@@ -479,12 +479,12 @@ function communityFor(subreddit) {
 }
 async function generate(post,account='',report,preview=false){
   if(!String(post.title||post.body||'').trim())throw new Error('Enter a post or question first.');
-  const [community,library]=await Promise.all([communityFor(post.subreddit),store.get(LIBRARY_KEY)]);
+  const [community,library]=await Promise.all([communityFor(post.subreddit),store.getLibraryView(null)]);
   let selected=activeReference(library);
   const groundedPost={...post,community};
   if(selected?.file && !isTechnicalPost(groundedPost)){
     await syncFile(selected.file);
-    selected=activeReference(await store.get(LIBRARY_KEY));
+    selected=activeReference(await store.getLibraryView(null));
   }
   const storedStyle=selected ? null : await store.get(COMMENT_STYLE_KEY);
   const expected=String(account).trim().replace(/^\/?u\//i,'').toLowerCase();

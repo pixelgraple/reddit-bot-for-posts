@@ -1,7 +1,9 @@
 export const LIBRARY_KEY = 'fictionalProfileLibrary';
-export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.6.0/profiles/';
-export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.6.0/profiles';
-export const SHEET_SCHEMA = 2;
+export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.9.0/profiles/';
+export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.9.0/profiles';
+export const SHEET_SCHEMA = 3;
+export const MEMORIES_PER_AGE = 6;
+export const MAX_SHEET_BYTES = 1024 * 1024;
 export const GROUPS = ['Care & community','Hands-on work','Games & culture','Everyday life'];
 export const FACETS = {
   personality:'Personality', typing:'Typing style', typos:'Typo habits', life:'Life & emotions',
@@ -9,6 +11,7 @@ export const FACETS = {
 };
 const sizes = {personality:2,typing:2,typos:2,life:3,childhood:12,adult:12};
 const isMemory = key => key === 'childhood' || key === 'adult';
+const originalId = index => 'original-' + String(index).padStart(2,'0');
 const string = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
 const slug = s => string(s,64) && /^[a-z]+(?:-[a-z]+)+$/.test(s);
 function checkHeader(p) {
@@ -17,12 +20,16 @@ function checkHeader(p) {
 }
 export function validateSheet(p) {
   checkHeader(p);
-  if (![1,SHEET_SCHEMA].includes(p.schema) || p.fictional !== true) throw Error('Unsupported reference sheet.');
+  if (![1,2,SHEET_SCHEMA].includes(p.schema) || p.fictional !== true) throw Error('Unsupported reference sheet.');
   const seen = new Set();
   for (const [group,count] of Object.entries(sizes)) {
-    if (!Array.isArray(p[group]) || p[group].length !== count) throw Error('Incomplete profile section: ' + FACETS[group]);
-    for (const row of p[group]) {
-      const expanded = p.schema === SHEET_SCHEMA && (isMemory(group) || group === 'personality' || group === 'life');
+    const rows=p[group], collection=p.schema >= 3 && isMemory(group);
+    if (!Array.isArray(rows) || (collection ? rows.length<count || rows.length>count*MEMORIES_PER_AGE : rows.length!==count)) {
+      throw Error('Incomplete profile section: ' + FACETS[group]);
+    }
+    const ids=new Set(), ages=new Map();
+    for (const [index,row] of rows.entries()) {
+      const expanded = p.schema >= 2 && (isMemory(group) || group === 'personality' || group === 'life');
       if (!row || !string(row.text,expanded ? 7200 : 600) || seen.has(row.text)) throw Error('Missing or duplicate profile entry.');
       if (expanded && !string(row.summary,600)) throw Error('Missing entry summary.');
       if (expanded && group === 'personality' && !string(row.voice,450)) throw Error('Missing personality guidance.');
@@ -31,8 +38,16 @@ export function validateSheet(p) {
       if (isMemory(group)) {
         const [low,high] = group === 'childhood' ? [4,12] : [18,p.age];
         if (!Number.isInteger(row.age) || row.age < low || row.age > high) throw Error('Invalid memory age.');
+        if (collection) {
+          if (!string(row.id,64) || !/^[a-z][a-z0-9-]*$/.test(row.id) || ids.has(row.id)) throw Error('Missing or duplicate memory ID.');
+          if (index<count && row.id!==originalId(index)) throw Error('The original memories must keep their IDs and positions.');
+          if (index>=count && (row.id.startsWith('original-') || !ages.has(row.age))) throw Error('Unexpected memory age or original ID.');
+          ids.add(row.id);
+          ages.set(row.age,(ages.get(row.age)??0)+1);
+        }
       } else if (!string(row.label,90)) throw Error('Missing profile choice label.');
     }
+    if (collection && [...ages.values()].some(total=>total!==MEMORIES_PER_AGE)) throw Error('Each original age needs six distinct memories.');
   }
   return p;
 }
@@ -58,7 +73,7 @@ export async function fetchCatalog() {
 }
 export async function downloadSheet(item) {
   checkHeader(item);
-  const data = await fetchBytes(item.id + '.json', 256 * 1024);
+  const data = await fetchBytes(item.id + '.json', MAX_SHEET_BYTES);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)), n=>n.toString(16).padStart(2,'0')).join('');
   if (hash !== item.sha256) throw Error('The downloaded sheet does not match the catalog. Please retry.');
   const sheet = validateSheet(JSON.parse(new TextDecoder().decode(data)));
@@ -70,7 +85,7 @@ export const IMPORTED_FILE = '@file';
 export const emptyLibrary = () => ({active:null,items:{},file:null});
 export const activeEntry = library => library?.items?.[library.active] || null;
 export async function refreshInstalledSheets(store, onChange = () => {}) {
-  const saved = await store.get(LIBRARY_KEY);
+  const saved = await (store.getLibraryView ? store.getLibraryView(null) : store.get(LIBRARY_KEY));
   const stale = new Set(Object.values(saved?.items ?? {}).filter(entry => entry.sheet.schema < SHEET_SCHEMA).map(entry => entry.sheet.id));
   if (!stale.size) return false;
   const catalog = await fetchCatalog();
@@ -81,11 +96,23 @@ export async function refreshInstalledSheets(store, onChange = () => {}) {
       const updated = await store.updateLibrary(library => {
         const entry = library.items[item.id];
         if (!entry || entry.sheet.schema >= sheet.schema) return false;
-        // The published choices keep their order and meaning between these versions.
-        // Replace only the content, inside the transaction with the latest switches.
+        // The first twelve entries in each phase are the published choices from older releases.
+        const off=new Set(entry.off);
+        for (const group of ['childhood','adult']) {
+          const oldRows=entry.sheet[group], nextRows=sheet[group];
+          if (oldRows.some((row,index)=>row.age!==nextRows[index]?.age ||
+              (row.summary??row.text)!==nextRows[index]?.summary)) throw Error('Original memories do not match the installed profile.');
+          const phaseDisabled=oldRows.every((_,index)=>off.has(choiceKey(entry.sheet,group,index)));
+          for (const [index,row] of nextRows.entries()) {
+            const oldKey=group+':'+index;
+            if (phaseDisabled || off.has(oldKey)) off.add(group+':'+row.id);
+            off.delete(oldKey);
+          }
+        }
+        entry.off=[...off];
         entry.sheet = sheet;
         return true;
-      });
+      },[item.id]);
       if (updated) { changed = true; onChange(); }
     } catch (error) {
       failure ??= error;
@@ -113,28 +140,62 @@ export function setActive(library,id,on) {
   if (on) library.active = id;
   else if (library.active === id) library.active = null;
 }
-export function setChoices(library,id,group,indices,on) {
+export function choiceKey(sheet,group,index) {
+  const row=sheet[group][index];
+  return group+':'+(isMemory(group) && sheet.schema>=3 ? row.id : index);
+}
+export function setChoices(library,id,group,choices,on) {
   const entry=library.items[id];
   if (!entry || !Object.hasOwn(sizes,group)) throw Error('Unknown profile section.');
   const off=new Set(entry.off);
-  for (const i of indices) {
+  const rows=entry.sheet[group];
+  const byId=isMemory(group) && entry.sheet.schema>=3 ? new Map(rows.map((row,index)=>[row.id,index])) : null;
+  for (const choice of choices) {
+    const i=typeof choice==='string' ? byId?.get(choice) : choice;
     if (!Number.isInteger(i) || i<0 || i>=entry.sheet[group].length) throw Error('Unknown profile choice.');
-    const key=group+':'+i;
+    const key=choiceKey(entry.sheet,group,i);
     if (on) off.delete(key); else off.add(key);
   }
   entry.off=[...off];
 }
 export function enabledRows(entry,group) {
-  return entry.sheet[group].filter((_,i)=>!entry.off.includes(group+':'+i));
+  const off=new Set(entry.off);
+  return entry.sheet[group].filter((_,i)=>!off.has(choiceKey(entry.sheet,group,i)));
+}
+export function memoryNumbers(sheet,group) {
+  const numbers=new Map(), ages=new Map();
+  if (sheet.schema>=3 && isMemory(group)) {
+    for (const [index,row] of sheet[group].entries()) {
+      if (!ages.has(row.age)) ages.set(row.age,[]);
+      ages.get(row.age).push({row,index});
+    }
+    for (const rows of ages.values()) {
+      rows.sort((a,b)=>{
+        const originalA=a.index<sizes[group], originalB=b.index<sizes[group];
+        if (originalA!==originalB) return originalA ? -1 : 1;
+        return originalA ? a.index-b.index : a.row.id.localeCompare(b.row.id);
+      });
+      rows.forEach(({row},index)=>numbers.set(row,index+1));
+    }
+  }
+  return numbers;
 }
 export function personaMaterial(entry) {
   const voice=['personality','typing','typos'].flatMap(key=>enabledRows(entry,key).map(row=>row.voice ?? row.text));
   const portraits=enabledRows(entry,'personality').filter(row=>row.voice).map(({label,text})=>({label,text}));
   const examples=enabledRows(entry,'typing').map(row=>row.example).filter(Boolean);
-  const sections=['life','childhood','adult'].flatMap(key=>enabledRows(entry,key).map(row=>({
-    heading:isMemory(key) ? (key==='childhood'?'Childhood':'Adulthood')+' · age '+row.age : row.label,
-    summary:row.summary ?? row.text, text:row.text, period:key, age:row.age
-  }))).map((row,id)=>({...row,id}));
+  const sections=['life','childhood','adult'].flatMap(key=>{
+    const numbers=memoryNumbers(entry.sheet,key);
+    return enabledRows(entry,key).map(row=>{
+      let heading=row.label;
+      if (isMemory(key)) {
+        heading=(key==='childhood'?'Childhood':'Adulthood')+' · age '+row.age;
+        if (numbers.has(row)) heading+=' · memory '+numbers.get(row);
+      }
+      return {heading,summary:row.summary ?? row.text,text:row.text,period:key,age:row.age,
+        ...(numbers.has(row) ? {memoryId:row.id,memoryNumber:numbers.get(row)} : {})};
+    });
+  }).map((row,id)=>({...row,id}));
   return {voice,portraits,examples,sections,hasTypos:enabledRows(entry,'typos').length>0};
 }
 export function exportSheet(entry) {
@@ -144,8 +205,11 @@ export function exportSheet(entry) {
     const rows=enabledRows(entry,key);
     if (!rows.length) continue;
     lines.push('## '+title,'');
+    const numbers=memoryNumbers(p,key);
+    if(isMemory(key))rows.sort((a,b)=>a.age-b.age || (numbers.get(a)??0)-(numbers.get(b)??0));
     for (const row of rows) {
-      lines.push('### '+(isMemory(key)?'Age '+row.age:row.label),'');
+      const title=isMemory(key)?'Age '+row.age:row.label;
+      lines.push('### '+title+(numbers.has(row)?' · Memory '+numbers.get(row):''),'');
       if (row.summary) lines.push(row.summary,'');
       lines.push(row.text,'');
       if (row.voice) lines.push(row.voice,'');

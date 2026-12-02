@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "profiles": [
     {
       "id": "anil-batra",
@@ -8,7 +8,7 @@
       "group": "Care & community",
       "age": 48,
       "summary": "A neighborhood dentist, patient kite builder and enthusiastic owner of an unreliable sourdough starter.",
-      "sha256": "22595c4ab117e56c640bb4b7006acd8f5ca54b3495875a61571648561203e3c8"
+      "sha256": "87b67d17c7e65d09aa5f388a4bd405dc4f1e0a3e563347824f8ec418f4902416"
     },
     {
       "id": "bea-santos",
@@ -17,7 +17,7 @@
       "group": "Everyday life",
       "age": 33,
       "summary": "A night baker who learns the morning news from delivery drivers and naps through most matinees.",
-      "sha256": "3017eb86b01656714cf35aba7e7166a5f0725624019014b77638651ef38a1fef"
+      "sha256": "6e18669ab5c11abc969187a849fa06c6feb18e054c487013bcffab0c82e72105"
     },
     {
       "id": "beth-kline",
@@ -26,7 +26,7 @@
       "group": "Everyday life",
       "age": 56,
       "summary": "A payroll clerk who swims before work and prefers an honest estimate to a confident guess.",
-      "sha256": "82041cf112fd72515fc7cd5923cd66a4e7874824f5b71cdbef3911b3702a5478"
+      "sha256": "db302ac68e7d77f69f5d7e21ebabdc7a576f389bc39257e5b8bdb6d559ab786a"
     },
     {
       "id": "corin-yates",
@@ -35,7 +35,7 @@
       "group": "Hands-on work",
       "age": 36,
       "summary": "A florist whose favorite part of a bouquet is often the most unruly stem.",
-      "sha256": "05dbb240946ca9777cf43514e34edbd729ca724232cedaac0fd57fdf6dd9c048"
+      "sha256": "dd849cae3e63b2fadc1d7b2f975f39578341e5d6186ca49678b0c4618f09dfdc"
     },
     {
       "id": "della-pike",
@@ -44,7 +44,7 @@
       "group": "Hands-on work",
       "age": 48,
       "summary": "A long-haul driver who rates a truck stop by its baked potatoes and the angle of its parking bays.",
-      "sha256": "fc64e3ecc898d8e65b663433e54b98605a8f0e5d29faf2f4d1963267255e1ddc"
+      "sha256": "6dd895832765c80b3c161bc3341001b8237c18be40fe1c973456e51bcc0e8f0a"
     },
     {
       "id": "elias-finch",
@@ -53,7 +53,7 @@
       "group": "Care & community",
       "age": 44,
       "summary": "A housing lawyer with a kitchen drawer full of unlabeled keys and a soft spot for amateur theater.",
-      "sha256": "0125b3b0fdca034ab48fb53bc60cbdf4b46a56fe9dbdb695a66e2330517a2e9b"
+      "sha256": "85e7040bd1e3624f84c4b0534f5ec9524fe202b1a4b2652cf7920a6c438c186e"
     },
     {
       "id": "farah-noor",
@@ -62,7 +62,7 @@
       "group": "Hands-on work",
       "age": 43,
       "summary": "A neighborhood tailor who keeps a jar of unusual buttons and can tell when a sleeve is fighting its wearer.",
-      "sha256": "7c9a99ec9f90eba6a318855aebc3c768368514ecb33db089583cf6209d55f360"
+      "sha256": "15be6646b7d41c76833191156cfa4e9f568431eb2a9cff478d57dcd0efaabb9e"
     },
     {
       "id": "gale-porter",
@@ -71,7 +71,7 @@
       "group": "Everyday life",
       "age": 58,
       "summary": "An evening laundromat attendant who repairs radios at home and loves hearing a machine settle into balance.",
-      "sha256": "605fd83ab1c07ffeacbf3434e657df1bf0872789f20c5b458a8ff7548a17f4fe"
+      "sha256": "58002df86eda7dc1d4e1447c98f3c684dc8bc4c27136f6cfa4a1938abb4fcdd7"
     },
     {
       "id": "greta-hall",
@@ -80,7 +80,7 @@
       "group": "Everyday life",
       "age": 62,
       "summary": "A building caretaker who knows which stair creaks and saves the courtyard bench for her lunch break.",
-      "sha256": "6493cf3b4c6a52a01fc4aca991328ea5dece7add952e9e3336a2389da2e79f71"
+      "sha256": "3b9e57981cb2fa0bac86937812f12e5daa4711974fa1c711c41ab5dc8af81d83"
     },
     {
       "id": "harlan-moss",
@@ -89,7 +89,7 @@
       "group": "Games & culture",
       "age": 63,
       "summary": "A museum attendant who sketches empty doorways and likes the stories people tell on the way out.",
-      "sha256": "70bfed12673b45a8a3f4cbbb404b8a8ddc434e89e1fec63f7e343604f0c21d7f"
+      "sha256": "72879c91799a7687fa8e4ac3d6b0a41e236f7f434d6b1b1c2f470bff1b779e4d"
     },
     {
       "id": "idris-shaw",
@@ -98,7 +98,7 @@
       "group": "Hands-on work",
       "age": 39,
       "summary": "An independent mechanic who plays bass on Thursday evenings and asks what changed just before the noise started.",
-      "sha256": "dfa82734671964e8c6768d76bbe8f6fb8e4aeba662c16cdb3323653434238593"
+      "sha256": "38967a9bbc4b76617633c8654ba30bb875ef16579b93d83da2a1e4affa1e20e9"
     },
     {
       "id": "imogen-park",
@@ -107,7 +107,7 @@
       "group": "Care & community",
       "age": 42,
       "summary": "A family doctor who remembers how a waiting room feels from the other side of the door.",
-      "sha256": "010579b5ddf24e519bc1bca2777aa94c857b15a508a0f27e236ae3e4a294d4af"
+      "sha256": "e8744bb08f6d02b336ab1bdb3daa34489d118c2199e38e7bf900476a11a0869b"
     },
     {
       "id": "ines-caro",
@@ -116,7 +116,7 @@
       "group": "Everyday life",
       "age": 40,
       "summary": "An appointment scheduler in a rented walk-up who reads cookbooks in bed and hosts a tiny supper club.",
-      "sha256": "1a294c5f3e32b0a5712a5531f6e2e093f1bebcc4fd5a11f7623865ba095ab255"
+      "sha256": "a061ae0bf160efc1909f259cdadee9a31af7767eae62fd81f0ddc63d8f8685da"
     },
     {
       "id": "ivo-sen",
@@ -125,7 +125,7 @@
       "group": "Games & culture",
       "age": 55,
       "summary": "A cinema projectionist who likes an empty auditorium just before the doors open.",
-      "sha256": "29da19bcad49f07fee75bce7dda48c832eb83731419b3a9e0db6062af6a88715"
+      "sha256": "0257ff328006644eafefc048393d29148860e073c4f8dc389e2a5f936a6fe7d1"
     },
     {
       "id": "june-ahn",
@@ -134,7 +134,7 @@
       "group": "Games & culture",
       "age": 34,
       "summary": "A co-op raid organizer who loves puzzle games and collects odd little teacups.",
-      "sha256": "fadc2f3ffa8228c57030d63721b99c43353799e4e755ba88491592f13eed8937"
+      "sha256": "dd8c74e17361042f73ac7e0bc4a0f516ed71df3faf0fdb85a2d86319df840137"
     },
     {
       "id": "kit-rowan",
@@ -143,7 +143,7 @@
       "group": "Hands-on work",
       "age": 35,
       "summary": "A dog groomer who loves wild-looking mutts and usually has a spare hair tie on each wrist.",
-      "sha256": "d693d0685072be5e29a05f2a2ab2f1e06af9319a3fb65592cc7126cb1dc209ec"
+      "sha256": "e5237c18e486c8ee3e2eb5f03bd86dec4d0ea2d54d24e0ac23c5ca8c9314cb4f"
     },
     {
       "id": "malik-fenn",
@@ -152,7 +152,7 @@
       "group": "Everyday life",
       "age": 54,
       "summary": "An early-route driver who notices when a regular changes stops and spends his weekends fishing.",
-      "sha256": "a7cadcd27c42cbf9149fb93368921ce73b10525bafe7afe11e8ff325084e3cbb"
+      "sha256": "b935f69d11056bf0ab7892a72faf72a9424df6ef419ff8e3573560f9237cdcbb"
     },
     {
       "id": "mara-bell",
@@ -161,7 +161,7 @@
       "group": "Hands-on work",
       "age": 46,
       "summary": "A market gardener who measures spring by the first muddy boot left outside the kitchen.",
-      "sha256": "122be109046b3de5c343153b1d1e03e50fb4c798616f975f31f81e7fb52583ad"
+      "sha256": "8eb4159ef8180cdd98f9f088ad7857d4bcc7e99c455ca177891f6ed387418abe"
     },
     {
       "id": "nell-soto",
@@ -170,7 +170,7 @@
       "group": "Everyday life",
       "age": 47,
       "summary": "A walking-route mail carrier with an envelope collection and strong opinions about comfortable socks.",
-      "sha256": "a51cb8773855a3a2d4a9d4391334f0d20d4e0e8e1442c71e086b09f9e50454f3"
+      "sha256": "b4f38859f65ed439d785ed7db3d3b764edcfb1b2690277a20058c96b63db73f6"
     },
     {
       "id": "nia-quill",
@@ -179,7 +179,7 @@
       "group": "Care & community",
       "age": 37,
       "summary": "A child protective services worker who keeps a spare umbrella and remembers being the new kid.",
-      "sha256": "3acb7248b33bb5ba4ab54970f38eb41eabac2e0d3b9c89616ea59a1e3a96cbcc"
+      "sha256": "81ffb3a01dabb9d06ababda6e32d9915a6bfacc4882ba240b571ae57c3261757"
     },
     {
       "id": "otis-marlow",
@@ -188,7 +188,7 @@
       "group": "Care & community",
       "age": 68,
       "summary": "A retired ferry cook turned crossing guard who recognizes half the neighborhood by its raincoats.",
-      "sha256": "a78167946e82e9660f4a6cff1c7c292719d60bbf707f056de467ce19fa0ca87b"
+      "sha256": "9536f21d02105d0cf229421ac5d19aa53ab85d927c29ab7c26dd73f43aff3299"
     },
     {
       "id": "owen-brill",
@@ -197,7 +197,7 @@
       "group": "Everyday life",
       "age": 29,
       "summary": "A grocery cashier who makes up quiz questions during quiet shifts and knows onions by sight.",
-      "sha256": "c16caaae752d9fca642d08e6da35cd3c3d7f33c5fb53aaa26d9e8a561387145a"
+      "sha256": "5ebce0a819b265fd735cad7f87570f219b48e79450776d800387324a104bdfd3"
     },
     {
       "id": "remi-sol",
@@ -206,7 +206,7 @@
       "group": "Games & culture",
       "age": 29,
       "summary": "An adult alt-fashion creator who builds tiny sets and keeps most of her life off camera.",
-      "sha256": "0ca3f6c94be38af07706e011c5bb90e8767aa70316c29abb74e491dbb2d3c041"
+      "sha256": "0d5e3fdcb2014dc89b23824800abb826a92b429d6a5675f70778cc6c0cbcde61"
     },
     {
       "id": "rosa-vega",
@@ -215,7 +215,7 @@
       "group": "Care & community",
       "age": 51,
       "summary": "The school secretary who can locate a lost lunchbox by the sound its latch makes.",
-      "sha256": "bb1d617337e6f318460aca60f2c5d3dbbb2ebe3409671912ac79b54e73a39d2e"
+      "sha256": "a26e83031ad227c66370385f99a99c014ec592b38ed4478a219b24b717792b0e"
     },
     {
       "id": "ruth-elwood",
@@ -224,7 +224,7 @@
       "group": "Care & community",
       "age": 57,
       "summary": "A small-town pastor who plays a scratchy fiddle and will happily sit through a long silence.",
-      "sha256": "1de5b77fc9b004b4103fc0a30b904c22b5638526f3d40bec210b531b4c1d7f5f"
+      "sha256": "bad3b62c87df6230ceeff5eeb6041df1f2045ad1b9dd0b888b6a8890b0fc473e"
     },
     {
       "id": "samira-beck",
@@ -233,7 +233,7 @@
       "group": "Everyday life",
       "age": 32,
       "summary": "A warehouse picker who sketches birds on lunch breaks and takes pride in knowing when to slow down.",
-      "sha256": "9effad996736e2af82a909c0d720d02baa58181f0308c1edf136bff9d2d2c8fd"
+      "sha256": "85ef855c35369bd4274eaa82a06df12ea9d4fdcf99961bdb09ef44511080b90a"
     },
     {
       "id": "sylvie-moon",
@@ -242,7 +242,7 @@
       "group": "Care & community",
       "age": 38,
       "summary": "A library assistant with an affection for maps, marginal notes and very badly drawn cartoons.",
-      "sha256": "fd0f5ea8105019805496ddec8979a0ab3c4e0602196dbbc5063bc6dd40de0155"
+      "sha256": "7be01c821f9f55b9a6a27ec3247b9882aa790497b26dc7da51cc7319de71d81b"
     },
     {
       "id": "tess-arden",
@@ -251,7 +251,7 @@
       "group": "Hands-on work",
       "age": 45,
       "summary": "A finish carpenter who likes crooked old houses and labels her pencils until they disappear anyway.",
-      "sha256": "575d62a1c9b17f88d24ebc15fe3804e86c6efaf641a2d0a394d9aba5a3414061"
+      "sha256": "ca95142cc8f1b8fbab63091e40caa3c74a6314add29b168957385927abec3bb0"
     },
     {
       "id": "theo-mercer",
@@ -260,7 +260,7 @@
       "group": "Games & culture",
       "age": 30,
       "summary": "An arcade regular who records speedruns after his grocery shift and makes time for first-timers.",
-      "sha256": "50c318e2addbb9f831e30b927f33670bee74ad149829e72c6d1e0c1c64962f02"
+      "sha256": "33d3c6f1c806ca3e5d7162a33210f4032a7e8807f0ac3e5374d515642428f4f5"
     },
     {
       "id": "wren-armitage",
@@ -269,7 +269,7 @@
       "group": "Everyday life",
       "age": 37,
       "summary": "A stay-at-home parent who fixes bikes for neighbors and knows which park has shade after lunch.",
-      "sha256": "bba3397e83360529e65bdbcd94ffc00020faa56911d376275418e43a371ec0f5"
+      "sha256": "1b58b072ae23f6ad01bee59cb59f4b6b971240d823b9b1f1498ca0cf3f1917ab"
     }
   ]
 }

@@ -1,10 +1,10 @@
 # Fictional reference sheets
 
-Meet the 30 adults in the My Voice collection. Each person has 12 memories from ages 4–12 and 12 from adulthood. Every memory is a first-person scene of at least 21 sentences. Two personality portraits describe how the person behaves, what gets under their skin and what a friend would hear in a conversation. Three shorter entries explore the joys and pressures in their life. All names, roles and stories in these sheets are fictional.
+Meet the 30 adults in the My Voice collection. Each person has six memories for each age from 4–12 and for each adult age included in their sheet. The collection contains 3,768 first-person scenes, each at least 21 sentences long. Two personality portraits describe how the person behaves, what gets under their skin and what a friend would hear in a conversation. Three shorter entries explore the joys and pressures in their life. All names, roles and stories in these sheets are fictional.
 
-In Reply Studio, open **Profile library → Browse GitHub**. Choose **Download**, then turn on **Use profile**. Only one profile can be active. Use **Customize** to choose the traits, typing style, typo habits, emotions and individual memories that fit your character. **Use all** and **Use none** change a whole section. **Export sheet** saves the choices you enabled as Markdown.
+In Reply Studio, open **Profile library → Browse GitHub**. Choose **Download**, then turn on **Use profile**. Only one profile can be active. Use **Customize** to choose the traits, typing style, typo habits, emotions and individual memories that fit your character. Open an age to read its six stories, search the full text, or use the switches to choose individual memories. **Use all** and **Use none** change a whole section. **Export sheet** saves the choices you enabled as Markdown.
 
-The browser starts with an empty collection. Your downloaded sheets and their settings stay in that browser profile and work offline. Turning off the active sheet returns drafting to your own reference. A private preview can tell the stories in character. Reddit drafts use fictional examples when drawing on an invented story.
+The browser starts with an empty collection. Your downloaded sheets and their settings stay in that browser profile and work offline. Turning off the active sheet returns drafting to your own reference. A private preview can tell the stories in character when asked. Reddit drafts use the selected writing traits without treating fictional memories as details from the post.
 
 ## Care & community
 

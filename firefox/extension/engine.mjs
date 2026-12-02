@@ -1,4 +1,4 @@
-import {chunkReference,chunkAnswer,chooseReference,chooseCharacterMemories,characterPortraitPassages,requestedFullMemory,asksForCharacterBackground,wordCount,normalizeSettings,normalizeReplyLength,buildMessages,cleanThreadComments,replyLengthGuide,completeReplyPrefix,fitReplyEnding,validateReply,isTechnicalPost,isImageShowcase,hasPersonalHistory,misreadsPostTopic,unsupportedShowcaseReply} from './core.mjs';
+import {chunkReference,chunkAnswer,chooseReference,chooseCharacterMemories,characterPortraitPassages,requestedFullMemory,asksForCharacterBackground,isPrivateCharacterContext,wordCount,normalizeSettings,normalizeReplyLength,buildMessages,cleanThreadComments,replyLengthGuide,completeReplyPrefix,fitReplyEnding,validateReply,isTechnicalPost,isImageShowcase,hasPersonalHistory,misreadsPostTopic,unsupportedShowcaseReply} from './core.mjs';
 import {threadWritingStyle} from './comment-style.mjs';
 import {embed,chat} from './ollama.mjs';
 import {blocksAiComments,subredditName} from './community.mjs';
@@ -229,7 +229,7 @@ export async function generateReply(store,post,rawSettings,onProgress=()=>{},lea
   let reference={text:'',sections:[],mode:technical?'technical-advice':learnedStyle?.count?'comment-style':'post-context'};
   if(entry) {
     const query=[post.title,post.body].filter(Boolean).join('\n');
-    const scene = preview && entry.sheet.schema >= 2 && requestedFullMemory(material.sections,query);
+    const scene = preview && isPrivateCharacterContext(post) && entry.sheet.schema >= 2 && requestedFullMemory(material.sections,query);
     if (scene) return {
       reply:scene.text, count:wordCount(scene.text),valid:true,error:'',
       reference:{mode:'full-memory',persona:entry.sheet.name,sections:[scene]},

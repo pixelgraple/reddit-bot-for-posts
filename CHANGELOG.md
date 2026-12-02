@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0
+
+- Each of the 30 fictional profiles now has six complete memories for every childhood and adult age already represented in its sheet. The collection contains 3,768 scenes, including all 720 originals.
+- Browse memories by age, search their full text, and enable individual scenes. Downloaded profiles keep their existing choices and reply-length settings when they update.
+- Numbered memory requests open the matching enabled story; story numbers remain stable if the expanded rows are reordered. Reddit-sourced previews follow the reply-length setting instead of opening a full biography.
+- Protect saved stories from being overwritten by an incomplete library view.
+
 ## 2.8.0
 
 - Character replies use the selected voice while staying grounded in details the post actually supplies. Writing examples and memories no longer introduce unrelated objects, events or observations into ordinary reactions.

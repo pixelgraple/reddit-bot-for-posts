@@ -224,12 +224,24 @@ export function characterPortraitPassages(portraits,topic,preview) {
   return result;
 }
 
-const memoryAgePattern=/\b(?:at age |aged? |when (?:you|i) (?:were|was) )(\d{1,2}|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i;
+const smallNumberWords=['zero','one','two','three','four','five','six','seven','eight','nine',
+  'ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const tensNumberWords={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+const smallNumberPattern=smallNumberWords.join('|');
+const tensNumberPattern=Object.keys(tensNumberWords).join('|');
+const ageNumberPattern=`(?:\\d{1,3}|one[ -]+hundred|(?:${tensNumberPattern})(?:[ -]+(?:one|two|three|four|five|six|seven|eight|nine))?|${smallNumberPattern})`;
+const memoryAgePattern=new RegExp(`\\b(?:at age |aged? |when (?:you|i) (?:were|was) )(${ageNumberPattern})\\b`,'i');
+function parseNumberWords(value) {
+  if (/^\d+$/.test(value)) return Number(value);
+  const parts=value.toLowerCase().split(/[\s-]+/);
+  if (parts.join(' ')==='one hundred') return 100;
+  if (Object.hasOwn(tensNumberWords,parts[0])) return tensNumberWords[parts[0]]+(parts[1] ? smallNumberWords.indexOf(parts[1]) : 0);
+  return smallNumberWords.indexOf(parts[0]);
+}
 function requestedMemoryAge(topic) {
-  const ageWords=['four','five','six','seven','eight','nine','ten','eleven','twelve'];
   const match=topic.match(memoryAgePattern);
   if (!match) return null;
-  return /^\d/.test(match[1]) ? Number(match[1]) : ageWords.indexOf(match[1].toLowerCase())+4;
+  return parseNumberWords(match[1]);
 }
 
 export function chooseCharacterMemories(sections, topic, budget) {
@@ -282,6 +294,26 @@ export function requestedFullMemory(sections, topic) {
   if (!intent || /\b(?:summari[sz]e|summary|briefly|shorten|in (?:one|two|three|\d+) (?:words?|sentences?))\b/i.test(topic)) return null;
   const period = /\b(?:childhood|growing up)\b/i.test(topic) ? 'childhood' : /\b(?:adult|adulthood)\b/i.test(topic) ? 'adult' : '';
   const tail = topic.trim().slice(intent[0].length);
+  const token=`(?:\\d+|${smallNumberPattern})`;
+  const leading=tail.match(new RegExp(`^\\s*(?:#\\s*|number\\s+)?(${token})(?:st|nd|rd|th)?\\b`,'i'));
+  const ageMatch=tail.match(memoryAgePattern);
+  // A subject may itself contain a number (for example, "receipt number four").
+  // Only interpret a trailing number as a selector when it follows the age as
+  // its own final clause, such as "at age 4, memory 6".
+  const afterAge=ageMatch ? tail.slice(ageMatch.index+ageMatch[0].length) : '';
+  const trailing=afterAge.match(new RegExp(`^\\s*[,;:]?\\s*(?:memory|recollection|story|number)\\s*(?:(?:number|#)\\s*)?(${token})(?:st|nd|rd|th)?\\b\\s*(?:please\\s*)?[.!?]*\\s*$`,'i'));
+  const numbers=new Set([leading?.[1],trailing?.[1]].filter(Boolean).map(value=>parseNumberWords(value)));
+  if (numbers.size) {
+    if (numbers.size>1) throw new Error('Choose one numbered memory at a time.');
+    const requestedAge=requestedMemoryAge(tail);
+    if (requestedAge===null) throw new Error('Include an age when asking for a numbered memory.');
+    const [number]=numbers;
+    const numbered=sections.filter(s=>(s.period==='childhood'||s.period==='adult') &&
+      (!period || s.period===period) && s.age===requestedAge && s.memoryNumber===number);
+    if (numbered.length===1) return numbered[0];
+    if (numbered.length>1) throw new Error('Specify childhood or adult when asking for this numbered memory.');
+    throw new Error('No enabled memory matches that request. Open Profile library → Customize to see this character’s memories.');
+  }
   const topicWords = memoryTerms(tail.replace(memoryAgePattern,' ').replace(/\b(?:please|old|of yours|as an adult|growing up)\b/gi,' '));
   const hasAge = requestedMemoryAge(tail)!==null;
   const scenes = sections.filter(s => {
@@ -301,8 +333,11 @@ export function requestedFullMemory(sections, topic) {
 
 // Studio also accepts pasted Reddit posts. A private window alone does not
 // make the author's story an invitation to supply the character's biography.
+export function isPrivateCharacterContext(post) {
+  return !(post.subreddit || post.permalink || post.media || cleanThreadComments(post.comments).length);
+}
 export function asksForCharacterBackground(post) {
-  if (post.subreddit || post.permalink || post.media || cleanThreadComments(post.comments).length) return false;
+  if (!isPrivateCharacterContext(post)) return false;
   const question=[post.title,post.body].filter(Boolean).join(' ').trim().replaceAll('’',"'");
   const ask=question.replace(/^(?:please\s+)?(?:(?:could|can|would) you\s+)?/i,'');
   if (/^(?:tell|give|show|read|share|describe|recall)(?: me| with me)? (?:about )?(?:(?:your|a|an|one|the|some|full|whole|complete|detailed|fictional|favorite|favourite|earliest|childhood|adult) )*(?:memor(?:y|ies)|recollection|childhood|upbringing|background|adult life|experience from your life|story from your (?:life|childhood)|yourself)\b/i.test(ask)) return true;

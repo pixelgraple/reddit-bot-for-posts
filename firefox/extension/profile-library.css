@@ -81,6 +81,13 @@ button.pl-link:disabled { opacity:.5; }
 .pl-story-text { max-width:74ch; padding:1px 14px 2px; color:#304039; font:16px/1.65 Georgia,serif; }
 .pl-story-text p { margin:8px 0 14px; }
 .pl-choice strong { font-size:13px; }
+.pl-memory-browser { margin:4px 0 10px; }
+#panel-personas .pl-memory-search { width:100%; max-width:36rem; margin:4px 0 12px; }
+.pl-memory-age { border-top:1px solid #e0e7dc; }
+.pl-memory-age > summary { padding:10px 2px; color:#34563e; cursor:pointer; }
+.pl-memory-age > summary strong { font-size:14px; }
+.pl-age-count { margin-inline-start:10px; color:#56665a; font-size:12px; }
+.pl-age-choices { margin-inline-start:14px; }
 .pl-choice > span > span { margin-top:3px; color:#56665a; font-size:13px; font-weight:400; line-height:1.5; }
 @media(max-width:600px) {
   .library-current { padding:12px; }

@@ -6,7 +6,7 @@ import {fetchTopComments} from './browser.mjs';
 import {readCommunityContext} from './community.mjs';
 import {COMMENT_STYLE_KEY} from './comment-style.mjs';
 import {generateReply} from './engine.mjs';
-import {activeReference,referenceIdentity,refreshInstalledSheets,LIBRARY_KEY} from './personas.mjs';
+import {activeReference,referenceIdentity,refreshInstalledSheets} from './personas.mjs';
 
 const alarmName = 'my-voice-next-reply';
 let alarmUpdate = Promise.resolve();
@@ -144,7 +144,7 @@ async function inlineDraft(tabUrl, message, report) {
   });
   const store = await ready;
   const [settings, library, community, comments] = await Promise.all([
-    store.get('writingSettings'), store.get(LIBRARY_KEY), readCommunityContext(post.subreddit), discussion,
+    store.get('writingSettings'), store.getLibraryView(null), readCommunityContext(post.subreddit), discussion,
   ]);
   const source=activeReference(library);
   const learnedStyle=source ? null : await store.get(COMMENT_STYLE_KEY);

@@ -1,6 +1,6 @@
 import {
   FACETS, GROUPS, IMPORTED_FILE, LIBRARY_KEY, PROFILE_PAGE, SHEET_SCHEMA, activeReference, downloadSheet, emptyLibrary,
-  enabledRows, exportSheet, fetchCatalog, installSheet, setActive, setChoices,
+  choiceKey, enabledRows, exportSheet, fetchCatalog, installSheet, memoryNumbers, setActive, setChoices,
 } from './personas.mjs';
 import {normalizeReplyLength,REPLY_WORDS} from './core.mjs';
 import {makeReplyLengthFields,readReplyLengthFields} from './reply-length-fields.mjs';
@@ -46,6 +46,7 @@ export async function installProfileLibrary(store, onChange) {
   let library = emptyLibrary(), view = 'local', catalog = null, selected = null;
   let readVersion = 0, fetching = false, catalogError = '';
   const downloading = new Set(), openGroups = new Set(), openStories = new Set();
+  const openAges=new Map(), memorySearch=new Map();
   let defaultRange=REPLY_WORDS;
   const pendingRanges=new Map();
   for (const name of GROUPS) group.add(new Option(name, name));
@@ -58,12 +59,22 @@ export async function installProfileLibrary(store, onChange) {
     selected = id;
     openGroups.clear();
     openStories.clear();
-    for (const key of ['personality','childhood','adult']) openStories.add(key+'-0');
+    openAges.clear();
+    memorySearch.clear();
+    openStories.add('personality-0');
+    if (library.items[id]?.sheet.schema<3) {
+      openStories.add('childhood-0');
+      openStories.add('adult-0');
+    }
     openGroups.add('personality');
     openGroups.add('typing');
     say('');
-    render();
-    detail.querySelector('h2')?.focus();
+    const focus=()=>{ if(selected===id) detail.querySelector('h2')?.focus(); };
+    if (library.items[id]?.sheet.childhood) {
+      ++readVersion;
+      render();
+      focus();
+    } else refresh().then(focus).catch(error=>say(error.message,true));
   }
   function closeDetail() {
     const id = selected;
@@ -74,7 +85,7 @@ export async function installProfileLibrary(store, onChange) {
   }
   async function refresh() {
     const version = ++readVersion;
-    const [saved,writing] = await Promise.all([store.get(LIBRARY_KEY),store.get('writingSettings')]);
+    const [saved,writing] = await Promise.all([store.getLibraryView ? store.getLibraryView(selected) : store.get(LIBRARY_KEY),store.get('writingSettings')]);
     if (version !== readVersion) return;
     library = saved ?? emptyLibrary();
     if (selected && !library.items[selected]) selected = null;
@@ -86,9 +97,9 @@ export async function installProfileLibrary(store, onChange) {
     channel?.postMessage('updated');
     await refresh();
   }
-  async function commit(change, message) {
+  async function commit(change, message, ids=selected ? [selected] : []) {
     try {
-      await store.updateLibrary(change);
+      await store.updateLibrary(change,ids);
       await publish();
       say(message);
     } catch (error) {
@@ -226,7 +237,7 @@ export async function installProfileLibrary(store, onChange) {
           if(!current)throw Error('This profile is no longer in your library.');
           if(reset)delete current.replyLength;
           else current.replyLength=next;
-        });
+        },[id]);
         pendingRanges.delete(id);
         await publish();
         say(reset?name+' now uses the browser default.':'Reply length saved for '+name+'.');
@@ -242,8 +253,94 @@ export async function installProfileLibrary(store, onChange) {
     wrapper.append(fields,actions,status);
     return wrapper;
   }
+  function addChoice(body,entry,key,i,off,name) {
+    const row=entry.sheet[key][i], title=FACETS[key], id=entry.sheet.id;
+    const label = node('label','pl-choice'), copy = node('span');
+    copy.append(node('strong','',name), node('span','',row.summary ?? row.text));
+    if (row.example) copy.append(node('q','',row.example));
+    const check = toggle(row.label ?? name + '. ' + (row.summary ?? row.text), !off.has(choiceKey(entry.sheet,key,i)),
+      on => commit(state => setChoices(state,id,key,[row.id??i],on), title + ' updated.'), key + '-' + i);
+    label.append(copy, check);
+    body.append(label);
+    if (row.summary) {
+      const reader = node('details','pl-reading'), storyKey = key+'-'+i;
+      reader.dataset.story = storyKey;
+      reader.open = openStories.has(storyKey);
+      const description = key === 'personality' ? 'Personality portrait' : key === 'life' ? 'Life and emotions' : 'Full memory';
+      const caption = node('summary');
+      caption.dataset.key = 'read-'+storyKey;
+      caption.append(node('span','',description), node('small','',row.text.split(/\s+/u).length+' words'));
+      reader.append(caption);
+      function showText() {
+        if (!reader.open || reader.querySelector('.pl-story-text')) return;
+        const pages = node('div','pl-story-text');
+        for (const paragraph of row.text.split(/\n\s*\n/)) pages.append(node('p','',paragraph));
+        reader.append(pages);
+      }
+      showText();
+      reader.addEventListener('toggle',()=>{
+        if (!reader.isConnected) return;
+        if (reader.open) openStories.add(storyKey); else openStories.delete(storyKey);
+        showText();
+      });
+      body.append(reader);
+    }
+  }
+  function memoryBrowser(entry,key,off) {
+    const wrapper=node('div','pl-memory-browser'), field=node('input','pl-memory-search'), groups=node('div');
+    field.type='search';
+    field.placeholder='Search these memories';
+    field.setAttribute('aria-label','Search '+FACETS[key].toLowerCase());
+    field.dataset.key=key+'-search';
+    field.value=memorySearch.get(key)??'';
+    const ages=new Map(), numbers=memoryNumbers(entry.sheet,key);
+    entry.sheet[key].forEach((row,index)=>{
+      if (!ages.has(row.age)) ages.set(row.age,[]);
+      ages.get(row.age).push(index);
+    });
+    for (const indices of ages.values()) indices.sort((a,b)=>numbers.get(entry.sheet[key][a])-numbers.get(entry.sheet[key][b]));
+    const ordered=[...ages].sort(([a],[b])=>a-b);
+    function show() {
+      const term=field.value.trim().toLowerCase();
+      const fragment=document.createDocumentFragment();
+      for (const [age,indices] of ordered) {
+        const ageKey=key+'-age-'+age, ageTitle='Age '+age;
+        const visible=term ? indices.filter(i=>{
+          const row=entry.sheet[key][i];
+          return ageTitle.toLowerCase().includes(term) || row.summary.toLowerCase().includes(term) || row.text.toLowerCase().includes(term);
+        }) : indices;
+        if (!visible.length) continue;
+        const ageBox=node('details','pl-memory-age'), heading=node('summary');
+        const total=indices.filter(i=>!off.has(choiceKey(entry.sheet,key,i))).length;
+        heading.dataset.key=ageKey;
+        heading.append(node('strong','',ageTitle),node('span','pl-age-count',term ? visible.length+' matching' : total+' of '+indices.length+' enabled'));
+        ageBox.dataset.age=String(age);
+        ageBox.open=Boolean(term) || (openAges.get(ageKey)??age===ordered[0][0]);
+        ageBox.append(heading);
+        function fill() {
+          if (!ageBox.open || ageBox.children.length>1) return;
+          const choices=node('div','pl-age-choices');
+          for (const i of visible) addChoice(choices,entry,key,i,off,ageTitle+' · Memory '+numbers.get(entry.sheet[key][i]));
+          ageBox.append(choices);
+        }
+        fill();
+        ageBox.addEventListener('toggle',()=>{
+          if (!ageBox.isConnected) return;
+          if (!term) openAges.set(ageKey,ageBox.open);
+          fill();
+        });
+        fragment.append(ageBox);
+      }
+      if (!fragment.childElementCount) fragment.append(node('p','pl-pending','No memories match your search.'));
+      groups.replaceChildren(fragment);
+    }
+    field.addEventListener('input',()=>{memorySearch.set(key,field.value);show();});
+    wrapper.append(field,groups);
+    show();
+    return wrapper;
+  }
   function groupEditor(entry, key, title) {
-    const rows = entry.sheet[key], enabled = enabledRows(entry,key).length;
+    const rows = entry.sheet[key], off=new Set(entry.off), enabled = enabledRows(entry,key).length;
     const id = entry.sheet.id, box = node('details','pl-group');
     box.dataset.facet = key;
     box.open = openGroups.has(key);
@@ -253,38 +350,16 @@ export async function installProfileLibrary(store, onChange) {
     summary.lastChild.setAttribute('aria-hidden','true');
     box.append(summary);
     const body = node('div', 'pl-group-body'), tools = node('div','pl-group-tools');
-    const allIndices = rows.map((_,i) => i);
     for (const [on, name] of [[true,'Use all'],[false,'Use none']]) {
-      const control = button(name, () => commit(state => setChoices(state,id,key,allIndices,on), title + ' updated.'),
+      const control = button(name, () => commit(state => setChoices(state,id,key,state.items[id].sheet[key].keys(),on), title + ' updated.'),
         'pl-link', key + (on ? '-all' : '-none'));
       control.disabled = on ? enabled === rows.length : enabled === 0;
       tools.append(control);
     }
     if(key==='personality')body.append(profileRangeEditor(entry));
     body.append(tools);
-    rows.forEach((row,i) => {
-      const label = node('label','pl-choice'), copy = node('span');
-      const name = row.label ?? 'Age ' + row.age;
-      copy.append(node('strong','',name), node('span','',row.summary ?? row.text));
-      if (row.example) copy.append(node('q','',row.example));
-      const check = toggle(row.label ?? name + '. ' + (row.summary ?? row.text), !entry.off.includes(key + ':' + i),
-        on => commit(state => setChoices(state,id,key,[i],on), title + ' updated.'), key + '-' + i);
-      label.append(copy, check);
-      body.append(label);
-      if (row.summary) {
-        const reader = node('details','pl-reading'), storyKey = key+'-'+i;
-        reader.dataset.story = storyKey;
-        reader.open = openStories.has(storyKey);
-        const description = key === 'personality' ? 'Personality portrait' : key === 'life' ? 'Life and emotions' : 'Full memory';
-        const caption = node('summary');
-        caption.dataset.key = 'read-'+storyKey;
-        caption.append(node('span','',description), node('small','',row.text.split(/\s+/u).length+' words'));
-        const pages = node('div','pl-story-text');
-        for (const paragraph of row.text.split(/\n\s*\n/)) pages.append(node('p','',paragraph));
-        reader.append(caption,pages);
-        body.append(reader);
-      }
-    });
+    if (entry.sheet.schema>=3 && (key==='childhood' || key==='adult')) body.append(memoryBrowser(entry,key,off));
+    else rows.forEach((row,i)=>addChoice(body,entry,key,i,off,row.label??'Age '+row.age));
     box.append(body);
     return box;
   }
@@ -311,7 +386,7 @@ export async function installProfileLibrary(store, onChange) {
       node('p','pl-detail-hint','Choose what this fictional profile can use. Changes are saved in this browser.'),
       ...Object.entries(FACETS).map(([key,title]) => groupEditor(entry,key,title)));
     if (p.schema < SHEET_SCHEMA) {
-      const upgrade = button('Download full memories and personality', async () => {
+      const upgrade = button('Update profile memories', async () => {
         upgrade.disabled = true;
         try {
           const reply = await browser.runtime.sendMessage({type:'profiles:refresh'});
@@ -335,9 +410,10 @@ export async function installProfileLibrary(store, onChange) {
         if (reader.open) openStories.add(reader.dataset.story); else openStories.delete(reader.dataset.story);
       }
     }
-    home.hidden = Boolean(selected);
-    detail.hidden = !selected;
-    if (selected) renderDetail(library.items[selected]); else renderHome();
+    const showDetail=Boolean(selected && library.items[selected]?.sheet.childhood);
+    home.hidden = showDetail;
+    detail.hidden = !showDetail;
+    if (showDetail) renderDetail(library.items[selected]); else renderHome();
     displayed = selected;
     if (focus) (selected ? detail : home).querySelector('[data-key="' + focus + '"]')?.focus({preventScroll:true});
   }
@@ -361,7 +437,7 @@ export async function installProfileLibrary(store, onChange) {
     await store.updateLibrary(state => {
       if (useFile && !state.file) throw Error('Import a reference file first.');
       state.active = useFile ? IMPORTED_FILE : null;
-    });
+    },[]);
     await publish();
   }};
 }

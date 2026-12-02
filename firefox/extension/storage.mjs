@@ -62,10 +62,93 @@ export async function openStore() {
   }
   const reviewTransaction = (mode, action) => transaction(['settings','drafts'],mode,action);
   const changeSettings = action => transaction(['settings'],'readwrite',action);
+  const withSettings = action => transaction(['settings'],'readonly',action);
+  const sheetKey = id => 'fictionalProfileSheet:' + id;
+  const sheetCache = new Map();
+  function rememberSheet(id,revision,sheet) {
+    sheetCache.delete(id);
+    sheetCache.set(id,{revision,sheet});
+    if (sheetCache.size>3) sheetCache.delete(sheetCache.keys().next().value);
+  }
+
+  // Profile choices change frequently. Keep published text in its own immutable record so
+  // a switch, an active profile change or a new file need only write the small library index.
+  async function libraryFromIndex(settings,index,ids) {
+    const entries=await Promise.all(Object.entries(index.items).map(async ([id,stored])=>{
+      const {sheetRevision,...entry}=stored;
+      if (sheetRevision && (!ids || ids.has(id))) {
+        const cached=sheetCache.get(id);
+        const sheet=cached?.revision===sheetRevision ? cached.sheet : await requestResult(settings.get(sheetKey(id)));
+        if (!sheet) throw Error('The saved profile could not be opened: '+id);
+        rememberSheet(id,sheetRevision,sheet);
+        // A caller owns its snapshot, including when it modifies or abandons a transaction.
+        entry.sheet=structuredClone(sheet);
+      }
+      return [id,entry];
+    }));
+    return {...index,items:Object.fromEntries(entries)};
+  }
+
+  function persistLibrary(settings,library,previous,originalSheets) {
+    const pairs=Object.entries(library.items);
+    // A card-only view contains header objects for unloaded profiles. Never write a
+    // partial header over a full profile shard, even if a caller passes that view
+    // to the legacy set() API or replaces an unhydrated entry in a scoped update.
+    for (const [id,entry] of pairs) {
+      const old=previous.items[id];
+      if (old?.sheetRevision && originalSheets.get(id)===entry.sheet) continue;
+      const sheet=entry?.sheet;
+      const sections={personality:2,typing:2,typos:2,life:3,childhood:12,adult:12};
+      if (!sheet || sheet.id!==id || Object.entries(sections).some(([key,min])=>!Array.isArray(sheet[key]) || sheet[key].length<min)) {
+        throw Error('Cannot save an incomplete profile. Reopen the library and try again: '+id);
+      }
+    }
+    const entries=pairs.map(([id,entry])=>{
+      const old=previous.items[id];
+      if (old?.sheetRevision && originalSheets.get(id)===entry.sheet) {
+        return [id,{...entry,sheet:old.sheet,sheetRevision:old.sheetRevision}];
+      }
+      const {sheet}=entry;
+      const {schema,fictional,name,role,group,age,summary}=sheet;
+      const revision=crypto.randomUUID();
+      settings.put(sheet,sheetKey(id));
+      rememberSheet(id,revision,structuredClone(sheet));
+      return [id,{...entry,sheet:{id,schema,fictional,name,role,group,age,summary},sheetRevision:revision}];
+    });
+    for (const id of Object.keys(previous.items)) if (!Object.hasOwn(library.items,id)) {
+      settings.delete(sheetKey(id));
+      sheetCache.delete(id);
+    }
+    settings.put({...library,items:Object.fromEntries(entries)},LIBRARY_KEY);
+  }
+
+  function getLibraryView(selected) {
+    return withSettings(async settings=>{
+      const index=await requestResult(settings.get(LIBRARY_KEY)) ?? emptyLibrary();
+      // The general get() retains its complete library contract. The library screen needs
+      // only card descriptions plus the active and currently displayed sheets.
+      const ids=selected===undefined ? null : new Set([selected,index.active]);
+      return libraryFromIndex(settings,index,ids);
+    });
+  }
+
+  function updateLibrary(update,ids) {
+    return changeSettings(async settings=>{
+      const index=await requestResult(settings.get(LIBRARY_KEY)) ?? emptyLibrary();
+      const library=await libraryFromIndex(settings,index,ids ? new Set(ids) : null);
+      // The unscoped API supports arbitrary edits to a fully hydrated snapshot, including
+      // in-place changes to story text. Scoped callers edit choices or replace a published sheet.
+      const originalSheets=ids ? new Map(Object.entries(library.items).map(([id,entry])=>[id,entry.sheet])) : new Map();
+      const result=update(library);
+      if (result!==false) persistLibrary(settings,library,index,originalSheets);
+      return result;
+    });
+  }
 
   // Earlier releases shared a single editor between typing and importing.
   // Keep that editable copy. An identifiable file gets its own saved source.
-  if (!Object.hasOwn((await read('settings',LIBRARY_KEY)) ?? {}, 'file')) {
+  const initialIndex=await read('settings',LIBRARY_KEY);
+  if (!Object.hasOwn(initialIndex ?? {}, 'file')) {
     await changeSettings(async settings => {
       const saved = await requestResult(settings.get(LIBRARY_KEY));
       if (saved && Object.hasOwn(saved,'file')) return;
@@ -83,13 +166,27 @@ export async function openStore() {
       settings.put(library,LIBRARY_KEY);
     });
   }
+  const hasInlineSheets=index=>Object.values(index?.items ?? {}).some(entry=>!entry.sheetRevision);
+  if (hasInlineSheets(initialIndex)) {
+    await changeSettings(async settings=>{
+      const index=await requestResult(settings.get(LIBRARY_KEY));
+      if (hasInlineSheets(index)) {
+        const originalSheets=new Map(Object.entries(index.items).map(([id,entry])=>[id,entry.sheet]));
+        persistLibrary(settings,index,index,originalSheets);
+      }
+    });
+  }
 
   return {
-    get:(key)=>read('settings',key), set:(key,value)=>write('settings',value,key),
+    get:key=>key===LIBRARY_KEY ? getLibraryView() : read('settings',key),
+    set:(key,value)=>key===LIBRARY_KEY ? changeSettings(async settings=>{
+      const previous=await requestResult(settings.get(LIBRARY_KEY)) ?? emptyLibrary();
+      persistLibrary(settings,value,previous,new Map());
+    }) : write('settings',value,key),
     updateWritingSettings:update=>updateSetting('writingSettings',value=>value??{},update),
     questions:async()=>{const items=await read('settings','questionAnswers');return Array.isArray(items)?items:[];},
     updateQuestions:update=>updateSetting('questionAnswers',items=>Array.isArray(items)?items:[],update),
-    updateLibrary:update=>updateSetting(LIBRARY_KEY,value=>value??emptyLibrary(),update),
+    getLibraryView,updateLibrary,
     saveManualReference:(profile,text,at) => changeSettings(async settings => {
       const library = await requestResult(settings.get(LIBRARY_KEY));
       if (activeReference(library)) throw Error('Switch to your manual reference before saving notes.');
