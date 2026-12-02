@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reply Studio editor fixture</title>
+<style>shreddit-post, comment-composer-host, shreddit-composer, shreddit-comment {display:block} [contenteditable] {min-height:3em} button {margin:.3em}</style>
+<shreddit-post permalink="/r/gardening/comments/abc123/seedlings/" post-title="When did the basil seedlings start growing?">
+  <div slot="text-body">I planted basil in early spring and want to compare my notes for next year.</div>
+  <rpl-dropdown slot="ssr-share-button"><button slot="trigger" type="button" aria-label="Share">Share</button></rpl-dropdown>
+</shreddit-post>
+<shreddit-comment><shreddit-comment-composer><textarea id="nested" placeholder="Write a comment"></textarea></shreddit-comment-composer></shreddit-comment>
+<comment-composer-host><shreddit-composer id="composer"></shreddit-composer><button type="button" id="submit" slot="submit-button">Comment</button></comment-composer-host>
+<script>
+  customElements.define('shreddit-post', class extends HTMLElement {
+    connectedCallback() {this.attachShadow({mode:'open'}).innerHTML='<slot name="text-body"></slot><slot name="ssr-share-button"></slot>';}
+  });
+  const mode = new URLSearchParams(location.search).get('mode') || 'paste';
+  const host = document.getElementById('composer');
+  const root = mode === 'shadow' ? host.attachShadow({mode:'open'}) : host;
+  const field = document.createElement(mode === 'markdown' ? 'textarea' : 'div');
+  if (field.tagName === 'DIV') {
+    field.contentEditable = 'true';
+    field.setAttribute('role','textbox');
+    field.setAttribute('data-lexical-editor','true');
+    field.innerHTML = '<p><br></p>';
+  }
+  root.append(field);
+  const sample = {pastes:0, length:0, edits:0, submits:0, error:''};
+  window.sample = sample;
+  document.getElementById('submit').onclick = () => sample.submits++;
+  root.addEventListener('input', event => {
+    sample.edits++;
+    if (sample.recover) return;
+    if (mode === 'user-edit') event.target.textContent = 'My edit in progress.';
+    if (mode === 'focus') document.getElementById('nested').focus();
+  });
+  root.addEventListener('paste', event => {
+    const editor = event.target;
+    sample.pastes++;
+    event.preventDefault();
+    let text;
+    try {text = event.clipboardData.getData('text/plain'); sample.length = text.length;}
+    catch (error) {sample.error = error.name; return;}
+    if (mode === 'cancel' || mode === 'shadow' || mode === 'native') return;
+    if (mode === 'replace') {editor.replaceWith(editor.cloneNode(true)); return;}
+    if (mode === 'user-edit' && !sample.recover) {editor.textContent = 'My edit in progress.'; return;}
+    if (mode === 'focus' && !sample.recover) {document.getElementById('nested').focus(); return;}
+    const write = () => {
+      const fragment = document.createDocumentFragment();
+      for (const line of text.split('\n')) {
+        const p = document.createElement('p');
+        if (line) p.textContent = line; else p.append(document.createElement('br'));
+        fragment.append(p);
+      }
+      editor.replaceChildren(fragment);
+    };
+    if (mode === 'late') setTimeout(write, 450); else write();
+  });
+  window.editor = () => root.querySelector('textarea,[contenteditable]');
+  window.readDraft = () => window.editor().value ?? window.editor().innerText;
+</script>

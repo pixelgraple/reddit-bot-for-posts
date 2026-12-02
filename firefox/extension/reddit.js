@@ -6,6 +6,7 @@
   }
   if(!runtimeAvailable())return;
   const version=runtime.getManifest().version;
+  const firefox = runtime.getURL('').startsWith('moz-extension://');
   const previous=globalThis.__myVoiceContent;
   if(previous?.runtime===runtime&&previous.version===version)return;
   previous?.stop();
@@ -231,20 +232,33 @@
     return field;
   }
   async function insertRichText(field, text, expectedId) {
-    // Give the editor's paste handler the entire approved draft. This avoids
-    // a series of edits racing the editor's own paragraph rendering.
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', text);
-    const unhandled = field.dispatchEvent(new ClipboardEvent('paste', {
-      clipboardData, bubbles: true, cancelable: true, composed: true,
-    }));
-    if (!unhandled) return;
-
-    // A synthetic paste has no browser default. Keep any changes made while
-    // the editor was handling it, and never type into another box.
-    await sleep(150);
+    // Firefox can expose an empty DataTransfer to a page receiving an
+    // extension-created paste. Use the focused editor's native input there.
+    if (!firefox) {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', text);
+      const unhandled = field.dispatchEvent(new ClipboardEvent('paste', {
+        clipboardData, bubbles: true, cancelable: true, composed: true,
+      }));
+      // A cancelled paste may render asynchronously or leave the editor empty.
+      // Once any text appears, verification owns the result. Never append to it.
+      const deadline = performance.now() + (unhandled ? 150 : 3500);
+      do {
+        checkPost(expectedId);
+        const current = composer();
+        if (current && !editorMatches(current.field, '')) return;
+        await sleep(75);
+      } while (performance.now() < deadline);
+    }
     checkPost(expectedId);
-    if (composer()?.field !== field || !editorMatches(field,'')) return;
+    const active = composer()?.field;
+    if (!active?.isContentEditable || !editorMatches(active, '')) return;
+    if (active !== field) {
+      if (field.isConnected && visible(field)) return;
+      if (active.getRootNode().activeElement !== active && document.activeElement !== document.body) return;
+      field = active;
+      field.focus();
+    }
     const assertEditorFocused = () => {
       checkPost(expectedId);
       if (composer()?.field !== field || field.getRootNode().activeElement !== field) {
@@ -252,17 +266,32 @@
       }
     };
     assertEditorFocused();
+    const selection = field.getRootNode().getSelection?.() || document.getSelection();
+    if (!selection) throw new Error('Reddit could not place the caret in the comment editor.');
+    if (!selection.isCollapsed || !field.contains(selection.anchorNode)) {
+      const caret = document.createRange();
+      caret.selectNodeContents(field.querySelector('p') || field);
+      caret.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(caret);
+      await sleep(0);
+    }
     const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    let written = '';
     for (let i = 0; i < lines.length; i++) {
       assertEditorFocused();
+      if (!editorMatches(field, written)) return;
       if (i) {
         if (!document.execCommand('insertParagraph', false, null)) {
           throw new Error('The comment editor refused a paragraph break. Review the open editor.');
         }
         await sleep(40);
         assertEditorFocused();
+        written += '\n';
+        if (!editorMatches(field, written)) return;
       }
-      if (lines[i] && !document.execCommand('insertText', false, lines[i])) {
+      written += lines[i];
+      if (lines[i] && !document.execCommand('insertText', false, lines[i]) && !editorMatches(field, written)) {
         throw new Error('The comment editor refused the draft. Review the open editor.');
       }
       await sleep(40);
@@ -278,7 +307,7 @@
     const current = plainText(field.value ?? field.innerText);
     if (editorMatches(field, text)) return true;
     const replace=current && previous && editorMatches(field,previous);
-    if(current&&!replace)throw new Error(inline?'Clear your edited comment before making a new draft.':
+    if(current&&!replace)throw new Error(inline?'The comment editor contains text. Clear it if you want to insert this draft.':
       'The comment editor already contains text. Review it in Reddit before filling a draft.');
     if(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement){
       const proto=field instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
@@ -289,11 +318,15 @@
       await insertRichText(field, text, expectedId);
     }
     const deadline = performance.now() + 3500;
+    let matchedField = null;
     do {
       await sleep(125);
       checkPost(expectedId);
       const active = composer();
-      if (active && editorMatches(active.field, text)) return true;
+      if (active && editorMatches(active.field, text)) {
+        if (active.field === matchedField) return true;
+        matchedField = active.field;
+      } else matchedField = null;
     } while (performance.now() < deadline);
     throw new Error('Reddit did not retain the complete draft. Review the open comment editor.');
   }
@@ -564,9 +597,11 @@
     function update(widget) {
       const {state,button,status}=widget;
       button.disabled=state.busy;
-      const label=state.busy?'Drafting…':state.draft?'Try again':'Make post';
+      const label=state.pending ? (state.busy ? 'Inserting…' : 'Insert draft') :
+        (state.busy ? 'Drafting…' : state.draft ? 'Try again' : 'Make post');
       if(button.textContent!==label)button.textContent=label;
-      if(state.draft)button.title=state.commentsUsed
+      if(state.pending)button.title='Insert the finished draft into this comment editor';
+      else if(state.draft)button.title=state.commentsUsed
         ? 'Used '+state.commentsUsed+(state.commentsUsed===1?' thread comment':' thread comments')
         : 'Used the original post';
       if(status.textContent!==state.error)status.textContent=state.error;
@@ -595,20 +630,25 @@
         }
         const details=postDetails(node);
         if(details.locked)throw new Error('This Reddit post is locked or archived.');
-        activeProgress=progress=showDraftProgress(details);
-        const {field}=await readyComposer(post.id,true);
-        if(stopped||!runtimeAvailable())return;
-        if(plainText(field.value??field.innerText)&&(!state.draft||!editorMatches(field,state.draft))) {
-          throw new Error('Clear your edited comment before making a new draft.');
+        if(!state.pending) {
+          activeProgress=progress=showDraftProgress(details);
+          const {field}=await readyComposer(post.id,true);
+          if(stopped||!runtimeAvailable())return;
+          if(plainText(field.value??field.innerText)&&(!state.draft||!editorMatches(field,state.draft))) {
+            throw new Error('Clear your edited comment before making a new draft.');
+          }
+          progress.update({stage:'reading-comments'});
+          state.pending=await requestInlineDraft(details,state.draft,progress.update,state.identity);
+          progress.close();
+          update(widget);
         }
-        progress.update({stage:'reading-comments'});
-        const {reply,commentsUsed,identity}=await requestInlineDraft(details,state.draft,progress.update,state.identity);
-        progress.close();
         if(stopped||!runtimeAvailable())return;
+        const {reply,commentsUsed,identity}=state.pending;
         await fill(reply,post.id,{previous:state.draft,inline:true});
         state.draft=reply;
         state.identity=identity;
         state.commentsUsed=commentsUsed;
+        state.pending=null;
       } catch(error) {
         state.error=/extension context invalidated/i.test(error.message)
           ?'MyVoice is reconnecting. Try again shortly.':error.message;
