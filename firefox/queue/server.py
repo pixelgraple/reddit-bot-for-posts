@@ -3,6 +3,7 @@ import asyncio
 from contextlib import suppress
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,20 @@ from pool import Fault, NOW, Pool
 from web_admin import WebAdmin
 
 ROOT = Path(__file__).resolve().parent
+
+
+def client_address(req):
+    # Only the local Nginx proxy may supply X-Real-IP. Its route overwrites
+    # that header after applying its trusted CDN real-IP configuration.
+    try:
+        peer = ipaddress.ip_address(req.remote or "")
+        value = req.headers.get("X-Real-IP", "") if peer.is_loopback else str(peer)
+        ip = ipaddress.ip_address(value)
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        return str(ip) if ip.is_global and not ip.is_multicast else None
+    except ValueError:
+        return None
 
 
 def application(directory):
@@ -55,10 +70,8 @@ def application(directory):
             return None
         return hmac.new(pool.usage.key, raw.encode(), hashlib.sha256).hexdigest()
 
-    def network(req):
-        # The trusted local Nginx route overwrites this header using its real-IP configuration.
-        addr = req.headers.get("X-Real-IP") or req.remote or "unknown"
-        return hmac.new(salt, addr.encode(), hashlib.sha256).hexdigest()
+    def network(ip):
+        return hmac.new(salt, (ip or "unknown").encode(), hashlib.sha256).hexdigest()
 
     def owner(req):
         supplied = req.headers.get("Authorization", "")
@@ -69,6 +82,11 @@ def application(directory):
         ident = client(req, required=False)
         if ident and (ident in pool.present or len(pool.present) < 4096) and not pool.usage.restricted(ident):
             pool.present[ident] = NOW()
+            ip = client_address(req)
+            if ip:
+                pool.present_ips[ident] = ip
+            else:
+                pool.present_ips.pop(ident, None)
         return web.json_response(pool.stats())
 
     subscribers = 0
@@ -123,7 +141,11 @@ def application(directory):
         return web.json_response({"operations":rows[:limit], "nextBefore":rows[limit-1]["id"] if len(rows)>limit else None})
 
     async def submit(req):
-        job = pool.submit(await req.json(), client(req), network(req))
+        ip = client_address(req)
+        job = pool.submit(await req.json(), client(req), network(ip))
+        if ip and job.client in pool.present:
+            pool.present_ips[job.client] = ip
+        pool.remember_ip(job.client, ip)
         return web.json_response(pool.ticket(job, 0), status=202)
 
     def private_job(req):

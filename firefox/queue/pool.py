@@ -128,6 +128,9 @@ class Pool:
         self.workers = {k: Worker(k, v) for k, v in configs.items()}
         self.jobs = {}
         self.present = {}
+        self.present_ips = {}
+        self.ip_updates = {}
+        self.next_ip_purge = NOW() + 3600
         self.submissions = {}
         self.usage = UsageLog(self.dir)
         self.samples = {kind: deque(self.usage.previous_timings(kind), maxlen=80) for kind in ("chat", "embed")}
@@ -291,12 +294,35 @@ class Pool:
         value = min(slots)
         return math.ceil(value) if math.isfinite(value) else None
 
+    def live_clients(self):
+        now = NOW()
+        clients = {client: {"seen": seen, "activity": "checking in"}
+                   for client, seen in self.present.items() if now - seen < 75}
+        for job in self.waiting() + self.active():
+            current = clients.get(job.client)
+            seen = max(job.seen, current["seen"]) if current else job.seen
+            clients[job.client] = {"seen": seen, "activity": job.state}
+        return clients
+
+    def remember_ip(self, client, ip):
+        if not ip:
+            return
+        now = NOW()
+        previous = self.ip_updates.get(client)
+        if previous and previous[0] == ip and now - previous[1] < 60:
+            return
+        try:
+            self.usage.remember_ip(client, ip)
+        except sqlite3.OperationalError:
+            return  # IP logging must never interrupt a check-in or draft.
+        self.ip_updates[client] = (ip, now)
+
     def stats(self):
         waiting = self.waiting()
         workers = [w for w in self.workers.values() if not w.draining]
         online = [w for w in workers if w.usable()]
         active = self.active()
-        clients = {c for c, seen in self.present.items() if NOW() - seen < 75} | {j.client for j in waiting + active}
+        clients = self.live_clients()
         return {"onlineUsers": len(clients), "waitingUsers": len({j.client for j in waiting}),
                 "waiting": len(waiting), "running": len(active), "capacity": len(online), "registered": len(workers),
                 "nextWaitSeconds": self.eta(waiting), "typicalDraftSeconds": self.average("chat"),
@@ -456,6 +482,15 @@ class Pool:
                 elif job.ended and now-job.ended > 35:
                     self.jobs.pop(job.id, None)
             self.present = {k: v for k, v in self.present.items() if now-v < 75}
+            self.present_ips = {k: v for k, v in self.present_ips.items() if k in self.present}
+            self.ip_updates = {k: v for k, v in self.ip_updates.items() if now-v[1] < 120}
+            if now >= self.next_ip_purge:
+                try:
+                    self.usage.purge_ips()
+                except sqlite3.OperationalError:
+                    self.next_ip_purge = now + 60
+                else:
+                    self.next_ip_purge = now + 3600
             self.submissions = {k: v for k, v in self.submissions.items() if v and now-v[-1] < 60}
             waiting = deque(self.waiting())
             accounting_ready = self.resume_usage(now)

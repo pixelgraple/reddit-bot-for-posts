@@ -38,8 +38,8 @@ function lock(message = '', keepCode = false) {
   el('logout').hidden = true;
   el('access-link').hidden = true;
   el('signin').hidden = false;
-  el('people').replaceChildren();
-  for (const key of ['identities','tokens','drafts','page','meter-note','since','empty-people']) el(key).textContent = '';
+  el('people').replaceChildren(); el('online-list').replaceChildren();
+  for (const key of ['identities','tokens','drafts','avg-wait','wait-samples','online-browsers','online-ips','online-note','page','meter-note','since','empty-people']) el(key).textContent = '';
   if (!keepCode) el('code').value = '';
   el('search').value = ''; el('range').value = 'all';
   el('activity').open = false;
@@ -52,20 +52,50 @@ function cell(text, tag = 'td') {
   item.textContent = text;
   return item;
 }
+function duration(value) {
+  if (value == null || !Number.isFinite(value)) return '—';
+  if (value < 1) return Math.round(value * 1000) + ' ms';
+  if (value < 60) return (Math.round(value * 10) / 10) + ' s';
+  const seconds = Math.round(value);
+  return Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's';
+}
+function paintOnline(data) {
+  el('online-browsers').textContent = number.format(data.total);
+  el('online-ips').textContent = number.format(data.distinctIps);
+  const rows = document.createDocumentFragment();
+  for (const browser of data.browsers) {
+    const tr = document.createElement('tr');
+    const label = cell(browser.browserLabel, 'th'); label.scope = 'row';
+    const age = browser.secondsAgo < 2 ? 'Just now' : browser.secondsAgo + ' seconds ago';
+    const activity = {queued:'Waiting', running:'Generating', 'checking in':'Checking in'}[browser.activity] || 'Active';
+    tr.append(label, cell(browser.ipAddress || 'Not recorded yet'), cell(activity), cell(age));
+    rows.append(tr);
+  }
+  el('online-list').replaceChildren(rows);
+  const notes = [];
+  if (!data.total) notes.push('No browsers are checking in right now.');
+  if (data.unknownIps) notes.push(number.format(data.unknownIps) + (data.unknownIps === 1 ? ' browser has' : ' browsers have') + ' no recorded IP address yet.');
+  if (data.total > data.browsers.length) notes.push('Showing the ' + number.format(data.browsers.length) + ' most recent browsers.');
+  el('online-note').textContent = notes.join(' ');
+}
 function paint(data) {
   const summary = data.summary;
   el('identities').textContent = number.format(summary.identities);
   el('tokens').textContent = number.format(summary.tokens);
   el('drafts').textContent = number.format(summary.drafts);
+  el('avg-wait').textContent = duration(data.queueWait.averageSeconds);
+  el('wait-samples').textContent = number.format(data.queueWait.count) + (data.queueWait.count === 1 ? ' started request' : ' started requests');
   const rows = document.createDocumentFragment();
   for (const person of data.people) {
     const tr = document.createElement('tr');
     const label = person.redditUsername ? 'u/' + person.redditUsername : 'Browser ' + person.browserLabel;
     const name = cell(label, 'th'); name.scope = 'row'; name.className = person.redditUsername ? 'named' : 'anon';
     name.append(moderation.personAction(person, label));
+    const ip = cell(person.ipAddress || '—');
+    if (person.ipLastSeen) ip.title = 'Last recorded ' + dateTime.format(person.ipLastSeen * 1000);
     const total = cell(number.format(person.tokens) + (person.incomplete ? ' *' : ''));
     if (person.incomplete) total.title = number.format(person.incomplete) + ' finished operations have incomplete token counts.';
-    tr.append(name, cell(number.format(person.drafts)), cell(number.format(person.inputTokens)),
+    tr.append(name, ip, cell(number.format(person.drafts)), cell(number.format(person.inputTokens)),
       cell(number.format(person.outputTokens)), total, cell(dateTime.format(person.lastActive * 1000)));
     rows.append(tr);
   }
@@ -92,12 +122,14 @@ async function refresh() {
   try {
     el('report').setAttribute('aria-busy','true');
     const options = search ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({q:search})} : {};
-    const [data, bans] = await Promise.all([
+    const [data, bans, online] = await Promise.all([
       api('api/people?' + query, {...options, signal:active.signal}),
       api('api/bans?page=' + moderation.page, {signal:active.signal}),
+      api('api/online', {signal:active.signal}),
     ]);
     if (request !== generation) return;
     paint(data);
+    paintOnline(online);
     moderation.paint(bans);
     signedIn = true; el('signin').hidden = true; el('report').hidden = false; el('logout').hidden = false;
     el('access-link').hidden = false;

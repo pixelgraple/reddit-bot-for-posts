@@ -21,7 +21,7 @@
     <section class="queue-board" aria-label="Live queue">
       <div class="board-head"><span>Queue status</span><span id="connection" class="connection" role="status">Connecting</span></div>
       <div class="queue-strip">
-        <article><h2>Users online</h2><strong id="users">—</strong><p>Active Reply Studio browsers¹</p></article>
+        <article><h2>Browsers active</h2><strong id="users">—</strong><p>Reply Studio check-ins¹</p></article>
         <article><h2>Requests waiting</h2><strong id="waiting">—</strong><p id="waiting-note">Across all shared GPUs</p></article>
         <article><h2>GPU slots in use</h2><strong id="slots">—</strong><p>Busy slots / online slots</p></article>
         <article><h2>Estimated wait</h2><strong id="eta">—</strong><p>For a new request to start</p></article>
@@ -37,7 +37,7 @@
         <p id="last-note" class="fine"></p>
       </section>
     </div>
-    <p class="fine footnote">¹ A browser counts as online for 75 seconds after it checks in, or while it has a request in the queue. Opening this page doesn’t add to that count.</p>
+    <p class="fine footnote">¹ A browser counts for 75 seconds after it checks in, or while it has a request in the queue. This counts browser installations, not verified people. Opening this page doesn’t add to the count.</p>
     <div class="guide">
       <section class="guide-main" aria-labelledby="model-title">
         <h2 id="model-title">Meet the writing model</h2>
@@ -58,7 +58,7 @@
       <h2 id="privacy-title">Your words stay out of the usage log</h2>
       <div class="privacy-grid">
         <div><h3>Your words</h3><p>The shared queue processes thread text, selected references and replies in memory. Tickets expire shortly after completion. The usage log contains no prompts, draft text or reference passages.</p></div>
-        <div><h3>Your usage</h3><p>The operator can see a browser identifier, operation types, models, outcomes, timings and reported token counts. Requests include your Reddit username only when you opt in. Admins keep a private list of active bans with the browser ID or Reddit name, reason and date.</p></div>
+        <div><h3>Your usage</h3><p>The operator can see a browser identifier, its IP address, operation types, models, outcomes, timings and reported token counts. Check-in IPs stay in memory while active. The latest accepted request IP is removed from the active database about 30 days after that request; backups may retain it longer. Requests include your Reddit username only when you opt in. Admins keep a private list of active bans with the browser ID or Reddit name, reason and date.</p></div>
         <div><h3>Your browser</h3><p>Your draft history and reference library stay in your browser. With local generation, the shared queue receives no model request. Shared GPU access is currently free, with no token charges.</p></div>
       </div>
     </section>

@@ -7,7 +7,7 @@ import secrets
 import time
 
 from aiohttp import web
-from pool import Fault
+from pool import Fault, NOW
 from usage import WINDOWS
 
 COOKIE = "__Secure-myvoice_usage"
@@ -116,6 +116,22 @@ class WebAdmin:
             data = await asyncio.to_thread(self.pool.usage.report, period, time.time())
         return web.json_response(data)
 
+    async def online(self, req):
+        self.require_session(req)
+        active = self.pool.live_clients()
+        live_addresses = {client: self.pool.present_ips[client] for client in active if client in self.pool.present_ips}
+        ordered = sorted(active, key=lambda client: active[client]['seen'], reverse=True)
+        async with self.report_lock:
+            addresses = await asyncio.to_thread(self.pool.usage.addresses, ordered, time.time())
+        ips = {client: live_addresses.get(client) or addresses.get(client, {}).get('ipAddress') for client in ordered}
+        now = NOW()
+        rows = [{"browserLabel": client[:12],
+                 "ipAddress": ips[client],
+                 "secondsAgo": max(0, int(now - active[client]['seen'])),
+                 "activity": active[client]['activity']} for client in ordered[:100]]
+        return web.json_response({"total": len(ordered), "distinctIps": len({ip for ip in ips.values() if ip}),
+                                  "unknownIps": sum(ip is None for ip in ips.values()), "browsers": rows})
+
     async def bans(self, req):
         self.require_session(req)
         try:
@@ -167,6 +183,7 @@ class WebAdmin:
         app.router.add_get("/admin/api/people", self.people)
         app.router.add_post("/admin/api/people", self.people)
         app.router.add_get("/admin/api/history", self.history)
+        app.router.add_get("/admin/api/online", self.online)
         app.router.add_get("/admin/api/bans", self.bans)
         app.router.add_post("/admin/api/bans", self.add_ban)
         app.router.add_post("/admin/api/bans/revoke", self.revoke_ban)

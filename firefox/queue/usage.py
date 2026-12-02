@@ -6,6 +6,7 @@ import time
 
 
 WINDOWS = {"24h": (24, 3600), "7d": (28, 21600), "30d": (30, 86400)}
+IP_RETENTION_SECONDS = 30 * 86400
 
 
 def token_count(value):
@@ -41,6 +42,10 @@ class UsageLog:
                 target TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL,
                 UNIQUE(kind,target)
             );
+            CREATE TABLE IF NOT EXISTS browser_ips (
+                client TEXT PRIMARY KEY, ip TEXT NOT NULL, last_seen INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS browser_ips_last_seen ON browser_ips(last_seen);
         """)
         self.key = self.db.execute("SELECT value FROM metadata WHERE key='client_key'").fetchone()[0]
         self.since = int(self.db.execute("SELECT value FROM metadata WHERE key='since'").fetchone()[0])
@@ -48,6 +53,7 @@ class UsageLog:
                         input_tokens=CASE WHEN started IS NULL THEN 0 END,
                         output_tokens=CASE WHEN started IS NULL OR kind='embed' THEN 0 END
                         WHERE state IN ('queued','running')""", (int(time.time()),))
+        self.purge_ips()
         self.revision = 0
         self.cached = {}
 
@@ -65,6 +71,28 @@ class UsageLog:
 
     def seen(self, client, nonce):
         return self.db.execute("SELECT 1 FROM operations WHERE client=? AND nonce=?", (client, nonce)).fetchone() is not None
+
+    def remember_ip(self, client, ip):
+        self.db.execute("""INSERT INTO browser_ips(client,ip,last_seen) VALUES(?,?,?)
+                        ON CONFLICT(client) DO UPDATE SET ip=excluded.ip,last_seen=excluded.last_seen""",
+                        (client, ip, int(time.time())))
+
+    def purge_ips(self):
+        self.db.execute("DELETE FROM browser_ips WHERE last_seen < ?", (int(time.time()) - IP_RETENTION_SECONDS,))
+
+    def addresses(self, clients, now):
+        """Read recent addresses for active browsers without blocking the queue loop."""
+        if not clients:
+            return {}
+        found = {}
+        with self.read_snapshot() as db:
+            for offset in range(0, len(clients), 400):
+                batch = clients[offset:offset+400]
+                placeholders = ','.join('?' for _ in batch)
+                rows = db.execute(f"SELECT client,ip,last_seen FROM browser_ips WHERE client IN ({placeholders}) AND last_seen >= ?",
+                                  (*batch, int(now) - IP_RETENTION_SECONDS))
+                found.update({row['client']: {'ipAddress': row['ip'], 'ipLastSeen': row['last_seen']} for row in rows})
+        return found
 
     def restricted(self, client, reddit=None):
         return self.db.execute("""SELECT 1 FROM bans WHERE (kind='browser' AND target=?)
@@ -127,9 +155,11 @@ class UsageLog:
         where = "" if period == "all" else "WHERE queued >= :cutoff"
         grouped = f"""
             WITH identities AS (
-                SELECT CASE WHEN reddit IS NULL THEN 'b:' || client ELSE 'r:' || lower(reddit) END AS identity,
-                       MIN(reddit) AS redditUsername,
-                       CASE WHEN reddit IS NULL THEN substr(client,1,12) END AS browserLabel,
+                SELECT CASE WHEN o.reddit IS NULL THEN 'b:' || o.client ELSE 'r:' || lower(o.reddit) END AS identity,
+                       MIN(o.reddit) AS redditUsername,
+                       CASE WHEN o.reddit IS NULL THEN substr(o.client,1,12) END AS browserLabel,
+                       CASE WHEN o.reddit IS NULL THEN MAX(ips.ip) END AS ipAddress,
+                       CASE WHEN o.reddit IS NULL THEN MAX(ips.last_seen) END AS ipLastSeen,
                        COUNT(*) AS operations,
                        SUM(kind='chat' AND state='done') AS drafts,
                        COALESCE(SUM(input_tokens),0) AS inputTokens,
@@ -138,14 +168,20 @@ class UsageLog:
                            (input_tokens IS NULL OR output_tokens IS NULL)) AS incomplete,
                        SUM(state IN ('queued','running')) AS pending,
                        MAX(COALESCE(finished,started,queued)) AS lastActive
-                FROM operations {where} GROUP BY identity
+                FROM operations o LEFT JOIN browser_ips ips
+                     ON ips.client=o.client AND ips.last_seen >= :ipCutoff
+                {where} GROUP BY identity
             ), matched AS (
                 SELECT *, inputTokens + outputTokens AS tokens FROM identities
                 WHERE instr(lower(CASE WHEN redditUsername IS NULL THEN 'browser ' || browserLabel
                                        ELSE 'u/' || redditUsername END), :query) > 0
             ) """
-        params = {"cutoff": cutoff, "query": query.strip().lower(), "limit": limit}
+        params = {"cutoff": cutoff, "ipCutoff": int(now) - IP_RETENTION_SECONDS,
+                  "query": query.strip().lower(), "limit": limit}
         with self.read_snapshot() as db:
+            wait = dict(db.execute(f"""SELECT AVG(wait_seconds) AS averageSeconds, COUNT(*) AS count
+                                   FROM operations WHERE started IS NOT NULL AND wait_seconds IS NOT NULL
+                                   AND wait_seconds >= 0 {'AND queued >= :cutoff' if period != 'all' else ''}""", params).fetchone())
             summary = dict(db.execute(grouped + """
                 SELECT COUNT(*) AS identities, COALESCE(SUM(drafts),0) AS drafts,
                        COALESCE(SUM(tokens),0) AS tokens, COALESCE(SUM(incomplete),0) AS incomplete,
@@ -154,13 +190,13 @@ class UsageLog:
             page = min(page, pages)
             params["offset"] = (page - 1) * limit
             rows = db.execute(grouped + """
-                SELECT redditUsername,browserLabel,drafts,inputTokens,outputTokens,tokens,incomplete,pending,
+                SELECT redditUsername,browserLabel,ipAddress,ipLastSeen,drafts,inputTokens,outputTokens,tokens,incomplete,pending,
                        operations,lastActive,substr(identity,3) AS banTarget,bans.id AS banId FROM matched
                 LEFT JOIN bans ON bans.kind=CASE WHEN redditUsername IS NULL THEN 'browser' ELSE 'reddit' END
                                AND bans.target=substr(identity,3)
                 ORDER BY tokens DESC,drafts DESC,identity LIMIT :limit OFFSET :offset""", params).fetchall()
         return {"range": period, "page": page, "pages": pages, "trackingSince": self.since,
-                "summary": summary, "people": [dict(row) for row in rows]}
+                "summary": summary, "queueWait": wait, "people": [dict(row) for row in rows]}
 
     def report(self, period, now):
         bins, width = WINDOWS[period]
