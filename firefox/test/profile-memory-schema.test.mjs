@@ -98,7 +98,7 @@ function responses() {
 }
 
 test('the extended edition keeps every original row and accepts six memories at each distinct original age',()=>{
-  assert.match(PROFILE_SOURCE,/\/v2\.9\.0\/profiles\/$/);
+  assert.match(PROFILE_SOURCE,/\/v2\.10\.0\/profiles\/$/);
   assert.ok(MAX_SHEET_BYTES>=512*1024);
   for (const source of [mara,harlan]) {
     assert.doesNotThrow(()=>validateSheet(legacySheet(source,1)));

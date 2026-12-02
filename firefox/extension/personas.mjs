@@ -1,6 +1,6 @@
 export const LIBRARY_KEY = 'fictionalProfileLibrary';
-export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.9.0/profiles/';
-export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.9.0/profiles';
+export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.10.0/profiles/';
+export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.10.0/profiles';
 export const SHEET_SCHEMA = 3;
 export const MEMORIES_PER_AGE = 6;
 export const MAX_SHEET_BYTES = 1024 * 1024;

@@ -1,61 +1,59 @@
-# Reddit Bot for Posts
+# My Voice — Reply Studio for Reddit
 
-## Reply Studio for Chrome, Brave and Firefox
+My Voice helps you draft Reddit replies in a voice you choose. Watch the words appear as the model writes, edit the result, and put it into Reddit's comment editor for review. You can write with your own reference or download one of 30 fictional personalities.
 
-Use the same My Voice studio in all three browsers. Draft with a shared GPU or local Ollama, or connect a personal Vast rental through the Ubuntu desktop helper. [Download Reply Studio 2.9.0](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.9.0) · [GPU and Ubuntu setup](firefox/README.md) · [Live GPU queue](https://beastai.net/myvoice/)
+[Download My Voice 2.10.0](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.10.0) · [Live shared GPU queue](https://beastai.net/myvoice/) · [Detailed setup guide](firefox/README.md) · [Meet the personalities](profiles/README.md)
 
-| Browser | Install |
-| --- | --- |
-| Chrome or Brave | Extract `myvoice-chrome-brave-2.9.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`. |
-| Firefox | Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `myvoice-firefox-2.9.0.zip`. Load it again after fully restarting regular Firefox. |
+## Get started
 
-Open **My Voice → Your reference → Edit my notes** to change your sheet. Click **Save and index my reference** to use the edits for replies. Your browser saves a draft as you type. **Export text backup** downloads an editable copy you can import into another profile.
+1. Download the package for your browser from the [2.10.0 release](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.10.0).
+2. **Chrome or Brave:** extract `myvoice-chrome-brave-2.10.0.zip` to a permanent folder. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`.
+3. **Firefox 142 or later:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `myvoice-firefox-2.10.0.zip`. Regular Firefox removes this unsigned temporary add-on on a full restart, so load it again afterward.
+4. Open the My Voice toolbar button. In **GPU settings**, choose the **Public queue**, your own local GPU, or your personal Vast rental. Open **Test a reply**, paste a post, and generate a draft. On Reddit, **Make post** can put a draft into the comment editor for you to review.
 
-Open **Profile library → Browse GitHub** to explore 30 fictional voices. Download any sheets you like, then turn on **Use profile** for one. **Customize** lets you choose individual writing habits, personality traits, life experiences and memories. Switch off the active profile to return to your personal reference. [Meet the 30 profiles](profiles/README.md)
+The optional Ubuntu package (`myvoice-firefox_2.10.0_all.deb`) adds graphical setup for local GPUs and personal rentals. Download it, open a terminal in the download folder, and run `sudo apt install ./myvoice-firefox_2.10.0_all.deb`. Then open **Set up My Voice** in Applications and select your browser. [Full installation instructions](firefox/README.md#install-the-extension)
 
-Set a profile’s word range in **Customize → Personality → Desired reply length**, then choose **Save range**. For your own reference, use **Test a reply → Writing style**. Replies default to 10–300 words and use the space the post calls for.
+## Choose how to run the AI
 
-Each browser profile stores its own reference, answers and drafts. Reddit accounts used in the same profile share that profile’s reference. When you choose a cloud GPU, it processes the reference passages you index and the excerpts selected for a draft. [Privacy and backups](docs/PRIVACY.md)
+### Free shared GPU
 
-## Local-only Chrome and Brave edition (2.0.0)
+We provide a public GPU queue for My Voice. In **GPU settings → Cloud GPU → Public queue**, choose **Use public queue**. It is **currently free**, with no token charges. The [live queue page](https://beastai.net/myvoice/) shows active browser check-ins, waiting requests, available GPU slots, and an estimated wait.
 
-**Make post** appears beside **Share** on modern Reddit, in the feed and on the open thread. Click it to draft a comment for that post with local Ollama. The draft opens in Reddit’s editor, where you can revise it and submit it yourself. Use **Try again** for another draft while the editor still contains the generated text.
+Everyone using the public queue shares its available GPUs. When more requests arrive than there are slots, requests wait their turn and the wait can increase. Estimates and availability can change; the shared service may sometimes be offline. Your queue position and estimated time to start appear in the extension. The queue uses a third-party, Heretic-modified Qwen3 4B writing model and a separate embedding model.
 
-### Your My Voice reference in 2.0.0
+### Your own GPU or private rental
 
-Open the extension’s toolbar icon to explore your reference. You can start drafting with an empty reference and add your own material as you go.
+On an Ubuntu desktop, the helper can set up **Local GPU** with Ollama and the required models, or connect a **Cloud GPU → My Vast rental**. For a Vast rental, set up SSH access to the machine first, copy its SSH command from Vast's **Connect** screen, paste it into My Voice, and choose **Connect & set up**. The helper checks access and installs missing files and models. A rental's provider charges are separate from the free public queue.
 
-![My Voice reference reader with an outline and fictional notes](docs/images/reference.png)
+Your personal rental is used through your own SSH connection and is **not added to the public queue** by connecting it this way. It can be used by your desktop and any other desktops you explicitly pair; others with access to the machine or its credentials may also be able to use it. If you separately register that same rental as a public GPU, it can serve public requests. Keep SSH access restricted. An existing local Ollama service can also be used directly; see the [GPU setup guide](firefox/README.md#use-an-ubuntu-gpu-or-personal-rental).
 
-- **Reference notes** supports text and Markdown imports, section-by-section reading, editing, and export. Headings in your notes appear in the outline.
-- **Questions & answers** is a searchable library for your opinions and examples. Write a question someone might ask you, then answer it in your own words. You can import or export the library separately.
-- **Writing style** lets you set the target length, tone, and guidance. You can also learn writing patterns from recent comments by your signed-in Reddit account.
+## Choose and customize a personality
 
-To draft a reply, the extension reads the post, community guidance, and up to 10 top comments. My Voice selects relevant reference passages and sends them to your local model with the writing request. See the [reference guide](docs/VOICE_GUIDE.md) or start with the [blank reference sheet](reference-template.md).
+The fictional library starts empty in each browser profile. To add a personality:
 
-### Install the local-only edition
+1. Open **Profile library → Browse GitHub**, find a person or role, and click **Download**.
+2. Turn on **Use profile**. Only one fictional profile can be active at a time. Download as many as you want and switch between them.
+3. Choose **Customize** to turn personality traits, typing style, typo habits, life and emotion entries, and individual memories on or off. Open **Childhood memories** or **Adult memories**, choose an age, and click **Full memory** to read a story. You can search the stories and export the enabled choices as Markdown.
+4. Under **Personality → Desired reply length**, set a minimum and maximum from 1 to 300 words and click **Save range**. A reply can be short or longer within the range according to the context.
 
-1. Download and extract the [2.0.0 release ZIP](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.0.0), or use the repository's top-level `extension` folder.
-2. Install [Ollama](https://ollama.com/download) on the computer running the browser, then download the writing model.
+The 30 fictional profiles include farmers, healthcare and school workers, a mechanic, a carpenter, gamers, and other everyday characters. The collection has 3,768 full stories: six for each age represented in a profile's original sheet. Downloads, choices, and your active profile are stored in that browser profile and remain available offline. [Browse the complete collection](profiles/README.md)
 
-   ```sh
-   ollama pull richardyoung/qwen3-4b-instruct-2507-abliterated
-   ```
+Ordinary Reddit drafts use the selected character's voice and writing traits while responding to the supplied post; the full fictional memories are available for direct, private character questions. For example, in **Test a reply**, ask for a full memory from age four to open the matching enabled story offline. Review any generated draft: the model can still invent details.
 
-   For reference notes or answers, also run `ollama pull nomic-embed-text`.
+## Use your own reference
 
-3. Follow the [installation guide](docs/INSTALL.md) to allow the extension’s origin in Ollama. It includes instructions for using an existing service and an optional Linux setup script.
-4. Open `chrome://extensions` in Chrome or `brave://extensions` in Brave. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted `extension` folder. Open the extension’s toolbar icon and look for **Local AI ready**.
-5. Open a Reddit post and click **Make post** beside **Share**. Review the draft in Reddit’s editor before sharing it.
+Open **Your reference → Edit my notes**, write your experiences and preferences, and click **Save and index my reference**. You can also add questions and answers, learn writing habits from up to 50 eligible comments on your signed-in Reddit account, or import a text or Markdown reference. While an imported file or fictional profile is active, manual notes and learned personal style are paused and preserved for when you switch back. Use the export buttons to back up notes and answers. Each browser profile has its own reference; Reddit accounts in the same browser profile share it. [Reference guide](docs/VOICE_GUIDE.md) · [Privacy and backups](docs/PRIVACY.md)
 
-The default writing model is a third-party modified Qwen model. To use a different installed model, go to **Writing style → Local model settings**. The models have separate licenses. [Writing model](https://ollama.com/richardyoung/qwen3-4b-instruct-2507-abliterated) and [embedding model](https://ollama.com/library/nomic-embed-text).
+My Voice can use the structure of up to 10 top comments on a thread for a draft. **Prepare a batch** finds posts and saves drafts for review; automatic posting is optional and can submit without reviewing each reply. Check Reddit and community rules, disclose AI assistance where required, and review drafts for invented claims or inappropriate advice. Automation and AI-generated content can result in moderation or account restrictions. [Shared GPU terms](https://beastai.net/myvoice/terms/) · [Reddit rules](https://redditinc.com/policies/reddit-rules)
 
-## Privacy and Reddit use
+## Privacy and shared-service administration
 
-My Voice stores notes, answers, and settings in your browser profile. Your selected GPU processes inference requests. Back up your notes and answers separately before changing profiles or removing the extension. [Privacy and backup instructions](docs/PRIVACY.md).
+Notes, downloaded profiles, and drafts are stored in the browser profile. Your selected GPU receives the post and relevant writing context; shared-queue indexing sends reference passages to the shared service. The shared service keeps usage records including token counts, timings, a pseudonymous browser ID, and the latest accepted request IP. Check-in IPs are held in memory while active; request IPs are removed from the active database about 30 days after the last request, although backups may retain them longer. Sharing your Reddit username with the operator is optional. The usage log excludes prompts, draft text, and reference passages. [Privacy details](docs/PRIVACY.md) · [Public privacy notice](https://beastai.net/myvoice/#privacy)
 
-Reddit-facing features read Reddit content through the signed-in browser. Review Reddit’s platform rules and your community’s comment rules before using the extension. [Reddit app rules](https://support.reddithelp.com/hc/en-us/articles/360043512931-Don-t-break-the-site) and [Reddit spam policy](https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam).
+The queue owner can open **My Voice Admin** on a paired Ubuntu desktop to review active browser IDs and IPs, average queue wait, token usage, drafts, and access restrictions. This is a private admin view. [Queue operator guide](firefox/queue/README.md)
 
-## Help and contributions
+## More information
 
-See the [installation and troubleshooting guide](docs/INSTALL.md#troubleshooting) for help with local AI, models, or the **Make post** button. See the [changelog](CHANGELOG.md), [test instructions](CONTRIBUTING.md), and [security reporting guide](SECURITY.md). The code and documentation are available under the [MIT License](LICENSE).
+[Detailed browser and GPU setup](firefox/README.md) · [Changelog](CHANGELOG.md) · [Contributing and tests](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [MIT License](LICENSE)
+
+The older local-only Chrome and Brave edition remains available in the [2.0.0 release](https://github.com/pixelgraple/reddit-bot-for-posts/releases/tag/v2.0.0).

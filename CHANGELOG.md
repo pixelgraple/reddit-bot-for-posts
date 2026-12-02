@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.0
+
+- Private queue administration shows active browser identifiers beside their latest known IP addresses and reports the average measured queue wait for the selected period. Public queue status describes active browsers rather than implying a verified count of people.
+- The latest accepted request IP is retained in the active usage database for approximately 30 days; active check-in addresses are held in memory. The public privacy notice, extension, and documentation describe these records.
+- The release and guides explain the free shared GPU, potentially longer waits under load, private GPU and rental setup, and how to download and customize fictional personalities. The 2.9.0 collection and drafting features remain included.
+
 ## 2.9.0
 
 - Each of the 30 fictional profiles now has six complete memories for every childhood and adult age already represented in its sheet. The collection contains 3,768 scenes, including all 720 originals.
