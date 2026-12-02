@@ -72,6 +72,9 @@ def install():
 
 
 def dialog(title, message, code=None):
+    # WSLg can expose a Wayland socket alongside an active X11 remote desktop.
+    if os.environ.get("XDG_SESSION_TYPE") == "x11" and os.environ.get("DISPLAY"):
+        os.environ.setdefault("GDK_BACKEND", "x11")
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
