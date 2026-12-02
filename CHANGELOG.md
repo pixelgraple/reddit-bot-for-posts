@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0
+
+- Reply Studio and Make post use the selected character’s writing examples. Each of the 30 downloadable characters has two examples tied to its typing switches. Existing downloads pick them up on the next GitHub connection.
+- Replies take sentence length, paragraph breaks and conversational phrasing from up to ten top-level comments on that thread. The selected voice and spelling choices guide the final wording. Brief questions can get brief answers even with a long target selected.
+
 ## 2.4.0
 
 - Imported text and Markdown files have their own saved reference. Selecting one file or a downloaded library profile pauses the manual editor, answers and learned style in every drafting mode.

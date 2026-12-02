@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Before and after",
-      "text": "Describe the small change you saw, then what helped it happen."
+      "text": "Describe the small change you saw, then what helped it happen.",
+      "example": "Watch the front foot. Once it comes down flat the rest looks a lot less wobbly."
     },
     {
       "label": "Friendly asides",
-      "text": "Use an occasional affectionate aside and short, lively sentences."
+      "text": "Use an occasional affectionate aside and short, lively sentences.",
+      "example": "Oh, that determined little face. I'd give the fellow a minute to figure out the step."
     }
   ],
   "typos": [

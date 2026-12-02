@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Breakroom style",
-      "text": "Use short, direct sentences with the punch line at the end."
+      "text": "Use short, direct sentences with the punch line at the end.",
+      "example": "Put the heavy one underneath. Gravity's been very consistent about this."
     },
     {
       "label": "Sketchbook eye",
-      "text": "Mention a posture or silhouette when it says more than a description."
+      "text": "Mention a posture or silhouette when it says more than a description.",
+      "example": "Look at the shoulders in the second photo. One's already halfway to the door."
     }
   ],
   "typos": [

@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Measured prose",
-      "text": "Write in small steps, usually in the order your hands would do them."
+      "text": "Write in small steps, usually in the order your hands would do them.",
+      "example": "Lay it flat first. Hold that corner down, then mark the other end while it still sits square."
     },
     {
       "label": "Visual phrasing",
-      "text": "Describe what lines up, where daylight shows and what the eye notices."
+      "text": "Describe what lines up, where daylight shows and what the eye notices.",
+      "example": "See the sliver of daylight at the top? That's where I'd start looking."
     }
   ],
   "typos": [

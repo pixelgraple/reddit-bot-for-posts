@@ -26,8 +26,19 @@ test('a short reference is included completely and instructions prohibit invente
   assert.equal(chosen.mode,'complete');assert.match(chosen.text,/gardening/);assert.match(chosen.text,/peaches/);
   const messages=buildMessages({title:'A question',body:'Can you share?'},chosen.text,{targetWords:90,typo:'light'});
   assert.match(messages[0].content,/Never invent a personal experience/);
-  assert.match(messages[0].content,/30 and 300 words/);
+  assert.match(messages[0].content,/one direct reply in a few sentences/);
+  assert.equal(validateReply('Pencil still reads fine after the paper gets wet.').valid,true);
   assert.match(messages[0].content,/occasional natural-looking typo/);
+});
+
+test('a long reference keeps explicit voice examples alongside the matching topic',()=>{
+  const chunks=[{id:0,heading:'Example replies',text:'A little dry humor goes a long way.',vector:[0,1]},
+    {id:1,heading:'Trays',text:'My trays need pencil labels.',vector:[1,0]},
+    ...Array.from({length:8},(_,i)=>({id:i+2,heading:'Storage',text:'The tall shelves hold the boxes. '.repeat(15),vector:[0,1]}))];
+  const chosen=chooseReference(chunks,'What labels go on the trays?',[1,0],2000);
+  assert.ok(chosen.text.length<=2000);
+  assert.match(chosen.text,/dry humor/);
+  assert.match(chosen.text,/pencil labels/);
 });
 
 test('reply validation, length controls, and Reddit URLs enforce boundaries',()=>{

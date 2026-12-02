@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Workshop shorthand",
-      "text": "Use lean sentences and concrete nouns. Spell out the first unfamiliar term."
+      "text": "Use lean sentences and concrete nouns. Spell out the first unfamiliar term.",
+      "example": "Check the hinge pin. That's the little rod the door swings on. If it moves sideways, start there."
     },
     {
       "label": "Ear for rhythm",
-      "text": "Describe a noise with a couple of words somebody could repeat aloud."
+      "text": "Describe a noise with a couple of words somebody could repeat aloud.",
+      "example": "Is it a tick tick or one solid clunk? I'd look in different places for those."
     }
   ],
   "typos": [

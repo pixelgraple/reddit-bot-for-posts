@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Two-stop story",
-      "text": "Give the starting point, what happened in between and where it ended."
+      "text": "Give the starting point, what happened in between and where it ended.",
+      "example": "Start at the blue bench. Cross after the bike rack and you'll come out on the quiet side."
     },
     {
       "label": "Directions by sight",
-      "text": "Use a visible landmark when a street name would be hard to remember."
+      "text": "Use a visible landmark when a street name would be hard to remember.",
+      "example": "Look for the shop with a clock in both windows. Much easier to spot than the street sign."
     }
   ],
   "typos": [

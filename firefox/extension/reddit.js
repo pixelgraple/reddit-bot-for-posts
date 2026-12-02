@@ -344,12 +344,13 @@
     const excerpts=[];
     for(const comment of deepAll(commentSelector,tree)) {
       if(closestComposed(comment.parentElement||comment.getRootNode().host,commentSelector)||comment.hasAttribute('is-stickied'))continue;
+      if((comment.getAttribute('author')||comment.getAttribute('data-author')||'').toLowerCase()==='automoderator')continue;
       const parent=comment.getAttribute('parentid')||comment.getAttribute('parent-id');
       if(parent&&parent!=='t3_'+postId)continue;
       const body=deepAll('[slot="comment"],[data-testid="comment-body"],.usertext-body',comment)
         .find(node=>closestComposed(node,commentSelector)===comment);
-      const text=plainText(body?.innerText||body?.textContent).slice(0,650);
-      if(!text||/^\[(?:deleted|removed)\]$/i.test(text))continue;
+      const text=String(body?.innerText||body?.textContent||'').trim().slice(0,650);
+      if(!text||/^\[(?:deleted|removed)\]$/i.test(text)||excerpts.includes(text))continue;
       excerpts.push(text);
       if(excerpts.length===10)break;
     }
@@ -485,7 +486,7 @@
         case 'comments':
           comments.hidden=!event.excerpts.length;
           empty.hidden=event.excerpts.length>0;
-          summary.textContent=event.excerpts.length+(event.ranked?' top comments selected':' comments selected from the page');
+          summary.textContent=event.excerpts.length+(event.ranked?' top comments selected':' comments selected from the page')+' for context and writing rhythm';
           excerpts.replaceChildren();
           for(const excerpt of event.excerpts)add(excerpts,'li',excerpt);
           break;
@@ -748,7 +749,7 @@
     (async()=>{
       if(message?.type==='voice:scan')return scan();
       if(message?.type==='voice:scroll'){window.scrollBy({top:Math.max(800,window.innerHeight*2),behavior:'instant'});return true;}
-      if(message?.type==='voice:post')return postDetails();
+      if(message?.type==='voice:post'){const post=postDetails();return {...post,comments:commentExcerpts(post.id)};}
       if(message?.type==='voice:prepare'){await readyComposer(message.postId);return true;}
       if(message?.type==='voice:fill')return fill(String(message.text||''),message.postId);
       if(message?.type==='voice:submit')return submit(String(message.text||''),String(message.username||''),message.postId);

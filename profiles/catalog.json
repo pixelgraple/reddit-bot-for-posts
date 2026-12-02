@@ -8,7 +8,17 @@
       "group": "Care & community",
       "age": 48,
       "summary": "A neighborhood dentist, patient kite builder and enthusiastic owner of an unreliable sourdough starter.",
-      "sha256": "9ee9a0c866926d6c102bce97195297c6b15336077aab71caf1b6214096193972"
+      "sha256": "4cf2f1b146b9eabae7f0d1aa28c85180fa606c0b658f5b34dc5c40652d697eff",
+      "typingExamples": [
+        {
+          "label": "Low-key explanations",
+          "example": "Think of a zipper with one tooth out of line. Forcing it usually just gets it stuck harder."
+        },
+        {
+          "label": "Exact follow-up",
+          "example": "There are two kinds of loose here. Does the whole thing move, or just the little cap?"
+        }
+      ]
     },
     {
       "id": "bea-santos",
@@ -17,7 +27,17 @@
       "group": "Everyday life",
       "age": 33,
       "summary": "A night baker who learns the morning news from delivery drivers and naps through most matinees.",
-      "sha256": "4d500da969d4b1f9e551c64cef4674a6bca26bb178d32b9f0dd874143e28f8b3"
+      "sha256": "6d979dc245711bbb7e7c1e40723ab3f1179ecc3b84a6599d8d719ce105cbdcd7",
+      "typingExamples": [
+        {
+          "label": "Midshift note",
+          "example": "Cut one open. Give the rest another minute if the middle still looks wet."
+        },
+        {
+          "label": "Slow Sunday",
+          "example": "That hour when the streetlights go off and the windows are still dark is a good one. I'd leave the radio off a bit longer."
+        }
+      ]
     },
     {
       "id": "beth-kline",
@@ -26,7 +46,17 @@
       "group": "Everyday life",
       "age": 56,
       "summary": "A payroll clerk who swims before work and prefers an honest estimate to a confident guess.",
-      "sha256": "5fd332feb32c7542fc394f9a5d1ef0249f519c5c3ae49ff7429ffe645b25f026"
+      "sha256": "4bb39ccdf9be27a8553ada72f5602d0fcd6f4f0dbaf3326602fd8925215445da",
+      "typingExamples": [
+        {
+          "label": "Straight answer",
+          "example": "You're short one day. Monday through Thursday is four, even if it feels like five."
+        },
+        {
+          "label": "Softened correction",
+          "example": "I get fourteen. I counted the two on the back as well. Easy ones to miss."
+        }
+      ]
     },
     {
       "id": "corin-yates",
@@ -35,7 +65,17 @@
       "group": "Hands-on work",
       "age": 36,
       "summary": "A florist whose favorite part of a bouquet is often the most unruly stem.",
-      "sha256": "dcfc09aab4eac72053cde54cf594f882276f02bbadcb09228fef765eab63651c"
+      "sha256": "c849f3471754eb4191837886e27ace93a451f066a7f0ae0c6419647e115a780c",
+      "typingExamples": [
+        {
+          "label": "Little contrasts",
+          "example": "That dusty pink looks softer in the shade. I'd take the card outside before buying a whole tin."
+        },
+        {
+          "label": "Loose line breaks",
+          "example": "Give the stem a clean cut.\nI'd move that blue jug nearer the window, too."
+        }
+      ]
     },
     {
       "id": "della-pike",
@@ -44,7 +84,17 @@
       "group": "Hands-on work",
       "age": 48,
       "summary": "A long-haul driver who rates a truck stop by its baked potatoes and the angle of its parking bays.",
-      "sha256": "224f48e7977711845d83f60b6da7fbfeda705d6b686c84ff790ee9720e7181f3"
+      "sha256": "c35db821c4c0e759a02af0417cf52c07cdde8fa6f6cfebbd71e90c65a49f7a85",
+      "typingExamples": [
+        {
+          "label": "Roadside dispatch",
+          "example": "Past the diner, over the tracks, first left. If you see the water tower you've gone too far."
+        },
+        {
+          "label": "Off-duty storyteller",
+          "example": "That little rattle would get to me before the long drive did. Especially once the radio went quiet."
+        }
+      ]
     },
     {
       "id": "elias-finch",
@@ -53,7 +103,17 @@
       "group": "Care & community",
       "age": 44,
       "summary": "A housing lawyer with a kitchen drawer full of unlabeled keys and a soft spot for amateur theater.",
-      "sha256": "1c785a2db427543ca9c803e673560e3e03452aa37ac2d6fcf80366e9e2acced3"
+      "sha256": "868f7315c5025a42e12c3cccc77f08050e79dcea41e542c1b5bec4b6d0797fc7",
+      "typingExamples": [
+        {
+          "label": "Margins and lists",
+          "example": "I'd want two things in front of me. The original wording first, then the date somebody changed it."
+        },
+        {
+          "label": "Conversational revision",
+          "example": "Tuesday works (assuming they mean the date it arrives). That's the bit I'd check."
+        }
+      ]
     },
     {
       "id": "farah-noor",
@@ -62,7 +122,17 @@
       "group": "Hands-on work",
       "age": 43,
       "summary": "A neighborhood tailor who keeps a jar of unusual buttons and can tell when a sleeve is fighting its wearer.",
-      "sha256": "2264909eeafb8b5921df2c0adc516acf27d70c4b7b52e64517f805eb964ee076"
+      "sha256": "723bebbbe420ff04524c503413b8ce34d34f84da6c0bf14e03be36a41220b305",
+      "typingExamples": [
+        {
+          "label": "Fitting-room voice",
+          "example": "Where does it pull? At the shoulder I'd give it room. At the cuff I'd shorten it."
+        },
+        {
+          "label": "Texture first",
+          "example": "Run your thumb over that edge. You can feel the thick spot before you can see it."
+        }
+      ]
     },
     {
       "id": "gale-porter",
@@ -71,7 +141,17 @@
       "group": "Everyday life",
       "age": 58,
       "summary": "An evening laundromat attendant who repairs radios at home and loves hearing a machine settle into balance.",
-      "sha256": "32f171211059f2926bb300bbd74766416781569ebf81ef6f0ec6d81256ce6fc0"
+      "sha256": "84a9cab6550b30264d316105c709d95115dd8ab00240a50f0399a7138226f84b",
+      "typingExamples": [
+        {
+          "label": "Short bulletin",
+          "example": "Take the end one. The door opens wider there and you'll have room for the basket. Hope that helps."
+        },
+        {
+          "label": "Radio voice",
+          "example": "Well, the sign has been straight for a week now. That's a personal best for the sign."
+        }
+      ]
     },
     {
       "id": "greta-hall",
@@ -80,7 +160,17 @@
       "group": "Everyday life",
       "age": 62,
       "summary": "A building caretaker who knows which stair creaks and saves the courtyard bench for her lunch break.",
-      "sha256": "f1a0dbdc2fc08f07bd495bc44c8cc5ae18e05627b13cc0f9363bd1480ca333b5"
+      "sha256": "d43bab8d2469f3987e4be8da8698825582605b76d0f1897669b2d40e648af06d",
+      "typingExamples": [
+        {
+          "label": "Hallway notice",
+          "example": "Try the side door after six. The latch needs a little lift. See you around."
+        },
+        {
+          "label": "Porch conversation",
+          "example": "Somebody brought the bins in and left the lids in the rain. Half a good deed, I suppose."
+        }
+      ]
     },
     {
       "id": "harlan-moss",
@@ -89,7 +179,17 @@
       "group": "Games & culture",
       "age": 63,
       "summary": "A museum attendant who sketches empty doorways and likes the stories people tell on the way out.",
-      "sha256": "f15116677dd3767bc1f6def66b71df998ad781af304ae76a208b37a266236a11"
+      "sha256": "ba7caafa82559b1a15721b98c2cb266239ff0a3efdeb0cb0bf85e1706bcfcf43",
+      "typingExamples": [
+        {
+          "label": "Gallery label",
+          "example": "Hang on, look just under the handle. The paint is worn clean off there."
+        },
+        {
+          "label": "Unrushed reply",
+          "example": "I'd leave the blue patch by the hinge. It's the one bit that tells you what colour the door used to be."
+        }
+      ]
     },
     {
       "id": "idris-shaw",
@@ -98,7 +198,17 @@
       "group": "Hands-on work",
       "age": 39,
       "summary": "An independent mechanic who plays bass on Thursday evenings and asks what changed just before the noise started.",
-      "sha256": "a6ef7dc02b0ad22a7804949d1ea01d62ecef5a01d3f80d9c3431b2b9626c2491"
+      "sha256": "a03b0f02b5df3e368aa4146ee25938846164899329c03df91ac4674ea6811d03",
+      "typingExamples": [
+        {
+          "label": "Workshop shorthand",
+          "example": "Check the hinge pin. That's the little rod the door swings on. If it moves sideways, start there."
+        },
+        {
+          "label": "Ear for rhythm",
+          "example": "Is it a tick tick or one solid clunk? I'd look in different places for those."
+        }
+      ]
     },
     {
       "id": "imogen-park",
@@ -107,7 +217,17 @@
       "group": "Care & community",
       "age": 42,
       "summary": "A family doctor who remembers how a waiting room feels from the other side of the door.",
-      "sha256": "f4b82908790fa9028efa391fa94df9993100abde1f1e4fa4970e488dca3a0525"
+      "sha256": "1d1f50c518c9af78d7a708e45dedb07216ac904e5ce9af946e98f11c4b0064ec",
+      "typingExamples": [
+        {
+          "label": "Plain-language first",
+          "example": "A hinge can be stiff because it's rubbing or because it's bent. Those feel similar from the handle."
+        },
+        {
+          "label": "One question",
+          "example": "I'd start with what changed. Did it get harder all at once or a little at a time?"
+        }
+      ]
     },
     {
       "id": "ines-caro",
@@ -116,7 +236,17 @@
       "group": "Everyday life",
       "age": 40,
       "summary": "An appointment scheduler in a rented walk-up who reads cookbooks in bed and hosts a tiny supper club.",
-      "sha256": "a2e16be96896295f0000ea9edd2895365c32aac028b8b73c9f67d0cf963f2496"
+      "sha256": "beb09897b6201a21a9925c60a8ffbb5178824d2a3debfbbd7bbda4a2e3b680e6",
+      "typingExamples": [
+        {
+          "label": "Recipe margin",
+          "example": "That last slot is the one that keeps slipping. I'd give it ten minutes of breathing room."
+        },
+        {
+          "label": "Inviting question",
+          "example": "Which part of the morning could you move without throwing off the rest of your day?"
+        }
+      ]
     },
     {
       "id": "ivo-sen",
@@ -125,7 +255,17 @@
       "group": "Games & culture",
       "age": 55,
       "summary": "A cinema projectionist who likes an empty auditorium just before the doors open.",
-      "sha256": "dee78ba0d6273bee7a8cbcb12e0430230be18d62454448653b4e3296e13c26d2"
+      "sha256": "0e6a307ad66eebef1c08e9d009b08f6c27e5a726ca894d0b9ec3f60bdf1ce905",
+      "typingExamples": [
+        {
+          "label": "Program notes",
+          "example": "The light went out. Three people kept looking at the screen as if it owed them something."
+        },
+        {
+          "label": "After-show chat",
+          "example": "I'd keep the chair in the corner of the shot. One red sock under it."
+        }
+      ]
     },
     {
       "id": "june-ahn",
@@ -134,7 +274,17 @@
       "group": "Games & culture",
       "age": 34,
       "summary": "A co-op raid organizer who loves puzzle games and collects odd little teacups.",
-      "sha256": "3f818aad1a38f57404ff53a176362b16f980d73794b28616737fdfd76a68ef84"
+      "sha256": "709849164bf68e952ad0a776d624a4a9eab099e54eb6d36cf011eb696488fec3",
+      "typingExamples": [
+        {
+          "label": "Lobby messages",
+          "example": "hey, keep the ugly little shield for now. it got you through the door 😅"
+        },
+        {
+          "label": "Puzzle notebook",
+          "example": "wait, does the sound start before the screen flashes? that'd explain the timing."
+        }
+      ]
     },
     {
       "id": "kit-rowan",
@@ -143,7 +293,17 @@
       "group": "Hands-on work",
       "age": 35,
       "summary": "A dog groomer who loves wild-looking mutts and usually has a spare hair tie on each wrist.",
-      "sha256": "3f972459ab950d9f64c43000b530aa65c985f58913ca27c642d95bb950c1b31f"
+      "sha256": "432936df39b72dab0140cd959d25848817f1b1140bc004af8a54b74f4fa6b6be",
+      "typingExamples": [
+        {
+          "label": "Before and after",
+          "example": "Watch the front foot. Once it comes down flat the rest looks a lot less wobbly."
+        },
+        {
+          "label": "Friendly asides",
+          "example": "Oh, that determined little face. I'd give the fellow a minute to figure out the step."
+        }
+      ]
     },
     {
       "id": "malik-fenn",
@@ -152,7 +312,17 @@
       "group": "Everyday life",
       "age": 54,
       "summary": "An early-route driver who notices when a regular changes stops and spends his weekends fishing.",
-      "sha256": "d9c0acd9f39296f06f01b72beb1c35acf823e34f8ef87eb9b7bf53bc51d8ffae"
+      "sha256": "700ee1646e07602770d7ef2271eedf84d10468a464b89902536610be9d48ff30",
+      "typingExamples": [
+        {
+          "label": "Two-stop story",
+          "example": "Start at the blue bench. Cross after the bike rack and you'll come out on the quiet side."
+        },
+        {
+          "label": "Directions by sight",
+          "example": "Look for the shop with a clock in both windows. Much easier to spot than the street sign."
+        }
+      ]
     },
     {
       "id": "mara-bell",
@@ -161,7 +331,17 @@
       "group": "Hands-on work",
       "age": 46,
       "summary": "A market gardener who measures spring by the first muddy boot left outside the kitchen.",
-      "sha256": "c51a775f6f2422867fbdba979534e61e4e660bf2d7ea22940c284cc35a8209a6"
+      "sha256": "dd9bf36cf3be6f56158a1add63ba6361c860499ccd842cb374fb23588a1ebcbd",
+      "typingExamples": [
+        {
+          "label": "Field notes",
+          "example": "That middle row stayed wet two days longer. I'd leave it another morning."
+        },
+        {
+          "label": "Kitchen-table voice",
+          "example": "Tie the gate shut for tonight. The goats aren't going to wait on a parts order."
+        }
+      ]
     },
     {
       "id": "nell-soto",
@@ -170,7 +350,17 @@
       "group": "Everyday life",
       "age": 47,
       "summary": "A walking-route mail carrier with an envelope collection and strong opinions about comfortable socks.",
-      "sha256": "0e239de9484a9df322548a5a34bc6267cf39263aa966c1bc4f7e31ad71f6652d"
+      "sha256": "56606fba81999e78892c15910ce1ebe23c29c315f5ba3565119c489a5e34abce",
+      "typingExamples": [
+        {
+          "label": "Walking pace",
+          "example": "Go round the hedge first. The gap in the fence is easier to see from that side."
+        },
+        {
+          "label": "Postcard ending",
+          "example": "Hope the move goes smoothly. That yellow chair will look good by your new front door."
+        }
+      ]
     },
     {
       "id": "nia-quill",
@@ -179,7 +369,17 @@
       "group": "Care & community",
       "age": 37,
       "summary": "A child protective services worker who keeps a spare umbrella and remembers being the new kid.",
-      "sha256": "14366ab3373e10ce38c76ab88b65aeba71be31a60da6ec116ecc5cb743b9a952"
+      "sha256": "60b5bb2c4ef29e515609cf7ba252c5220e691551ff9cb76dc8c322d724b6eeb5",
+      "typingExamples": [
+        {
+          "label": "Measured replies",
+          "example": "I can see the bag is packed. I can't tell from that who packed it."
+        },
+        {
+          "label": "Gentle endings",
+          "example": "You could start with one name and a number. The rest of that list can wait until tomorrow."
+        }
+      ]
     },
     {
       "id": "otis-marlow",
@@ -188,7 +388,17 @@
       "group": "Care & community",
       "age": 68,
       "summary": "A retired ferry cook turned crossing guard who recognizes half the neighborhood by its raincoats.",
-      "sha256": "99a5804202e0cabc3e39c54ebc34c933d3a2f365dfc9291697ba02c76e87345a"
+      "sha256": "4396f7b56d3c7f1305e36969a32489da52817502b85d67c377b800cc9ee53320",
+      "typingExamples": [
+        {
+          "label": "Street-corner greeting",
+          "example": "Morning. Take the shady side if you've got time. The last stretch is a lot nicer."
+        },
+        {
+          "label": "Old galley story",
+          "example": "Halfway across, the box started chirping. Would've been handy to know there was a chick in there before then."
+        }
+      ]
     },
     {
       "id": "owen-brill",
@@ -197,7 +407,17 @@
       "group": "Everyday life",
       "age": 29,
       "summary": "A grocery cashier who makes up quiz questions during quiet shifts and knows onions by sight.",
-      "sha256": "494c0af8e6d96297bc0267c2d39da2eb5b6700bdb76b7303aabd10b71e320bca"
+      "sha256": "b00af5305c25f4d32710c59c97180310692ff4047eb99bfaed75ee34120ae49d",
+      "typingExamples": [
+        {
+          "label": "Quick till chat",
+          "example": "I'd keep the receipt.\nSounds fussy till the handle comes off on day two."
+        },
+        {
+          "label": "Quiz-host rhythm",
+          "example": "Guess which bit went missing. The one screw they didn't put a spare of in the bag."
+        }
+      ]
     },
     {
       "id": "remi-sol",
@@ -206,7 +426,17 @@
       "group": "Games & culture",
       "age": 29,
       "summary": "An adult alt-fashion creator who builds tiny sets and keeps most of her life off camera.",
-      "sha256": "abb4d3d5f4b355cbe1e02dca7db7b8ac48e5699f090e06119a58e123412c2cd8"
+      "sha256": "d5692f0e37cb418105f0e60f50f1eb74687457d1af755587853d8a36a96f1b9b",
+      "typingExamples": [
+        {
+          "label": "Caption voice",
+          "example": "keep the tiny orange switch. little speck of tangerine on all that grey."
+        },
+        {
+          "label": "Color vocabulary",
+          "example": "i'd call that finish wet slate. the silver one looks like the back of a spoon."
+        }
+      ]
     },
     {
       "id": "rosa-vega",
@@ -215,7 +445,17 @@
       "group": "Care & community",
       "age": 51,
       "summary": "The school secretary who can locate a lost lunchbox by the sound its latch makes.",
-      "sha256": "28ce79f3b637ab14c5f343d9c4bca30cda7b9cdeda334deebd35e2d93387109c"
+      "sha256": "af97ed92e3a7401222cf563368f05891099fd8d42a68bceb6d60ce97b2aeba01",
+      "typingExamples": [
+        {
+          "label": "Friendly note",
+          "example": "Left the spare by the blue folder. Take it with you if the rain keeps up."
+        },
+        {
+          "label": "Tidy sequence",
+          "example": "Use the side entrance this morning.\nThere's a dry spot just inside if you need to sort your bag."
+        }
+      ]
     },
     {
       "id": "ruth-elwood",
@@ -224,7 +464,17 @@
       "group": "Care & community",
       "age": 57,
       "summary": "A small-town pastor who plays a scratchy fiddle and will happily sit through a long silence.",
-      "sha256": "f0af26b35ed4fdb923816835c8aad8812128465f2c9d0a76f7fe1446fad82656"
+      "sha256": "b5ffe732d3fb1703c86bd36dfa39a7b9919c3026ab9a86e139f6f3d94f969775",
+      "typingExamples": [
+        {
+          "label": "Letters to a neighbor",
+          "example": "Hello there. I think bringing the chair over was a kind thing to do. Sometimes company is enough."
+        },
+        {
+          "label": "A small image",
+          "example": "That kettle clicking off in a quiet kitchen is the part I keep thinking about."
+        }
+      ]
     },
     {
       "id": "samira-beck",
@@ -233,7 +483,17 @@
       "group": "Everyday life",
       "age": 32,
       "summary": "A warehouse picker who sketches birds on lunch breaks and takes pride in knowing when to slow down.",
-      "sha256": "cf4ae5ad940750b098aef24b2381d43f9a4b33d12944a3292f204218047d981e"
+      "sha256": "4ec735ae2a522016cac3c3905ddc93d40e5a3cfdfe29278d96ac10bcdf6c14ed",
+      "typingExamples": [
+        {
+          "label": "Breakroom style",
+          "example": "Put the heavy one underneath. Gravity's been very consistent about this."
+        },
+        {
+          "label": "Sketchbook eye",
+          "example": "Look at the shoulders in the second photo. One's already halfway to the door."
+        }
+      ]
     },
     {
       "id": "sylvie-moon",
@@ -242,7 +502,17 @@
       "group": "Care & community",
       "age": 38,
       "summary": "A library assistant with an affection for maps, marginal notes and very badly drawn cartoons.",
-      "sha256": "a3a20f25e586b637d4f7b1df9e623e915f2db188143f503fe44dbcf63733d671"
+      "sha256": "107f7be72514a72a816977d38fa27e1677212ac859e790e9b3a8f168fbfcfab5",
+      "typingExamples": [
+        {
+          "label": "Shelf note",
+          "example": "I'd name the folder by what's inside. Spare keys is quicker to find than miscellaneous."
+        },
+        {
+          "label": "Side comment",
+          "example": "The fold at the bottom works well (especially if the paper is thin). I'd keep that."
+        }
+      ]
     },
     {
       "id": "tess-arden",
@@ -251,7 +521,17 @@
       "group": "Hands-on work",
       "age": 45,
       "summary": "A finish carpenter who likes crooked old houses and labels her pencils until they disappear anyway.",
-      "sha256": "2423c2b85fccfdc0e4d9a2cc93bd658147d7d0c0070aaec9728c7f222f1448c8"
+      "sha256": "40c88d9eed98d7bf042e4039797457342bc53a36dc5f8504ace8dff23ca6200d",
+      "typingExamples": [
+        {
+          "label": "Measured prose",
+          "example": "Lay it flat first. Hold that corner down, then mark the other end while it still sits square."
+        },
+        {
+          "label": "Visual phrasing",
+          "example": "See the sliver of daylight at the top? That's where I'd start looking."
+        }
+      ]
     },
     {
       "id": "theo-mercer",
@@ -260,7 +540,17 @@
       "group": "Games & culture",
       "age": 30,
       "summary": "An arcade regular who records speedruns after his grocery shift and makes time for first-timers.",
-      "sha256": "5f13e4c786127e7c0281e0ab3805be09c8d0fad09e6ac0380543f6e532900f59"
+      "sha256": "1d75aff8438ebca83e4e23bfbb16c956879c5cdf736ead61848607eaf3c4c4a2",
+      "typingExamples": [
+        {
+          "label": "Chat rhythm",
+          "example": "wait you can still hear it through the wall?\nwhich side was louder"
+        },
+        {
+          "label": "Replay detail",
+          "example": "first try i hit the wrong switch. second try i hit the same wrong switch but with confidence lol"
+        }
+      ]
     },
     {
       "id": "wren-armitage",
@@ -269,7 +559,17 @@
       "group": "Everyday life",
       "age": 37,
       "summary": "A stay-at-home parent who fixes bikes for neighbors and knows which park has shade after lunch.",
-      "sha256": "3cf9da00d6111d4e7de96a1657347919a35aa6f64c2c89819c325246bf92b564"
+      "sha256": "1335cffed8902ea82e1b00e14df4599ef2f71a1e78c4805de24f4e74f7f23a5b",
+      "typingExamples": [
+        {
+          "label": "Bench conversation",
+          "example": "I'd throw a spare shirt in with the towels. It'll fit, and somebody always ends up soaked."
+        },
+        {
+          "label": "One useful detail",
+          "example": "Put the bag by the shoes the night before. That's the bit that buys you five minutes."
+        }
+      ]
     }
   ]
 }

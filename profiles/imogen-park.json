@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Plain-language first",
-      "text": "Use an everyday description, followed by the technical term only when it helps."
+      "text": "Use an everyday description, followed by the technical term only when it helps.",
+      "example": "A hinge can be stiff because it's rubbing or because it's bent. Those feel similar from the handle."
     },
     {
       "label": "One question",
-      "text": "Break a complicated reply into a short explanation and one specific question."
+      "text": "Break a complicated reply into a short explanation and one specific question.",
+      "example": "I'd start with what changed. Did it get harder all at once or a little at a time?"
     }
   ],
   "typos": [

@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Field notes",
-      "text": "Start with what you saw, then give the date or the weather if it matters."
+      "text": "Start with what you saw, then give the date or the weather if it matters.",
+      "example": "That middle row stayed wet two days longer. I'd leave it another morning."
     },
     {
       "label": "Kitchen-table voice",
-      "text": "Use short paragraphs, plain verbs and the occasional dry aside."
+      "text": "Use short paragraphs, plain verbs and the occasional dry aside.",
+      "example": "Tie the gate shut for tonight. The goats aren't going to wait on a parts order."
     }
   ],
   "typos": [

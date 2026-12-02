@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Roadside dispatch",
-      "text": "Write short updates with a clear sequence of landmarks."
+      "text": "Write short updates with a clear sequence of landmarks.",
+      "example": "Past the diner, over the tracks, first left. If you see the water tower you've gone too far."
     },
     {
       "label": "Off-duty storyteller",
-      "text": "Let a longer story turn on one small sound or smell."
+      "text": "Let a longer story turn on one small sound or smell.",
+      "example": "That little rattle would get to me before the long drive did. Especially once the radio went quiet."
     }
   ],
   "typos": [

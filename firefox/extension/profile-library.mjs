@@ -221,6 +221,7 @@ export async function installProfileLibrary(store, onChange) {
       const label = node('label','pl-choice'), copy = node('span');
       const name = row.label ?? 'Age ' + row.age;
       copy.append(node('strong','',name), node('span','',row.text));
+      if (row.example) copy.append(node('q','',row.example));
       const check = toggle(row.label ?? name + '. ' + row.text, !entry.off.includes(key + ':' + i),
         on => commit(state => setChoices(state,id,key,[i],on), title + ' updated.'), key + '-' + i);
       label.append(copy, check);

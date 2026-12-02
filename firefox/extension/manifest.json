@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Reddit Bot for Posts — Reply Studio",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "Reddit reply studio with local and shared cloud GPU support.",
   "permissions": [
     "storage",

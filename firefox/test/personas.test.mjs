@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {catalog} from '../../profiles/build-index.mjs';
 import {activeEntry, downloadSheet, emptyLibrary, enabledRows, exportSheet, fetchCatalog, installSheet,
-  personaMaterial, PROFILE_SOURCE, setActive, setChoices, validateSheet} from '../extension/personas.mjs';
+  personaMaterial, PROFILE_SOURCE, refreshInstalledExamples, setActive, setChoices, validateSheet} from '../extension/personas.mjs';
+import {chooseCharacterMemories} from '../extension/core.mjs';
 import {generateReply} from '../extension/engine.mjs';
 
 const folder = new URL('../../profiles/', import.meta.url);
@@ -20,6 +21,7 @@ test('the release catalog matches all 30 sheets, their hashes and 720 unique mem
   for (const role of ['farmer','family doctor','school office worker','cps worker','lawyer','gamer boy','gamer girl','e-girl','pastor','diesel truck driver','mechanic','carpenter','dentist']) assert.ok(roles.has(role),role);
   const all = new Set();
   for (const p of sheets) {
+    assert.ok(p.typing.every(row=>typeof row.example==='string' && row.example.length>=12 && row.example.length<=240));
     assert.deepEqual([...new Set(p.childhood.map(m=>m.age))].sort((a,b)=>a-b),[4,5,6,7,8,9,10,11,12],p.name);
     for (const m of [...p.childhood,...p.adult]) {
       const normalized = m.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
@@ -28,6 +30,48 @@ test('the release catalog matches all 30 sheets, their hashes and 720 unique mem
     }
   }
   assert.equal(all.size,720);
+});
+
+test('existing offline-ready sheets gain examples without changing facets, selection or a concurrent removal', async t=>{
+  const library=emptyLibrary(), other=sheets.find(p=>p.id==='harlan-moss');
+  const old=sheet=>{const copy=structuredClone(sheet);for(const row of copy.typing)delete row.example;return copy;};
+  const store={get:async()=>library,updateLibrary:async fn=>fn(library)};
+  const network=t.mock.method(globalThis,'fetch',async()=>Response.json(listing));
+  await refreshInstalledExamples(store);
+  assert.equal(network.mock.callCount(),0);
+  installSheet(library,old(sample));installSheet(library,old(other));setActive(library,sample.id,true);
+  setChoices(library,sample.id,'typing',[0],false);
+  const off=library.items[sample.id].off.slice();
+  store.updateLibrary=async fn=>{delete library.items[other.id];return fn(library);};
+  assert.equal(await refreshInstalledExamples(store),true);
+  assert.equal(library.active,sample.id);assert.deepEqual(library.items[sample.id].off,off);
+  assert.equal(library.items[other.id],undefined);
+  assert.deepEqual(personaMaterial(library.items[sample.id]).examples,[sample.typing[1].example]);
+  await refreshInstalledExamples(store);
+  assert.equal(network.mock.callCount(),1);
+});
+
+test('an unrelated everyday question gets the character voice with no biography',()=>{
+  const material=personaMaterial({sheet:sample,off:[]});
+  const unrelated=chooseCharacterMemories(material.sections,'Should I use TeX or Markdown for these equations?',16000);
+  assert.equal(unrelated.sections.length,0);
+  assert.equal(material.examples.length,2);
+  const childhood=chooseCharacterMemories(material.sections,'What childhood memory stayed with you?',16000);
+  assert.ok(childhood.sections.length>0 && childhood.sections.length<=2);
+  assert.ok(childhood.sections.every(row=>row.heading.startsWith('Childhood')));
+});
+
+test('public drafts retry an invented routine without feeding that story back to the writer', async t=>{
+  const texts=["I still keep all my trays in the old shed and write the names on my boots.",
+    "You could pencil the names onto a tray map and keep it beside the pots."];
+  const requests=[];
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    requests.push(JSON.parse(opts.body).messages);
+    return Response.json({message:{content:texts[requests.length-1]}});
+  });
+  const result=await generateReply({},{title:'How should I label seedlings?'},{targetWords:300},undefined,null,'',undefined,{sheet:sample,off:[]});
+  assert.equal(result.reply,texts[1]);assert.equal(requests.length,2);
+  assert.ok(!JSON.stringify(requests[1]).includes(texts[0]));
 });
 
 test('downloads and customization stay independent of the one active selection', () => {
@@ -85,7 +129,7 @@ test('actual draft generation isolates selected character material, personal dat
   const output='The way the story turns on that small detail makes sense to me. Sometimes the first thing you remember about a place is an ordinary sound, and the rest of the room comes back after it.';
   t.mock.method(globalThis,'fetch',async(url,opts)=>{
     assert.equal(new URL(url).pathname,'/api/chat');
-    requests.push(JSON.parse(opts.body).messages[0].content);
+    requests.push(JSON.parse(opts.body).messages.map(message=>message.content).join('\n'));
     return new Response(JSON.stringify({message:{content:output}}));
   });
   installSheet(lib,sample); setActive(lib,sample.id,true);
@@ -108,6 +152,8 @@ test('actual draft generation isolates selected character material, personal dat
   for(const request of requests) {
     assert.ok(request.includes(sample.typing[1].text));
     assert.ok(!request.includes(sample.typing[0].text));
+    assert.ok(request.includes(sample.typing[1].example));
+    assert.ok(!request.includes(sample.typing[0].example));
     assert.doesNotMatch(request,/PRIVATE_/);
   }
   assert.ok(!requests[2].includes(sample.childhood[1].text) && !requests[2].includes(sample.role));

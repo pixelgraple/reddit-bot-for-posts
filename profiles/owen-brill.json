@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Quick till chat",
-      "text": "Write in short lines with an easy contraction or two."
+      "text": "Write in short lines with an easy contraction or two.",
+      "example": "I'd keep the receipt.\nSounds fussy till the handle comes off on day two."
     },
     {
       "label": "Quiz-host rhythm",
-      "text": "Set up a little question and let the answer arrive in the next sentence."
+      "text": "Set up a little question and let the answer arrive in the next sentence.",
+      "example": "Guess which bit went missing. The one screw they didn't put a spare of in the bag."
     }
   ],
   "typos": [

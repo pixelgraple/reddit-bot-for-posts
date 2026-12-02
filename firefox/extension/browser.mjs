@@ -174,13 +174,20 @@ export async function waitForPost(tabId,timeout=30000) {
   throw new Error(last);
 }
 
-function postJsonUrl(post,limit=1) {
+function postJsonUrl(post) {
   const endpoint=new URL(`https://www.reddit.com/r/${post.subreddit}/comments/${post.id}/.json`);
-  endpoint.searchParams.set('raw_json','1');endpoint.searchParams.set('limit',String(limit));endpoint.searchParams.set('depth','1');
+  endpoint.searchParams.set('raw_json','1');endpoint.searchParams.set('limit',String(THREAD_COMMENT_LIMIT+6));endpoint.searchParams.set('depth','1');endpoint.searchParams.set('sort','top');
   return endpoint;
 }
 
-/** Read only the original post through Reddit's public JSON representation. */
+function topLevelComments(listings,post) {
+  const original=listings?.[0]?.data?.children?.[0], comments=listings?.[1]?.data?.children;
+  if(original?.kind!=='t3' || original.data?.id!==post.id || original.data?.subreddit?.toLowerCase()!==post.subreddit.toLowerCase() || !Array.isArray(comments))return [];
+  return cleanThreadComments(comments.filter(comment=>comment?.kind==='t1' && comment.data?.parent_id==='t3_'+post.id &&
+    !comment.data.stickied && String(comment.data.author).toLowerCase()!=='automoderator').map(comment=>comment.data.body));
+}
+
+/** Read the post and its ranked top-level comments in the same request. */
 export async function fetchPostData(url) {
   const post=redditPostUrl(url);if(!post)throw new Error('Invalid Reddit post link.');
   const response=await fetch(postJsonUrl(post),{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(25000)});
@@ -194,25 +201,18 @@ export async function fetchPostData(url) {
     : ['image','link'].includes(data.post_hint) ? data.post_hint : '';
   const flair=String(data.link_flair_text||'').trim().slice(0,200);
   return {...canonical,title:String(data.title||'').trim().slice(0,1000),body:String(data.selftext||'').trim(),
-    media,flair,locked:data.locked||data.archived===true,createdUtc:Number(data.created_utc)||0};
+    media,flair,comments:topLevelComments(listing,post),locked:data.locked||data.archived===true,createdUtc:Number(data.created_utc)||0};
 }
 
 export async function fetchTopComments(url) {
   const post=redditPostUrl(url);
   if(!post)return [];
-  const endpoint=postJsonUrl(post,THREAD_COMMENT_LIMIT+6);
-  endpoint.searchParams.set('sort','top');
+  const endpoint=postJsonUrl(post);
   try {
     const response=await fetch(endpoint,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(6500)});
     if(!response.ok)return [];
     const listings=await response.json();
-    const original=listings?.[0]?.data?.children?.[0];
-    const comments=listings?.[1]?.data?.children;
-    if(original?.kind!=='t3'||original.data?.id!==post.id||
-       original.data?.subreddit?.toLowerCase()!==post.subreddit.toLowerCase()||!Array.isArray(comments))return [];
-    const parent='t3_'+post.id;
-    return cleanThreadComments(comments.filter(comment=>comment?.kind==='t1'&&
-      comment.data?.parent_id===parent&&!comment.data.stickied).map(comment=>comment.data.body));
+    return topLevelComments(listings,post);
   } catch {
     return [];
   }

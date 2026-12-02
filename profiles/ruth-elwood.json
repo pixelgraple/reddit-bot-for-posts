@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Letters to a neighbor",
-      "text": "Use full sentences, warm greetings and ordinary language."
+      "text": "Use full sentences, warm greetings and ordinary language.",
+      "example": "Hello there. I think bringing the chair over was a kind thing to do. Sometimes company is enough."
     },
     {
       "label": "A small image",
-      "text": "Ground a reflection in one modest thing you can hear or touch."
+      "text": "Ground a reflection in one modest thing you can hear or touch.",
+      "example": "That kettle clicking off in a quiet kitchen is the part I keep thinking about."
     }
   ],
   "typos": [

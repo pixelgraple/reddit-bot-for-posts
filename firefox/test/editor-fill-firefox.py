@@ -66,15 +66,19 @@ with tempfile.TemporaryDirectory(prefix='myvoice-editor-') as tmp:
             if path.path == '/r/gardening/comments/abc123/seedlings/':return self.respond(document,'text/html; charset=utf-8')
             if path.path.endswith('/about/rules.json'): return self.respond({'rules':[]})
             if path.path.endswith('/about.json'):return self.respond({'kind':'t5','data':{'display_name':'gardening'}})
-            if path.path.endswith('.json'):return self.respond([{'data':{'children':[]}},{'data':{'children':[]}}])
+            if path.path.endswith('.json'):
+                assert 'sort=top' in path.query
+                post={'kind':'t3','data':{'id':'abc123','subreddit':'gardening'}}
+                comments=[{'kind':'t1','data':{'parent_id':'t3_abc123','body':f'yeah, pencil on tray {i}.'}} for i in range(1,13)]
+                return self.respond([{'data':{'children':[post]}},{'data':{'children':comments}}])
             if path.netloc=='127.0.0.1:11434':return self.respond({'models':[]})
             return self.send_error(404)
         def do_OPTIONS(self): self.respond({})
         def do_POST(self):
             path=urlsplit(self.path)
             if path.netloc!='127.0.0.1:11434' or path.path!='/api/chat': return self.send_error(404)
-            calls.append(path.path)
-            self.rfile.read(int(self.headers['Content-Length']))
+            messages=json.loads(self.rfile.read(int(self.headers['Content-Length'])))['messages']
+            calls.append(messages)
             self.respond((json.dumps({'message':{'content':reply},'done':True})+'\n').encode(),'application/x-ndjson')
     proxy = ThreadingHTTPServer(('127.0.0.1',0),Fixture)
     threading.Thread(target=proxy.serve_forever,daemon=True).start()
@@ -157,6 +161,8 @@ with tempfile.TemporaryDirectory(prefix='myvoice-editor-') as tmp:
             assert not result['status'] and result['button'] == 'Try again', result['status']
             assert result['sample']['submits'] == 0 and result['nested'] == ''
             assert len(calls) == count+1, mode
+            assert 'Thread rhythm from 10 comments' in calls[-1][0]['content']
+            assert 'tray 10.' in calls[-1][-1]['content'] and 'tray 11.' not in calls[-1][-1]['content']
             print(mode, 'passed', flush=True)
     finally:
         if session:

@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Recipe margin",
-      "text": "Write a compact observation followed by what you might try next."
+      "text": "Write a compact observation followed by what you might try next.",
+      "example": "That last slot is the one that keeps slipping. I'd give it ten minutes of breathing room."
     },
     {
       "label": "Inviting question",
-      "text": "Ask an open, specific question that someone can answer in one line."
+      "text": "Ask an open, specific question that someone can answer in one line.",
+      "example": "Which part of the morning could you move without throwing off the rest of your day?"
     }
   ],
   "typos": [

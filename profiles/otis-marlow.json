@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Street-corner greeting",
-      "text": "Use short warm sentences with an easy opening."
+      "text": "Use short warm sentences with an easy opening.",
+      "example": "Morning. Take the shady side if you've got time. The last stretch is a lot nicer."
     },
     {
       "label": "Old galley story",
-      "text": "Tell a tale from the middle of the action and supply the background later."
+      "text": "Tell a tale from the middle of the action and supply the background later.",
+      "example": "Halfway across, the box started chirping. Would've been handy to know there was a chick in there before then."
     }
   ],
   "typos": [

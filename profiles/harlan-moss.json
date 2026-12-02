@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Gallery label",
-      "text": "Use one clear sentence of context and one detail worth a second look."
+      "text": "Use one clear sentence of context and one detail worth a second look.",
+      "example": "Hang on, look just under the handle. The paint is worn clean off there."
     },
     {
       "label": "Unrushed reply",
-      "text": "Write a full paragraph when a thought deserves one."
+      "text": "Write a full paragraph when a thought deserves one.",
+      "example": "I'd leave the blue patch by the hinge. It's the one bit that tells you what colour the door used to be."
     }
   ],
   "typos": [

@@ -10,9 +10,10 @@ export async function catalog() {
   const profiles = [];
   for (const file of names) {
     const bytes = await readFile(new URL(file, folder));
-    const {id,name,role,group,age,summary} = validateSheet(JSON.parse(bytes));
+    const {id,name,role,group,age,summary,typing} = validateSheet(JSON.parse(bytes));
     if (file !== id + '.json') throw Error('Sheet filename and ID differ: ' + file);
-    profiles.push({id,name,role,group,age,summary,sha256:createHash('sha256').update(bytes).digest('hex')});
+    const typingExamples = typing.map(({label,example}) => ({label,example}));
+    profiles.push({id,name,role,group,age,summary,sha256:createHash('sha256').update(bytes).digest('hex'),typingExamples});
   }
   return {schema:1,profiles};
 }

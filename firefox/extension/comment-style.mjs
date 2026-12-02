@@ -75,3 +75,27 @@ export function learnedStyleRules(style) {
   return [...new Set(Array.isArray(style?.traits) ? style.traits : [])]
     .filter(trait => Object.hasOwn(STYLE_TRAITS,trait)).map(trait => STYLE_TRAITS[trait]);
 }
+
+export function threadWritingStyle(excerpts) {
+  const bodies=excerpts.map(text=>text.replace(/\x60\x60\x60[\s\S]*?(?:\x60\x60\x60|$)/g,'')
+    .replace(/^\s*>.*$/gm,'').replace(/https?:\/\/\S+/gi,'').trim()).filter(text=>words(text).length>=2);
+  if(!bodies.length)return null;
+  const counts=bodies.map(text=>words(text).length);
+  const sentences=bodies.map(text=>Math.max(1,text.split(/[.!?]+(?:\s|$)|\n+/).filter(s=>s.trim()).length));
+  const sentenceWords=median(counts.map((count,i)=>count/sentences[i]));
+  const paragraphs=median(bodies.map(text=>text.split(/\n\s*\n/).length));
+  const casual=bodies.filter(text=>/\b(?:[\p{L}]+['’](?:m|s|d|ll|ve|re|t)|lol|tbh|idk|yeah|yep|gonna|kinda)\b/iu.test(text)).length>=bodies.length/2;
+  const often=pattern=>bodies.length>=3 && bodies.filter(text=>pattern.test(text)).length>=Math.ceil(bodies.length/2);
+  const spelling=[
+    often(/^[\s"'“‘(]*[a-z]/u) ? 'Lowercase openings are common.' : '',
+    often(/\b(?:dont|didnt|cant|isnt|wont|youre|thats|ive|idk|tbh)\b/i) ? 'Short forms and dropped apostrophes are common here.' : '',
+  ].filter(Boolean).join(' ');
+  const guide=[
+    sentenceWords<=11?'Use short clauses.':sentenceWords>=21?'Let related ideas share a sentence.':'Mix short and medium sentences.',
+    paragraphs>=2?'Break distinct thoughts into small paragraphs.':'One paragraph is typical here.',
+    median(sentences)===1?'Most thoughts fit in a single sentence.':'',
+    casual?'Everyday contractions fit this thread.':'',
+    counts.length>=3?`Typical reply length here is around ${median(counts)} words.`:'',
+  ].filter(Boolean).join(' ');
+  return {count:counts.length,medianWords:median(counts),guide,spelling};
+}

@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Lobby messages",
-      "text": "Use quick clauses, a warm greeting and an occasional single emoji."
+      "text": "Use quick clauses, a warm greeting and an occasional single emoji.",
+      "example": "hey, keep the ugly little shield for now. it got you through the door 😅"
     },
     {
       "label": "Puzzle notebook",
-      "text": "Phrase a theory as a question and name the detail that would confirm it."
+      "text": "Phrase a theory as a question and name the detail that would confirm it.",
+      "example": "wait, does the sound start before the screen flashes? that'd explain the timing."
     }
   ],
   "typos": [

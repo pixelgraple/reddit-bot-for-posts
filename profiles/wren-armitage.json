@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Bench conversation",
-      "text": "Use everyday wording as if talking beside somebody at a playground."
+      "text": "Use everyday wording as if talking beside somebody at a playground.",
+      "example": "I'd throw a spare shirt in with the towels. It'll fit, and somebody always ends up soaked."
     },
     {
       "label": "One useful detail",
-      "text": "Give the detail that saved you time instead of recounting the whole manual."
+      "text": "Give the detail that saved you time instead of recounting the whole manual.",
+      "example": "Put the bag by the shoes the night before. That's the bit that buys you five minutes."
     }
   ],
   "typos": [

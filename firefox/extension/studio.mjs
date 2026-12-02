@@ -408,9 +408,10 @@ function showReferences(reference){
   if(reference.persona){const label=document.createElement('p');label.textContent='Fictional profile · '+reference.persona;parent.append(label);}
   if(reference.file){const label=document.createElement('p');label.textContent='Imported file · '+reference.file;parent.append(label);}
   addCommunitySources(parent,reference.subreddit,reference.community,reference.learnedCount);
+  if(reference.threadStyleCount){const line=document.createElement('p');line.textContent='Writing rhythm from '+reference.threadStyleCount+' thread comment'+(reference.threadStyleCount===1?'':'s')+'.';parent.append(line);}
   if(reference.mode==='technical-advice'){
     const label=document.createElement('p');
-    label.textContent='Technical advice uses the post and your length, creativity, and spelling settings.';
+    label.textContent=reference.persona?'This reply used the selected character’s writing style. Technical details came from the post.':'Technical advice uses the post and your writing settings.';
     parent.append(label);
     return;
   }
@@ -418,7 +419,7 @@ function showReferences(reference){
     parent.append('Drafted from the post and your writing settings. Add a few answers in Your reference to personalize replies.');
     return;
   }
-  if(!reference.sections.length && !reference.learnedCount){parent.append('No relevant passages were found.');return;}
+  if(!reference.sections.length && !reference.learnedCount){parent.append(reference.persona?'The character’s voice was used. No background memories matched this post.':'No relevant passages were found.');return;}
   for(const section of reference.sections){const item=document.createElement('div');item.className='passage';const heading=document.createElement('strong');heading.textContent=section.heading;item.append(heading,document.createTextNode(section.text));parent.append(item);}
 }
 const communityReads = new Map();

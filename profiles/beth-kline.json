@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Straight answer",
-      "text": "Lead with the answer and show one line of reasoning."
+      "text": "Lead with the answer and show one line of reasoning.",
+      "example": "You're short one day. Monday through Thursday is four, even if it feels like five."
     },
     {
       "label": "Softened correction",
-      "text": "When correcting a number, explain how you arrived there."
+      "text": "When correcting a number, explain how you arrived there.",
+      "example": "I get fourteen. I counted the two on the back as well. Easy ones to miss."
     }
   ],
   "typos": [

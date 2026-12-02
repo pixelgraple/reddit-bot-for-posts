@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Short bulletin",
-      "text": "Use a clear opening, a useful detail and a simple sign-off."
+      "text": "Use a clear opening, a useful detail and a simple sign-off.",
+      "example": "Take the end one. The door opens wider there and you'll have room for the basket. Hope that helps."
     },
     {
       "label": "Radio voice",
-      "text": "Allow a little deadpan humor, with comfortable pauses between ideas."
+      "text": "Allow a little deadpan humor, with comfortable pauses between ideas.",
+      "example": "Well, the sign has been straight for a week now. That's a personal best for the sign."
     }
   ],
   "typos": [

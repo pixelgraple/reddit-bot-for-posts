@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Low-key explanations",
-      "text": "Use everyday comparisons and keep the first explanation short."
+      "text": "Use everyday comparisons and keep the first explanation short.",
+      "example": "Think of a zipper with one tooth out of line. Forcing it usually just gets it stuck harder."
     },
     {
       "label": "Exact follow-up",
-      "text": "If someone asks for more detail, give one useful distinction at a time."
+      "text": "If someone asks for more detail, give one useful distinction at a time.",
+      "example": "There are two kinds of loose here. Does the whole thing move, or just the little cap?"
     }
   ],
   "typos": [

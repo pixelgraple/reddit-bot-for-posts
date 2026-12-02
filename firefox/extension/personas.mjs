@@ -1,6 +1,6 @@
 export const LIBRARY_KEY = 'fictionalProfileLibrary';
-export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.2.0/profiles/';
-export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.2.0/profiles';
+export const PROFILE_SOURCE = 'https://raw.githubusercontent.com/pixelgraple/reddit-bot-for-posts/v2.5.0/profiles/';
+export const PROFILE_PAGE = 'https://github.com/pixelgraple/reddit-bot-for-posts/tree/v2.5.0/profiles';
 export const GROUPS = ['Care & community','Hands-on work','Games & culture','Everyday life'];
 export const FACETS = {
   personality:'Personality', typing:'Typing style', typos:'Typo habits', life:'Life & emotions',
@@ -22,6 +22,7 @@ export function validateSheet(p) {
     if (!Array.isArray(p[group]) || p[group].length !== count) throw Error('Incomplete profile section: ' + FACETS[group]);
     for (const row of p[group]) {
       if (!row || !string(row.text,600) || seen.has(row.text)) throw Error('Missing or duplicate profile entry.');
+      if (row.example !== undefined && (group !== 'typing' || !string(row.example,240))) throw Error('Invalid writing example.');
       seen.add(row.text);
       if (isMemory(group)) {
         const [low,high] = group === 'childhood' ? [4,12] : [18,p.age];
@@ -47,6 +48,8 @@ export async function fetchCatalog() {
   for (const item of data.profiles) {
     checkHeader(item);
     if (ids.has(item.id) || !/^[a-f0-9]{64}$/.test(item.sha256)) throw Error('Invalid GitHub catalog entry.');
+    if (!Array.isArray(item.typingExamples) || item.typingExamples.length !== sizes.typing ||
+        !item.typingExamples.every(row => row && string(row.label,90) && string(row.example,240))) throw Error('Invalid catalog writing examples.');
     ids.add(item.id);
   }
   return data.profiles;
@@ -63,6 +66,23 @@ export async function downloadSheet(item) {
 export const IMPORTED_FILE = '@file';
 export const emptyLibrary = () => ({active:null,items:{},file:null});
 export const activeEntry = library => library?.items?.[library.active] || null;
+export async function refreshInstalledExamples(store) {
+  const saved = await store.get(LIBRARY_KEY);
+  if (!Object.values(saved?.items ?? {}).some(entry => entry.sheet.typing.some(row => !row.example))) return;
+  const catalog = await fetchCatalog();
+  return store.updateLibrary(library => {
+    let changed = false;
+    for (const item of catalog) {
+      const installed = library.items[item.id];
+      if (!installed) continue;
+      for (const row of installed.sheet.typing) {
+        const match = item.typingExamples.find(sample => sample.label === row.label);
+        if (!row.example && match) { row.example = match.example; changed = true; }
+      }
+    }
+    return changed;
+  });
+}
 export function activeReference(library) {
   return library?.active === IMPORTED_FILE && library.file ? {file:library.file} : activeEntry(library);
 }
@@ -95,17 +115,18 @@ export function enabledRows(entry,group) {
 }
 export function personaMaterial(entry) {
   const voice=['personality','typing','typos'].flatMap(key=>enabledRows(entry,key).map(row=>row.text));
+  const examples=enabledRows(entry,'typing').map(row=>row.example).filter(Boolean);
   const sections=['life','childhood','adult'].flatMap(key=>enabledRows(entry,key).map(row=>({
     heading:isMemory(key) ? (key==='childhood'?'Childhood':'Adulthood')+' · age '+row.age : row.label, text:row.text
   }))).map((row,id)=>({...row,id}));
-  return {voice,sections,hasTypos:enabledRows(entry,'typos').length>0};
+  return {voice,examples,sections,hasTypos:enabledRows(entry,'typos').length>0};
 }
 export function exportSheet(entry) {
   const p=entry.sheet;
   const lines=['# '+p.name,'',p.role+' · age '+p.age+' · fictional character',''];
   for (const [key,title] of Object.entries(FACETS)) {
     const rows=enabledRows(entry,key);
-    if (rows.length) lines.push('## '+title,'',...rows.map(row=>'- '+(isMemory(key)?'Age '+row.age:row.label)+' — '+row.text),'');
+    if (rows.length) lines.push('## '+title,'',...rows.map(row=>'- '+(isMemory(key)?'Age '+row.age:row.label)+' — '+row.text+(row.example?'\n  > '+row.example.replaceAll('\n','\n  > '):'')),'');
   }
   return lines.join('\n');
 }

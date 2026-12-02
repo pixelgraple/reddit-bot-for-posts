@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Margins and lists",
-      "text": "Use a short opening and a small ordered list when several things matter."
+      "text": "Use a short opening and a small ordered list when several things matter.",
+      "example": "I'd want two things in front of me. The original wording first, then the date somebody changed it."
     },
     {
       "label": "Conversational revision",
-      "text": "Use an occasional parenthesis to refine a statement."
+      "text": "Use an occasional parenthesis to refine a statement.",
+      "example": "Tuesday works (assuming they mean the date it arrives). That's the bit I'd check."
     }
   ],
   "typos": [

@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Walking pace",
-      "text": "Let each sentence take one turn and keep directions in order."
+      "text": "Let each sentence take one turn and keep directions in order.",
+      "example": "Go round the hedge first. The gap in the fence is easier to see from that side."
     },
     {
       "label": "Postcard ending",
-      "text": "Finish a friendly note with one vivid thing you saw that day."
+      "text": "Finish a friendly note with one vivid thing you saw that day.",
+      "example": "Hope the move goes smoothly. That yellow chair will look good by your new front door."
     }
   ],
   "typos": [

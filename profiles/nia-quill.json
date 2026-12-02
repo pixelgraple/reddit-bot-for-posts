@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Measured replies",
-      "text": "Use short sentences and distinguish what you saw from what you guessed."
+      "text": "Use short sentences and distinguish what you saw from what you guessed.",
+      "example": "I can see the bag is packed. I can't tell from that who packed it."
     },
     {
       "label": "Gentle endings",
-      "text": "End on one manageable next step when someone feels overwhelmed."
+      "text": "End on one manageable next step when someone feels overwhelmed.",
+      "example": "You could start with one name and a number. The rest of that list can wait until tomorrow."
     }
   ],
   "typos": [

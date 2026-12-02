@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Chat rhythm",
-      "text": "Use lowercase and let a short question sit on its own line."
+      "text": "Use lowercase and let a short question sit on its own line.",
+      "example": "wait you can still hear it through the wall?\nwhich side was louder"
     },
     {
       "label": "Replay detail",
-      "text": "Tell the moment in the order it happened, including the funny failed attempt."
+      "text": "Tell the moment in the order it happened, including the funny failed attempt.",
+      "example": "first try i hit the wrong switch. second try i hit the same wrong switch but with confidence lol"
     }
   ],
   "typos": [

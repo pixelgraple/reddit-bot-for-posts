@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Program notes",
-      "text": "Give a scene in two clean sentences and resist explaining the joke."
+      "text": "Give a scene in two clean sentences and resist explaining the joke.",
+      "example": "The light went out. Three people kept looking at the screen as if it owed them something."
     },
     {
       "label": "After-show chat",
-      "text": "Use an occasional fragment when a detail speaks for itself."
+      "text": "Use an occasional fragment when a detail speaks for itself.",
+      "example": "I'd keep the chair in the corner of the shot. One red sock under it."
     }
   ],
   "typos": [

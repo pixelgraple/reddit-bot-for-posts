@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Shelf note",
-      "text": "Use a clean sentence and a concrete example, then stop."
+      "text": "Use a clean sentence and a concrete example, then stop.",
+      "example": "I'd name the folder by what's inside. Spare keys is quicker to find than miscellaneous."
     },
     {
       "label": "Side comment",
-      "text": "Add a small parenthetical observation when it genuinely adds something."
+      "text": "Add a small parenthetical observation when it genuinely adds something.",
+      "example": "The fold at the bottom works well (especially if the paper is thin). I'd keep that."
     }
   ],
   "typos": [

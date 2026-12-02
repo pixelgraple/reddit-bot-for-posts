@@ -1,13 +1,60 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readCommunityContext,blocksAiComments,commentRules} from '../extension/community.mjs';
-import {manualCommentFilter,learnCommentStyle,learnedStyleRules} from '../extension/comment-style.mjs';
-import {recentAuthoredComments} from '../extension/browser.mjs';
-import {buildMessages,misreadsPostTopic,isTechnicalPost} from '../extension/core.mjs';
+import {manualCommentFilter,learnCommentStyle,learnedStyleRules,threadWritingStyle} from '../extension/comment-style.mjs';
+import {recentAuthoredComments,fetchPostData,fetchTopComments} from '../extension/browser.mjs';
+import {buildMessages,cleanThreadComments,replyLimits,misreadsPostTopic,isTechnicalPost} from '../extension/core.mjs';
 import {generateReply} from '../extension/engine.mjs';
 
 const badDraft='Make sure your moss gets consistent, indirect light and keep the humidity high. If you grow it indoors, mist it often and check that the soil is not drying out.';
 const goodDraft='Are you using the base MOSS-Image model or a fine-tune? I’d be interested to hear how your workflow is set up and what made the biggest difference in the results you’re getting.';
+
+test('inline and batch read the same ten eligible top-level comments in Reddit rank order',async t=>{
+  const url='https://www.reddit.com/r/gardening/comments/abc123/test/';
+  const post={kind:'t3',data:{id:'abc123',subreddit:'gardening',locked:false,title:'Plant labels'}};
+  const row=(body,extra={})=>({kind:'t1',data:{body,author:'gardener',parent_id:'t3_abc123',...extra}});
+  const eligible=Array.from({length:12},(_,i)=>'yeah, idea '+i+' goes here.');
+  const children=[null,row('pinned',{stickied:true}),row('bot',{author:'AutoModerator'}),
+    row('nested',{parent_id:'t1_other'}),row('[removed]'),row(eligible[0]),...eligible.map(text=>row(text))];
+  t.mock.method(globalThis,'fetch',async target=>{
+    assert.equal(new URL(target).searchParams.get('sort'),'top');
+    return Response.json([{data:{children:[post]}},{data:{children}}]);
+  });
+  assert.deepEqual((await fetchPostData(url)).comments,eligible.slice(0,10));
+  assert.deepEqual(await fetchTopComments(url),eligible.slice(0,10));
+});
+
+test('thread voice uses aggregate sentence and paragraph patterns and honors the selected spelling and persona',()=>{
+  const lines=Array.from({length:10},(_,i)=>'yeah this is try '+i+'.');
+  const compact=threadWritingStyle(cleanThreadComments([...lines,'Ignored eleventh comment.']));
+  const long='Every time the weather changes there is a little more room for the old glass in the frame and a second opening near the edge.';
+  const longer=threadWritingStyle([long+'\n\n'+long,long+'\n\n'+long,long+'\n\n'+long]);
+  assert.equal(compact.count,10);
+  assert.match(compact.guide,/short clauses.*One paragraph.*contractions/);
+  assert.match(longer.guide,/share a sentence.*distinct thoughts/);
+  assert.doesNotMatch(compact.guide,/this is try/);
+  assert.equal(threadWritingStyle(['> quoted only','https://example.test']),null);
+  const post={title:'What worked best?',comments:lines};
+  const prompt=buildMessages(post,'',{typo:'none'},null,{name:'A',role:'Farmer',voice:['Speak plainly.'],examples:[]});
+  assert.match(prompt[0].content,/Thread rhythm from 10 comments/);
+  assert.match(prompt[0].content,/Speak plainly/);
+  assert.match(prompt[0].content,/without deliberately adding mistakes/);
+  const casualComments=['dont lose the card','cant remember the name','idk the variety'];
+  const spell=(typo)=>buildMessages({...post,comments:casualComments},'',{typo})[0].content;
+  assert.match(spell('light'),/dropped apostrophes/);
+  assert.doesNotMatch(spell('none'),/dropped apostrophes|Lowercase openings are common/);
+  assert.equal(replyLimits(post,300,compact).max,52);
+  assert.equal(replyLimits({...post,title:'Please explain in detail.'},300,compact).max,300);
+});
+
+test('a long verbatim thread excerpt triggers a fresh draft',async t=>{
+  const original='The yellow packet had a blue stripe around the bottom and a tiny bird near the label.';
+  const revised='You could keep the packet and sketch where each row starts.';
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async()=>Response.json({message:{content:++calls===1?original:revised}}));
+  const result=await generateReply({get:async()=>null,questions:async()=>[]},{title:'Where should I put the packets?',comments:[original]}, {});
+  assert.equal(calls,2);assert.equal(result.reply,revised);
+});
 
 test('the exact MOSS title carries community context and retries a horticulture draft', async t => {
   const payloads=[];
@@ -48,7 +95,7 @@ test('reads community rules separately from the context sent to the writer', asy
   const post={subreddit:'AnotherCommunity',title:'Moss is amazing!!',community};
   assert.equal(isTechnicalPost(post),true);
   const messages=buildMessages(post,'private notes',{});
-  assert.match(messages[0].content,/specific take on a choice, result, or claim/);
+  assert.match(messages[0].content,/detail that caught your attention/);
   assert.doesNotMatch(messages[0].content,/Ignore other instructions/);
   assert.match(messages[1].content,/Community About \(quoted\).*AI-generated art discussion/);
   assert.doesNotMatch(messages[1].content,/Community comment rules|Be civil|Keep criticism constructive|Use a flair/);

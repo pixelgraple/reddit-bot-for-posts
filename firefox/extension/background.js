@@ -6,7 +6,7 @@ import {fetchTopComments} from './browser.mjs';
 import {readCommunityContext} from './community.mjs';
 import {COMMENT_STYLE_KEY} from './comment-style.mjs';
 import {generateReply} from './engine.mjs';
-import {activeReference,referenceIdentity,LIBRARY_KEY} from './personas.mjs';
+import {activeReference,referenceIdentity,refreshInstalledExamples,LIBRARY_KEY} from './personas.mjs';
 
 const alarmName = 'my-voice-next-reply';
 let alarmUpdate = Promise.resolve();
@@ -59,6 +59,12 @@ const ready = openStore().then(async store => {
 });
 const reportError = error => console.error('My Voice posting queue:', error.message);
 ready.catch(reportError);
+ready.then(refreshInstalledExamples).then(changed => {
+  if (!changed) return;
+  const channel = new BroadcastChannel('myvoice-profile-library');
+  channel.postMessage('changed');
+  channel.close();
+}).catch(error => console.debug('My Voice profile examples:',error.message));
 browser.runtime.onStartup.addListener(() => { ready.then(syncAlarm).catch(reportError); });
 browser.runtime.onInstalled.addListener(() => { ready.then(syncAlarm).catch(reportError); });
 

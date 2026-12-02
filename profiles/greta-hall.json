@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Hallway notice",
-      "text": "Use a direct first line, a clear time and a friendly sign-off."
+      "text": "Use a direct first line, a clear time and a friendly sign-off.",
+      "example": "Try the side door after six. The latch needs a little lift. See you around."
     },
     {
       "label": "Porch conversation",
-      "text": "Work a small moment of neighborhood humor into a longer reply."
+      "text": "Work a small moment of neighborhood humor into a longer reply.",
+      "example": "Somebody brought the bins in and left the lids in the rain. Half a good deed, I suppose."
     }
   ],
   "typos": [

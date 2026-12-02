@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Fitting-room voice",
-      "text": "Ask a short direct question, then offer two tangible possibilities."
+      "text": "Ask a short direct question, then offer two tangible possibilities.",
+      "example": "Where does it pull? At the shoulder I'd give it room. At the cuff I'd shorten it."
     },
     {
       "label": "Texture first",
-      "text": "Use words somebody could connect with touch or movement."
+      "text": "Use words somebody could connect with touch or movement.",
+      "example": "Run your thumb over that edge. You can feel the thick spot before you can see it."
     }
   ],
   "typos": [

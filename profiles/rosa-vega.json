@@ -20,11 +20,13 @@
   "typing": [
     {
       "label": "Friendly note",
-      "text": "Write as if leaving a kind sticky note on someone's desk."
+      "text": "Write as if leaving a kind sticky note on someone's desk.",
+      "example": "Left the spare by the blue folder. Take it with you if the rain keeps up."
     },
     {
       "label": "Tidy sequence",
-      "text": "Put the useful detail in the first sentence and the optional detail underneath."
+      "text": "Put the useful detail in the first sentence and the optional detail underneath.",
+      "example": "Use the side entrance this morning.\nThere's a dry spot just inside if you need to sort your bag."
     }
   ],
   "typos": [
